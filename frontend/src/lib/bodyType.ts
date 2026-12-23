@@ -67,3 +67,6 @@ export function paintFor(id: string) {
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
   return PAINTS[h % PAINTS.length];
 }
+
+/** Private electric vehicles carry green plates in India. */
+export const isElectric = (v: { fuel_type?: string | null }) => /^(electric|ev|bev)$/i.test((v.fuel_type ?? '').trim());

@@ -8,19 +8,9 @@ import { rupees } from '@/lib/claimCheck';
 
 export const EASE = [0.16, 1, 0.3, 1] as const;
 
-export function Reveal({ children, delay = 0, y = 28, className = '' }: { children: React.ReactNode; delay?: number; y?: number; className?: string }) {
-  const reduce = useReducedMotion();
-  return (
-    <motion.div
-      initial={reduce ? false : { opacity: 0, y, filter: 'blur(6px)' }}
-      whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-      viewport={{ once: true, margin: '-80px' }}
-      transition={{ duration: 0.8, delay, ease: EASE }}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
+/** Section wrapper. Content is always visible: motion is kept for the scanner, the charts and user actions. */
+export function Reveal({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+  return <div className={className}>{children}</div>;
 }
 
 /** Headline that rises word by word from behind a mask. */

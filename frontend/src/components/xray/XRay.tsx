@@ -42,7 +42,7 @@ export function XRay({
   return (
     <div className="space-y-5">
       {/* Summary */}
-      <section className="vs-grain relative overflow-hidden rounded-2xl bg-ink-950 p-6 text-white sm:p-8">
+      <section className="relative overflow-hidden rounded-2xl bg-ink-950 p-6 text-white sm:p-8">
         <div className="relative grid gap-6 sm:grid-cols-3">
           <Stat label="Repair quote" value={r.total} />
           <Stat label="Insurer would pay" value={r.insurerPays} tone="text-signal" />
@@ -76,7 +76,7 @@ export function XRay({
               );
             })}
           </div>
-          <div className="mt-3 flex min-h-5 flex-wrap items-center justify-between gap-2 text-xs text-white/55">
+          <div className="mt-3 flex min-h-5 flex-wrap items-center justify-between gap-2 text-xs text-white/75">
             {hover && priced.find((l) => l.id === hover) ? (
               (() => {
                 const l = priced.find((x) => x.id === hover)!;
@@ -123,7 +123,7 @@ export function XRay({
           <div>
             <div className="flex items-baseline justify-between">
               <span className="text-sm font-medium text-ink-800">Car age</span>
-              <span className="font-mono text-xs text-ink-500">
+              <span className="tabular text-xs text-ink-500">
                 {policy.ageYears} yr{policy.ageYears === 1 ? '' : 's'} · metal {Math.round(metalDepreciation(policy.ageYears) * 100)}%
               </span>
             </div>
@@ -254,8 +254,8 @@ export function XRay({
 function Stat({ label, value, tone = 'text-white' }: { label: string; value: number; tone?: string }) {
   return (
     <div>
-      <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/45">{label}</p>
-      <AnimatedNumber value={value} duration={0.5} className={`mt-1 block font-display text-4xl font-semibold tracking-tight ${tone}`} />
+      <p className="text-xs text-white/65">{label}</p>
+      <AnimatedNumber value={value} duration={0.5} className={`mt-1 block font-display text-4xl font-bold tracking-tight ${tone}`} />
     </div>
   );
 }

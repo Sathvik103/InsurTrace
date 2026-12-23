@@ -23,8 +23,7 @@ export function WorkingDiagrams() {
     <section id="working" className="scroll-mt-24 bg-white px-5 py-20 lg:py-28">
       <div className="mx-auto max-w-6xl">
         <Reveal className="max-w-3xl">
-          <p className="text-sm font-semibold text-forest-700">Working diagrams</p>
-          <h2 className="mt-3 font-display text-4xl font-semibold leading-[1.02] tracking-[-0.03em] text-ink-950 sm:text-5xl">See the logic run.</h2>
+          <h2 className="mt-3 font-display text-4xl font-bold leading-[1.02] tracking-[-0.01em] text-ink-950 sm:text-5xl">See the logic run.</h2>
           <p className="mt-4 text-lg text-ink-500">Change the inputs or play a scenario. The calculation uses the same engine as the claim check.</p>
         </Reveal>
         <div className="mt-10 flex flex-wrap gap-2" role="tablist" aria-label="Diagrams">
@@ -61,10 +60,10 @@ function Stage({ title, value, note, tone = 'plain', op }: { title: string; valu
   }[tone];
   return (
     <div className={`relative min-w-0 flex-1 rounded-xl border p-4 ${cls}`}>
-      {op && <span className="absolute -left-3 top-1/2 hidden h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-ink-950 font-mono text-xs text-white md:flex">{op}</span>}
-      <p className={`text-xs font-medium ${tone === 'dark' ? 'text-white/60' : 'text-ink-500'}`}>{title}</p>
-      <AnimatedNumber value={value} duration={0.4} className="mt-1 block font-display text-2xl font-semibold tracking-tight" />
-      {note && <p className={`mt-1 text-[11px] leading-snug ${tone === 'dark' ? 'text-white/50' : 'text-ink-400'}`}>{note}</p>}
+      {op && <span className="absolute -left-3 top-1/2 hidden h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-ink-950 tabular text-xs text-white md:flex">{op}</span>}
+      <p className={`text-xs font-medium ${tone === 'dark' ? 'text-white/75' : 'text-ink-500'}`}>{title}</p>
+      <AnimatedNumber value={value} duration={0.4} className="mt-1 block font-display text-2xl font-bold tracking-tight" />
+      {note && <p className={`mt-1 text-[11px] leading-snug ${tone === 'dark' ? 'text-white/75' : 'text-ink-400'}`}>{note}</p>}
     </div>
   );
 }
@@ -72,7 +71,7 @@ function Stage({ title, value, note, tone = 'plain', op }: { title: string; valu
 function Lane({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-400">{title}</p>
+      <p className="mb-2 text-xs font-semibold text-ink-400">{title}</p>
       <div className="flex flex-col gap-3 md:flex-row md:items-stretch md:gap-5">{children}</div>
     </div>
   );
@@ -102,7 +101,7 @@ function CalcPipeline() {
       {/* Inputs */}
       <div className="space-y-5">
         <label className="block">
-          <span className="flex justify-between text-sm font-medium text-ink-800">Repair bill <span className="font-mono text-ink-950">{rupees(bill)}</span></span>
+          <span className="flex justify-between text-sm font-medium text-ink-800">Repair bill <span className="tabular text-ink-950">{rupees(bill)}</span></span>
           <input type="range" min={2000} max={300000} step={1000} value={bill} onChange={(e) => setBill(Number(e.target.value))} className="mt-2 w-full accent-ink-950" />
         </label>
         <div>
@@ -116,7 +115,7 @@ function CalcPipeline() {
           </div>
         </div>
         <label className="block">
-          <span className="flex justify-between text-sm font-medium text-ink-800">Car age <span className="font-mono text-ink-950">{age} yrs</span></span>
+          <span className="flex justify-between text-sm font-medium text-ink-800">Car age <span className="tabular text-ink-950">{age} yrs</span></span>
           <input type="range" min={0} max={10} step={1} value={age} onChange={(e) => setAge(Number(e.target.value))} className="mt-2 w-full accent-ink-950" />
         </label>
         <div>
@@ -150,7 +149,7 @@ function CalcPipeline() {
           <Stage op="−" title="Cost of claiming" value={r.effective_claim_cost} />
           <div className="min-w-0 flex-[1.4] rounded-xl border border-ink-100 bg-white p-4">
             <p className="text-xs font-medium text-ink-500">Claiming saves</p>
-            <p className={`font-display text-2xl font-semibold tracking-tight ${r.estimated_saving >= 0 ? 'text-ink-950' : 'text-loss'}`}>
+            <p className={`font-display text-2xl font-bold tracking-tight ${r.estimated_saving >= 0 ? 'text-ink-950' : 'text-loss'}`}>
               {r.estimated_saving < 0 ? '−' : ''}
               {rupees(Math.abs(r.estimated_saving))}
             </p>

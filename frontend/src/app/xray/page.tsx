@@ -17,7 +17,6 @@ export default function XRayPage() {
       <PublicNavbar tone="dark" />
       <PageHero
         compact
-        eyebrow="Repair-quote X-ray"
         title="See exactly what you’ll pay"
         accent="on a repair quote."
         body="Insurers don’t pay the full price of replaced parts. Each line loses value depending on the material and your car’s age. The X-ray shows the split line by line, and where you could pay less."

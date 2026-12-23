@@ -6,10 +6,9 @@ import { EASE, SplitWords } from '@/components/home/fx';
 
 /**
  * Dark hero shared by the public pages, matching the homepage. Pair it with
- * <PublicNavbar tone="dark" />. `accent` renders as a second line in signal lime.
+ * <PublicNavbar tone="dark" />. `accent` is the headline's second line.
  */
 export function PageHero({
-  eyebrow,
   title,
   accent,
   body,
@@ -17,7 +16,6 @@ export function PageHero({
   aside,
   compact = false,
 }: {
-  eyebrow: string;
   title: string;
   accent?: string;
   body?: React.ReactNode;
@@ -33,22 +31,21 @@ export function PageHero({
   });
 
   return (
-    <section className="vs-grain relative isolate overflow-hidden bg-ink-950 text-white">
+    <section className="relative isolate overflow-hidden bg-ink-950 text-white">
 
       <div className={`mx-auto grid max-w-6xl items-center gap-12 px-5 ${compact ? 'pb-16 pt-32 lg:pb-20 lg:pt-40' : 'pb-20 pt-32 lg:grid-cols-[1.1fr_0.9fr] lg:pb-28 lg:pt-40'}`}>
         <div>
-          <motion.p {...fade(0.05)} className="text-sm font-semibold text-signal">{eyebrow}</motion.p>
-          <h1 className="mt-5 font-display text-[clamp(2.6rem,6.5vw,5rem)] font-semibold leading-[0.95] tracking-[-0.045em]">
+          <h1 className="font-display text-[clamp(2.6rem,6.5vw,5rem)] font-bold leading-[0.95] tracking-[-0.01em]">
             <SplitWords text={title} delay={0.1} stagger={0.04} />
             {accent && (
               <>
                 <br />
-                <SplitWords text={accent} delay={0.3} stagger={0.04} className="text-signal" />
+                <SplitWords text={accent} delay={0.3} stagger={0.04} />
               </>
             )}
           </h1>
           {body && (
-            <motion.div {...fade(0.5)} className="mt-7 max-w-xl text-lg leading-relaxed text-white/60">
+            <motion.div {...fade(0.5)} className="mt-7 max-w-xl text-lg leading-relaxed text-white/75">
               {body}
             </motion.div>
           )}

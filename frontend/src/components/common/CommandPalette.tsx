@@ -73,7 +73,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
   };
 
   return (
-    <div className="fixed inset-0 bg-ink-900/50 backdrop-blur-xs z-50 flex items-start justify-center pt-20 px-4">
+    <div className="fixed inset-0 bg-ink-950/50 backdrop-blur-xs z-50 flex items-start justify-center pt-20 px-4">
       <div className="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-ink-200 overflow-hidden">
         {/* Search Input Bar */}
         <div className="p-3.5 border-b border-ink-200 flex items-center gap-3">
@@ -100,7 +100,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
           {/* Vehicles Section */}
           {matchedVehicles.length > 0 && (
             <div>
-              <div className="text-[10px] font-semibold text-ink-400 uppercase tracking-wider px-2.5 py-1">
+              <div className="text-[10px] font-semibold text-ink-400 px-2.5 py-1">
                 Vehicles
               </div>
               <div className="space-y-0.5 mt-0.5">
@@ -132,7 +132,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
           {/* Actions & Navigation Section */}
           {matchedCommands.length > 0 && (
             <div>
-              <div className="text-[10px] font-semibold text-ink-400 uppercase tracking-wider px-2.5 py-1">
+              <div className="text-[10px] font-semibold text-ink-400 px-2.5 py-1">
                 Quick Actions
               </div>
               <div className="space-y-0.5 mt-0.5">

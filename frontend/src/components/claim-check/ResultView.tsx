@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { BadgeCheck, CircleDollarSign, Info, MessageCircleQuestion, Scale, TrendingDown, Wallet } from 'lucide-react';
+import { CircleDollarSign, Info, MessageCircleQuestion, TrendingDown } from 'lucide-react';
 import { AnimatedNumber } from '@/components/motion/AnimatedNumber';
 import { nextNcb } from '@/lib/engine';
 import {
@@ -19,21 +19,17 @@ import {
   verdictFor,
 } from '@/lib/claimCheck';
 import { useAssistant } from '@/context/AssistantContext';
+import { VerdictPlate } from '@/components/common/VerdictPlate';
 import { RepairOrSell } from './RepairOrSell';
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-const TONE = {
-  claim: { tag: 'Claim it', tagCls: 'bg-signal text-ink-950', text: 'text-signal', Icon: BadgeCheck },
-  selfpay: { tag: 'Pay it yourself', tagCls: 'bg-white text-ink-950', text: 'text-white', Icon: Wallet },
-  close: { tag: 'Close call', tagCls: 'bg-amber-300 text-ink-950', text: 'text-amber-300', Icon: Scale },
-};
+const TONE = { claim: 'text-signal', selfpay: 'text-white', close: 'text-signal' };
 
 export function ResultView({ result, policy, items }: { result: EngineResult; policy: PolicyInputs; items: RepairLine[] }) {
   const reduce = useReducedMotion();
   const { open } = useAssistant();
   const verdict = verdictFor(result);
-  const tone = TONE[verdict.tone];
   const claimTotal = result.effective_claim_cost;
   const selfTotal = result.self_pay_cost;
   const max = Math.max(claimTotal, selfTotal, 1);
@@ -49,27 +45,22 @@ export function ResultView({ result, policy, items }: { result: EngineResult; po
         initial={reduce ? false : { opacity: 0, y: 24, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.7, ease: EASE }}
-        className="vs-grain relative overflow-hidden rounded-2xl bg-ink-950 p-6 text-white sm:p-8"
+        className="relative overflow-hidden rounded-2xl bg-ink-950 p-6 text-white sm:p-8"
       >
         <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="max-w-xl space-y-3">
-            <motion.span
-              initial={reduce ? false : { scale: 0.6, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ delay: 0.2, type: 'spring', stiffness: 400, damping: 18 }}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-sm font-semibold ${tone.tagCls}`}
-            >
-              <tone.Icon className="h-4 w-4" aria-hidden="true" /> {tone.tag}
-            </motion.span>
-            <h2 className="font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{verdict.headline}</h2>
-            <p className="text-base leading-relaxed text-white/60">{verdict.summary}</p>
+            <motion.div initial={reduce ? false : { scale: 1.15, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.15, duration: 0.35, ease: EASE }} className="origin-left pb-2">
+              <VerdictPlate tone={verdict.tone} size="lg" />
+            </motion.div>
+            <h2 className="font-display text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{verdict.headline}</h2>
+            <p className="text-base leading-relaxed text-white/75">{verdict.summary}</p>
           </div>
           <div className="shrink-0 border-t border-white/10 pt-5 sm:border-l sm:border-t-0 sm:pl-8 sm:pt-0">
-            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-white/45">
+            <p className="text-xs text-white/65">
               {longRun ? 'Paying yourself saves' : better === 'claim' ? 'Claiming saves' : better === 'self' ? 'Paying yourself saves' : 'Difference'}
             </p>
-            <AnimatedNumber value={Math.abs(longRun ? threeYearSaving(result) : result.estimated_saving)} className={`mt-1 block font-display text-5xl font-semibold tracking-tight ${tone.text}`} />
-            <p className="mt-1 text-xs text-white/45">{longRun ? 'estimated, over 3 years' : 'estimated, next 12 months'}</p>
+            <AnimatedNumber value={Math.abs(longRun ? threeYearSaving(result) : result.estimated_saving)} className={`mt-1 block font-display text-5xl font-bold tracking-tight ${TONE[verdict.tone]}`} />
+            <p className="mt-1 text-xs text-white/65">{longRun ? 'estimated, over 3 years' : 'estimated, next 12 months'}</p>
           </div>
         </div>
         <button type="button" onClick={() => open('Explain my result')} className="vs-btn-ghost-dark relative mt-7 py-2.5 text-sm">
@@ -107,7 +98,7 @@ export function ResultView({ result, policy, items }: { result: EngineResult; po
               initial={reduce ? false : { opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.25 + i * 0.1, duration: 0.6, ease: EASE }}
-              className={`relative rounded-2xl border bg-white p-6 transition duration-500 ${winner ? 'border-ink-950 shadow-[0_24px_48px_-28px_rgba(20,19,16,0.45)]' : 'border-ink-100'}`}
+              className={`relative rounded-2xl border bg-white p-6 transition duration-500 ${winner ? 'border-ink-950 shadow-[0_24px_48px_-28px_rgba(19,27,51,0.45)]' : 'border-ink-100'}`}
             >
               {winner && (
                 <motion.span
@@ -120,7 +111,7 @@ export function ResultView({ result, policy, items }: { result: EngineResult; po
                 </motion.span>
               )}
               <h3 className="text-sm font-semibold text-ink-500">{card.title}</h3>
-              <AnimatedNumber value={card.total} className="mt-1 block font-display text-4xl font-semibold tracking-tight text-ink-950" />
+              <AnimatedNumber value={card.total} className="mt-1 block font-display text-4xl font-bold tracking-tight text-ink-950" />
               <p className="text-xs text-ink-400">estimated cost to you, first year</p>
               <div className="mt-4 h-2.5 overflow-hidden rounded-md bg-ink-50">
                 <motion.div
@@ -335,7 +326,7 @@ function WhatIf({ policy, items, base }: { policy: PolicyInputs; items: RepairLi
             step={0.05}
             value={factor}
             onChange={(e) => setFactor(parseFloat(e.target.value))}
-            className="w-full accent-ink-900"
+            className="w-full accent-ink-950"
             aria-label="Repair bill"
             aria-valuetext={rupees(total)}
           />

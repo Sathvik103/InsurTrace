@@ -15,6 +15,8 @@
     "test:repairsell": "node --experimental-strip-types scripts/test-repairsell.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/anek-latin": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
     "@supabase/supabase-js": "^2.116.0",
     "framer-motion": "^13.2.0",
     "lucide-react": "^1.46.0",

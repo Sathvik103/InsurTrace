@@ -265,7 +265,7 @@ export const STACK: { group: string; items: { name: string; version?: string; wh
     items: [
       { name: 'Vercel', why: 'Builds and serves the website on every push to main.' },
       { name: 'Render', why: 'Runs the API in a Docker container in Singapore.' },
-      { name: 'pytest', why: '64 backend tests: access rules, ledger states, uploads, OCR handling, tokens.' },
+      { name: 'pytest', why: '66 backend tests: access rules, ledger states, uploads, OCR handling, tokens.' },
       { name: 'Golden tests', why: '305 cases keep the browser and server engines identical.' },
       { name: 'ESLint and TypeScript checks', why: 'Run before each release; not yet automated in CI.' },
     ],

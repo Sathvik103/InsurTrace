@@ -4,7 +4,6 @@ import { BRAND } from '@/lib/brand';
 export default function TermsPage() {
   return (
     <LegalPage
-      eyebrow="Terms"
       title="The terms,"
       accent="in plain words."
       intro="By using ClearClaim you agree to these terms. They are short on purpose."

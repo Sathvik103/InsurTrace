@@ -37,7 +37,6 @@ export default function LearnHub() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faq) }} />
       <PageHero
         compact
-        eyebrow="Car insurance guide"
         title="Indian car insurance,"
         accent="explained simply."
         body={`Short answers to the questions people actually ask before making a claim. Reviewed ${LAST_REVIEWED}.`}
@@ -49,7 +48,7 @@ export default function LearnHub() {
             if (!entries.length) return null;
             return (
               <section key={t.key}>
-                <h2 className="font-display text-3xl font-semibold tracking-tight text-ink-950">{t.title}</h2>
+                <h2 className="font-display text-3xl font-bold tracking-tight text-ink-950">{t.title}</h2>
                 <ul className="mt-4 grid gap-3 sm:grid-cols-2">
                   {entries.map((k) => (
                     <li key={k.id}>

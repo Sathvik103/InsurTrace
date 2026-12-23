@@ -212,7 +212,7 @@ export function ClaimCheckFlow() {
           <p className={`text-sm font-semibold ${fromDocument ? 'text-amber-700' : 'text-forest-700'}`}>
             {fromDocument ? 'Filled in from your document: check each value' : 'Claim check · about 2 minutes'}
           </p>
-          <h1 className="font-display text-4xl font-semibold leading-[0.95] tracking-[-0.04em] text-ink-950 sm:text-5xl">Claim it, or pay it yourself?</h1>
+          <h1 className="font-display text-4xl font-bold leading-[0.95] tracking-[-0.01em] text-ink-950 sm:text-5xl">Claim it, or pay it yourself?</h1>
           <p className="max-w-xl text-base text-ink-500">Answer a few simple questions. We’ll show what your insurer might pay, what you’d pay, and which option costs you less.</p>
         </div>
         <ol className="flex items-center gap-2" aria-label="Progress">
@@ -226,11 +226,11 @@ export function ClaimCheckFlow() {
                 className="group flex items-center gap-2"
               >
                 <span
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-mono text-xs font-semibold transition-all duration-500 ${
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-display text-base font-bold transition-all duration-500 ${
                     i < step ? 'bg-ink-950 text-signal' : i === step ? 'bg-signal text-ink-950 ring-4 ring-signal/30' : 'bg-ink-50 text-ink-300'
                   }`}
                 >
-                  {i < step ? <Check className="h-4 w-4" strokeWidth={3} /> : `0${i + 1}`}
+                  {i < step ? <Check className="h-4 w-4" strokeWidth={3} /> : i + 1}
                 </span>
                 <span className={`hidden whitespace-nowrap text-sm font-medium md:block ${i === step ? 'text-ink-950' : i < step ? 'text-ink-500 group-hover:text-ink-900' : 'text-ink-300'}`}>{label}</span>
               </button>
@@ -274,7 +274,7 @@ export function ClaimCheckFlow() {
                         if (v.od_premium) setPremium(String(v.od_premium));
                       }}
                       className={`relative overflow-hidden rounded-xl border p-4 text-left transition duration-300 ${
-                        on ? 'border-ink-950 bg-ink-950 text-white shadow-[0_20px_40px_-20px_rgba(20,19,16,0.6)]' : 'border-ink-100 bg-white hover:-translate-y-0.5 hover:border-ink-300'
+                        on ? 'border-ink-950 bg-ink-950 text-white shadow-[0_20px_40px_-20px_rgba(19,27,51,0.6)]' : 'border-ink-100 bg-white hover:-translate-y-0.5 hover:border-ink-300'
                       }`}
                     >
                       <div className={`-mx-1 mb-3 rounded-2xl px-3 pt-2 ${on ? 'bg-white/[0.07]' : 'bg-paper'}`}>
@@ -283,7 +283,7 @@ export function ClaimCheckFlow() {
                       <span className="flex items-start gap-2">
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-semibold">{v.make} {v.model}</span>
-                          <span className={`block text-xs ${on ? 'text-white/55' : 'text-ink-500'}`}>
+                          <span className={`block text-xs ${on ? 'text-white/75' : 'text-ink-500'}`}>
                             {BODY_LABEL[bodyTypeOf(v)]} · {v.registration_number} · {v.manufacture_year}{v.is_demo ? ' · Demo' : ''}
                           </span>
                         </span>
@@ -450,7 +450,7 @@ export function ClaimCheckFlow() {
                   <div className="grid gap-2 sm:grid-cols-3">
                     <Choice on={deductible === '1000'} onClick={() => setDeductible('1000')} label="₹1,000" hint="Most cars up to 1500cc" />
                     <Choice on={deductible === '2000'} onClick={() => setDeductible('2000')} label="₹2,000" hint="Above 1500cc" />
-                    <div className={`rounded-2xl border p-2 ${!['1000', '2000'].includes(deductible) ? 'border-ink-900' : 'border-ink-100'}`}>
+                    <div className={`rounded-2xl border p-2 ${!['1000', '2000'].includes(deductible) ? 'border-ink-950' : 'border-ink-100'}`}>
                       <RupeeInput value={['1000', '2000'].includes(deductible) ? '' : deductible} onChange={setDeductible} placeholder="Other amount" compact />
                     </div>
                   </div>
@@ -538,8 +538,8 @@ export function ClaimCheckFlow() {
 
 function StepCard({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border border-ink-100 bg-white p-6 shadow-[0_1px_2px_rgba(20,19,16,0.04),0_24px_48px_-28px_rgba(20,19,16,0.18)] sm:p-8">
-      <h2 className="font-display text-2xl font-semibold tracking-tight text-ink-950">{title}</h2>
+    <section className="rounded-2xl border border-ink-100 bg-white p-6 shadow-[0_1px_2px_rgba(19,27,51,0.04),0_24px_48px_-28px_rgba(19,27,51,0.18)] sm:p-8">
+      <h2 className="font-display text-2xl font-bold tracking-tight text-ink-950">{title}</h2>
       <p className="mt-1 text-sm text-ink-500">{subtitle}</p>
       <div className="mt-6">{children}</div>
     </section>
@@ -573,11 +573,11 @@ function Choice({ on, onClick, label, hint }: { on: boolean; onClick: () => void
       onClick={onClick}
       whileTap={{ scale: 0.97 }}
       aria-pressed={on}
-      className={`relative rounded-2xl border px-3 py-3 text-left transition duration-300 ${on ? 'border-ink-950 bg-ink-950 text-white shadow-[0_12px_24px_-14px_rgba(20,19,16,0.7)]' : 'border-ink-100 bg-white text-ink-900 hover:-translate-y-0.5 hover:border-ink-300'}`}
+      className={`relative rounded-2xl border px-3 py-3 text-left transition duration-300 ${on ? 'border-ink-950 bg-ink-950 text-white shadow-[0_12px_24px_-14px_rgba(19,27,51,0.7)]' : 'border-ink-100 bg-white text-ink-900 hover:-translate-y-0.5 hover:border-ink-300'}`}
     >
       {on && <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-signal" />}
       <span className="block text-sm font-semibold">{label}</span>
-      {hint && <span className={`mt-0.5 block text-[11px] leading-snug ${on ? 'text-white/55' : 'text-ink-500'}`}>{hint}</span>}
+      {hint && <span className={`mt-0.5 block text-[11px] leading-snug ${on ? 'text-white/75' : 'text-ink-500'}`}>{hint}</span>}
     </motion.button>
   );
 }
@@ -613,7 +613,7 @@ function Working({ car }: { car?: { id?: string; make?: string; model?: string; 
     return () => clearInterval(t);
   }, [lines.length]);
   return (
-    <div className="vs-grain relative flex flex-col items-center gap-6 overflow-hidden rounded-2xl bg-ink-950 p-10 text-center text-white" role="status">
+    <div className="relative flex flex-col items-center gap-6 overflow-hidden rounded-2xl bg-ink-950 p-10 text-center text-white" role="status">
       <div className="relative w-full max-w-sm">
         <CarSilhouette vehicle={car} variant="line" className="w-full" />
         {!reduce && (
@@ -628,7 +628,7 @@ function Working({ car }: { car?: { id?: string; make?: string; model?: string; 
       </div>
       <ul className="space-y-2">
         {lines.map((l, idx) => (
-          <motion.li key={l} initial={{ opacity: 0, y: 6 }} animate={{ opacity: idx <= i ? 1 : 0.25, y: 0 }} className="flex items-center justify-center gap-2 font-mono text-[13px] text-white/80">
+          <motion.li key={l} initial={{ opacity: 0, y: 6 }} animate={{ opacity: idx <= i ? 1 : 0.25, y: 0 }} className="flex items-center justify-center gap-2 tabular text-[13px] text-white/80">
             <Check className={`h-4 w-4 ${idx < i ? 'text-signal' : 'text-white/20'}`} /> {l}
           </motion.li>
         ))}

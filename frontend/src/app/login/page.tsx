@@ -153,7 +153,7 @@ function LoginContent() {
                     <legend className="text-sm font-medium text-ink-800">I’m signing up as</legend>
                     <div className="mt-1.5 grid grid-cols-3 gap-2">
                       {([['POLICYHOLDER', 'Car owner', Car], ['FLEET_OPERATOR', 'Fleet', Truck], ['GARAGE', 'Workshop', Wrench]] as const).map(([v, l, Icon]) => (
-                        <button key={v} type="button" onClick={() => setAccountType(v)} aria-pressed={accountType === v} className={`flex flex-col items-center gap-1 rounded-2xl border px-2 py-3 text-xs font-semibold transition ${accountType === v ? 'border-ink-900 bg-ink-900 text-white' : 'border-ink-100 bg-white text-ink-700 hover:border-ink-300'}`}>
+                        <button key={v} type="button" onClick={() => setAccountType(v)} aria-pressed={accountType === v} className={`flex flex-col items-center gap-1 rounded-2xl border px-2 py-3 text-xs font-semibold transition ${accountType === v ? 'border-ink-950 bg-ink-950 text-white' : 'border-ink-100 bg-white text-ink-700 hover:border-ink-300'}`}>
                           <Icon className="h-4 w-4" /> {l}
                         </button>
                       ))}

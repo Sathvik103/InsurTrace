@@ -15,6 +15,7 @@ import { RULE_VERSION } from '@/lib/engine';
 import { FLEET_INCIDENTS_KEY as STORE, FLEET_OVERRIDES_KEY as OVERRIDES, loadLocal, Overrides, toFleetVehicle } from '@/lib/fleet';
 import { CarSilhouette } from '@/components/vehicle/CarSilhouette';
 import { TOTAL_LOSS_RATIO } from '@/lib/repairOrSell';
+import { isElectric } from '@/lib/bodyType';
 import { NumberPlate } from '@/components/vehicle/NumberPlate';
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -50,28 +51,28 @@ function Strategy({ plan, count }: { plan: FleetPlan; count: number }) {
   const saving = Math.max(0, nextBest - plan.planCost);
 
   return (
-    <section className="vs-grain relative overflow-hidden rounded-2xl bg-ink-950 p-6 text-white sm:p-8">
+    <section className="relative overflow-hidden rounded-2xl bg-ink-950 p-6 text-white sm:p-8">
       <div className="relative grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-white/45">This month’s plan saves</p>
-          <p className="mt-2 font-display text-5xl font-semibold tracking-tight text-signal sm:text-6xl">
+          <p className="text-xs text-white/65">This month’s plan saves</p>
+          <p className="mt-2 font-display text-5xl font-bold tracking-tight text-signal sm:text-6xl">
             <AnimatedNumber value={saving} duration={0.8} />
           </p>
-          <p className="mt-2 max-w-sm text-sm text-white/55">
+          <p className="mt-2 max-w-sm text-sm text-white/75">
             versus the cheaper of “claim everything” and “pay for everything”, including No-Claim Bonus lost at renewal.
           </p>
           <dl className="mt-6 grid grid-cols-3 gap-4 border-t border-white/10 pt-5">
             <div>
-              <dt className="text-[11px] uppercase tracking-wide text-white/40">Claims</dt>
-              <dd className="mt-1 font-display text-2xl font-semibold">{plan.claims}<span className="text-base text-white/40"> / {count}</span></dd>
+              <dt className="text-xs text-white/65">Claims</dt>
+              <dd className="mt-1 font-display text-2xl font-bold">{plan.claims}<span className="text-base text-white/65"> / {count}</span></dd>
             </div>
             <div>
-              <dt className="text-[11px] uppercase tracking-wide text-white/40">Bonus lost</dt>
-              <dd className="mt-1 font-display text-2xl font-semibold text-ember"><AnimatedNumber value={plan.ncbAtRisk} duration={0.6} /></dd>
+              <dt className="text-xs text-white/65">Bonus lost</dt>
+              <dd className="mt-1 font-display text-2xl font-bold text-ember"><AnimatedNumber value={plan.ncbAtRisk} duration={0.6} /></dd>
             </div>
             <div>
-              <dt className="text-[11px] uppercase tracking-wide text-white/40">Downtime</dt>
-              <dd className="mt-1 font-display text-2xl font-semibold"><AnimatedNumber value={plan.downtimeCost} duration={0.6} /></dd>
+              <dt className="text-xs text-white/65">Downtime</dt>
+              <dd className="mt-1 font-display text-2xl font-bold"><AnimatedNumber value={plan.downtimeCost} duration={0.6} /></dd>
             </div>
           </dl>
         </div>
@@ -81,8 +82,8 @@ function Strategy({ plan, count }: { plan: FleetPlan; count: number }) {
             return (
               <div key={r.key}>
                 <div className="flex items-baseline justify-between text-sm">
-                  <span className={mine ? 'font-semibold text-white' : 'text-white/60'}>{r.label}</span>
-                  <span className={`tabular font-mono ${mine ? 'text-signal' : 'text-white/70'}`}>{rupees(r.value)}</span>
+                  <span className={mine ? 'font-semibold text-white' : 'text-white/75'}>{r.label}</span>
+                  <span className={`tabular ${mine ? 'text-signal' : 'text-white/70'}`}>{rupees(r.value)}</span>
                 </div>
                 <div className="mt-2 h-3 overflow-hidden rounded-md bg-white/[0.06]">
                   <motion.div
@@ -95,7 +96,7 @@ function Strategy({ plan, count }: { plan: FleetPlan; count: number }) {
               </div>
             );
           })}
-          <p className="text-xs text-white/40">Costs include what you pay now plus each claimed vehicle’s No-Claim Bonus loss. Downtime is the same in every strategy.</p>
+          <p className="text-xs text-white/65">Costs include what you pay now plus each claimed vehicle’s No-Claim Bonus loss. Downtime is the same in every strategy.</p>
         </div>
       </div>
     </section>
@@ -234,7 +235,7 @@ export default function FleetTriagePage() {
       {live.length === 0 ? (
         <section className="mt-2 flex flex-col items-center gap-4 rounded-2xl border border-ink-100 bg-white p-12 text-center">
           <span className="flex h-14 w-14 items-center justify-center rounded-full bg-ink-950 text-signal"><Layers className="h-6 w-6" /></span>
-          <h2 className="font-display text-2xl font-semibold tracking-tight text-ink-950">No incidents this month</h2>
+          <h2 className="font-display text-2xl font-bold tracking-tight text-ink-950">No incidents this month</h2>
           <p className="max-w-md text-sm text-ink-500">Add incidents one by one, import a CSV from your maintenance log, or load a sample month to see how triage decides.</p>
           <div className="flex flex-wrap justify-center gap-2">
             <button type="button" onClick={() => add()} className="vs-btn-primary"><Plus className="h-4 w-4" /> Add the first incident</button>
@@ -262,8 +263,8 @@ export default function FleetTriagePage() {
                     <CarSilhouette vehicle={v} className="h-14 w-36 shrink-0" />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="font-display text-xl font-semibold tracking-tight text-ink-950">{f.label}</h2>
-                        <NumberPlate value={f.registration} commercial={!!v.usage_type && v.usage_type !== 'PERSONAL'} />
+                        <h2 className="font-display text-xl font-bold tracking-tight text-ink-950">{f.label}</h2>
+                        <NumberPlate value={f.registration} commercial={!!v.usage_type && v.usage_type !== 'PERSONAL'} electric={isElectric(v)} />
                         {vp?.bundled && (
                           <span className="inline-flex items-center gap-1 rounded-md bg-ink-950 px-2.5 py-1 text-[11px] font-semibold text-signal">
                             <Link2 className="h-3 w-3" /> Bundled
@@ -308,8 +309,8 @@ function VehicleCost({ vp }: { vp: VehiclePlan }) {
   const alt = Math.min(vp.claimAllCost, vp.payAllCost);
   return (
     <div className="text-left sm:text-right">
-      <p className="text-[11px] uppercase tracking-wide text-ink-400">Plan cost</p>
-      <p className="tabular font-display text-2xl font-semibold text-ink-950">{rupees(vp.planCost)}</p>
+      <p className="text-xs text-ink-400">Plan cost</p>
+      <p className="tabular font-display text-2xl font-bold text-ink-950">{rupees(vp.planCost)}</p>
       {alt - vp.planCost > 0.5 && <p className="text-xs font-medium text-signal-700">saves {rupees(alt - vp.planCost)}</p>}
     </div>
   );

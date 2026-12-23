@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { animate, AnimatePresence, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useTransform } from 'framer-motion';
 import { ArrowRight, ScanLine } from 'lucide-react';
 import { calculateDecision, lineDepreciation, RULE_VERSION } from '@/lib/engine';
-import { rupees } from '@/lib/claimCheck';
+import { rupees, verdictFor } from '@/lib/claimCheck';
+import { VerdictPlate } from '@/components/common/VerdictPlate';
 import { CountUp, EASE, SplitWords } from './fx';
 
 /* ---------------------------------------------------------------- example */
@@ -98,22 +99,22 @@ function Scanner() {
   }, [beam, reduce]);
 
   const done = seen === PARTS.length;
-  const verdict = result.recommendation === 'CLAIM' ? 'Claim it' : result.recommendation === 'SELF-PAY' ? 'Pay it yourself' : 'Close call';
+  const verdict = verdictFor(result);
 
   return (
     <div className="relative rounded-2xl border border-white/10 bg-white/[0.03] p-4 backdrop-blur-sm sm:p-6">
-      <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-[0.16em] text-white/45">
+      <div className="flex items-center justify-between text-sm font-medium text-white/65">
         <span className="flex items-center gap-2"><ScanLine className="h-3.5 w-3.5 text-signal" /> Quote X-ray</span>
-        <span>Example · 3-yr-old car</span>
+        <span>Example, 3-year-old car</span>
       </div>
 
       {/* Car */}
       <svg viewBox="0 20 640 210" className="mt-3 w-full" role="img" aria-label="A car being scanned part by part">
         <defs>
           <linearGradient id="beam" x1="0" x2="1">
-            <stop offset="0" stopColor="#d9a441" stopOpacity="0" />
-            <stop offset="0.5" stopColor="#d9a441" stopOpacity="0.35" />
-            <stop offset="1" stopColor="#d9a441" stopOpacity="0" />
+            <stop offset="0" stopColor="#ffc81e" stopOpacity="0" />
+            <stop offset="0.5" stopColor="#ffc81e" stopOpacity="0.35" />
+            <stop offset="1" stopColor="#ffc81e" stopOpacity="0" />
           </linearGradient>
           <linearGradient id="reveal" x1="0" x2="1">
             <stop offset="0" stopColor="white" stopOpacity="0" />
@@ -125,10 +126,10 @@ function Scanner() {
           </mask>
         </defs>
 
-        <g fill="rgba(212,206,191,0.035)" stroke="rgba(232,228,218,0.35)" strokeWidth={1.4} strokeLinejoin="round">
+        <g fill="rgba(255,255,255,0.035)" stroke="rgba(255,255,255,0.35)" strokeWidth={1.4} strokeLinejoin="round">
           <CarLines />
         </g>
-        <g mask="url(#scan)" fill="rgba(217,164,65,0.07)" stroke="#d9a441" strokeWidth={1.6} strokeLinejoin="round">
+        <g mask="url(#scan)" fill="rgba(255,200,30,0.07)" stroke="#ffc81e" strokeWidth={1.6} strokeLinejoin="round">
           <CarLines skeleton />
         </g>
         <line x1={20} x2={620} y1={214} y2={214} stroke="rgba(255,255,255,0.08)" />
@@ -136,7 +137,7 @@ function Scanner() {
         {!reduce && (
           <>
             <motion.rect x={glowX} y={30} width={80} height={190} fill="url(#beam)" />
-            <motion.rect x={beam} y={30} width={1.5} height={190} fill="#d9a441" />
+            <motion.rect x={beam} y={30} width={1.5} height={190} fill="#ffc81e" />
           </>
         )}
 
@@ -144,9 +145,9 @@ function Scanner() {
           <g key={p.name}>
             {i < seen && (
               <>
-                <motion.circle cx={p.x} cy={p.y} r={5} fill="#d9a441" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 18 }} />
+                <motion.circle cx={p.x} cy={p.y} r={5} fill="#ffc81e" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 18 }} />
                 {!reduce && (
-                  <motion.circle cx={p.x} cy={p.y} r={5} fill="none" stroke="#d9a441" initial={{ r: 5, opacity: 0.9 }} animate={{ r: 18, opacity: 0 }} transition={{ duration: 1.6, repeat: Infinity, ease: 'easeOut' }} />
+                  <motion.circle cx={p.x} cy={p.y} r={5} fill="none" stroke="#ffc81e" initial={{ r: 5, opacity: 0.9 }} animate={{ r: 18, opacity: 0 }} transition={{ duration: 1.6, repeat: Infinity, ease: 'easeOut' }} />
                 )}
               </>
             )}
@@ -155,7 +156,7 @@ function Scanner() {
       </svg>
 
       {/* Readout */}
-      <ul className="mt-2 space-y-1 font-mono text-[12px] sm:text-[13px]">
+      <ul className="mt-2 space-y-1 tabular text-sm">
         {PARTS.map((p, i) => {
           const dep = lineDepreciation(p.category, p.cost, AGE, false);
           const pct = Math.round((dep / p.cost) * 100);
@@ -166,8 +167,8 @@ function Scanner() {
                   <motion.span layoutId={undefined} initial={{ opacity: 0, scaleX: 0 }} animate={{ opacity: 1, scaleX: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5, ease: EASE }} className="absolute inset-0 origin-left rounded-lg bg-white/[0.04]" />
                 )}
               </AnimatePresence>
-              <span className={`relative truncate transition-colors duration-300 ${i < seen ? 'text-white' : 'text-white/25'}`}>
-                {p.name} <span className="hidden text-white/40 sm:inline">· {CAT_WORD[p.category]}</span>
+              <span className={`relative truncate transition-colors duration-300 ${i < seen ? 'text-white' : 'text-white/65'}`}>
+                {p.name} <span className="hidden text-white/65 sm:inline">· {CAT_WORD[p.category]}</span>
               </span>
               <span className={`relative transition-colors duration-300 ${i < seen ? 'text-white/70' : 'text-white/20'}`}>{rupees(p.cost)}</span>
               <span className={`relative w-[104px] whitespace-nowrap text-right transition-colors duration-300 ${i < seen ? (pct ? 'text-ember' : 'text-signal') : 'text-white/20'}`}>
@@ -186,19 +187,19 @@ function Scanner() {
           { k: 'Bonus lost', v: result.future_ncb_impact, c: 'text-ember' },
         ].map((s) => (
           <div key={s.k}>
-            <p className="text-[11px] uppercase tracking-[0.12em] text-white/40">{s.k}</p>
-            <p className={`mt-1 font-display text-lg font-semibold sm:text-2xl ${s.c}`}>{done ? <CountUp key={`${s.k}-${seen}`} value={s.v} start /> : <span className="text-white/20">₹ ...</span>}</p>
+            <p className="text-xs text-white/65">{s.k}</p>
+            <p className={`mt-1 font-display text-lg font-bold sm:text-2xl ${s.c}`}>{done ? <CountUp key={`${s.k}-${seen}`} value={s.v} start /> : <span className="text-white/20">₹ ...</span>}</p>
           </div>
         ))}
       </div>
       <AnimatePresence mode="wait">
         {done ? (
-          <motion.div key="v" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.5, delay: 0.5, ease: EASE }} className="mt-4 flex items-center justify-between rounded-2xl bg-signal px-4 py-3 text-ink-950">
-            <span className="font-display text-lg font-semibold">{verdict}</span>
-            <span className="text-sm font-medium">saves about {rupees(Math.abs(result.estimated_saving))}</span>
+          <motion.div key="v" initial={reduce ? false : { opacity: 0, scale: 1.12 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35, delay: 0.4, ease: EASE }} className="mt-5 flex min-h-12 flex-wrap items-center gap-x-4 gap-y-2">
+            <VerdictPlate tone={verdict.tone} className="text-2xl" />
+            <span className="text-base font-medium text-white">saves about {rupees(Math.abs(result.estimated_saving))} in the first year</span>
           </motion.div>
         ) : (
-          <motion.div key="s" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="mt-4 flex items-center gap-2 rounded-2xl border border-dashed border-white/15 px-4 py-3 text-sm text-white/45">
+          <motion.div key="s" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="mt-5 flex min-h-12 items-center gap-2 text-sm text-white/65">
             <span className="h-2 w-2 animate-pulse rounded-full bg-signal" /> Scanning the quote…
           </motion.div>
         )}
@@ -212,46 +213,16 @@ export function Hero({ checkHref }: { checkHref: string }) {
   const reduce = useReducedMotion();
 
   return (
-    <section className="vs-grain relative isolate overflow-hidden bg-ink-950 text-white">
+    <section className="relative isolate overflow-hidden bg-ink-950 text-white">
 
-      <div className="mx-auto grid min-h-[100svh] max-w-7xl items-center gap-12 px-5 pb-16 pt-28 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:pt-24">
+      <div className="mx-auto grid min-h-[100svh] max-w-6xl items-center gap-12 px-5 pb-16 pt-28 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:pt-24">
         <div>
-          <motion.p
-            initial={reduce ? false : { opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.1, ease: EASE }}
-            className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/[0.04] py-1 pl-1 pr-3 text-xs font-medium text-white/70"
-          >
-            <span className="rounded-md bg-signal px-2 py-0.5 font-semibold text-ink-950">Free</span>
-            For car owners, fleets and workshops in India
-          </motion.p>
-
-          <h1 className="mt-6 font-display text-[clamp(3.1rem,9vw,6.8rem)] font-semibold leading-[0.92] tracking-[-0.045em]">
-            <SplitWords text="Claim it," delay={0.15} />
+          <h1 className="font-display text-[clamp(3.6rem,10.5vw,8.4rem)] font-bold leading-[0.88] tracking-[-0.015em]">
+            <SplitWords text="Claim it," delay={0.1} />
             <br />
-            <SplitWords text="or pay it" delay={0.3} className="text-white/55" />
+            <SplitWords text="or pay it" delay={0.2} />
             <br />
-            <span className="relative inline-block">
-              <SplitWords text="yourself?" delay={0.45} className="text-signal" />
-              <motion.svg
-                aria-hidden="true"
-                viewBox="0 0 300 20"
-                className="absolute -bottom-2 left-0 w-full"
-                initial={reduce ? false : { pathLength: 0, opacity: 0 }}
-                animate={{ pathLength: 1, opacity: 1 }}
-              >
-                <motion.path
-                  d="M4 14 C 80 4, 200 4, 296 12"
-                  fill="none"
-                  stroke="#d9a441"
-                  strokeWidth="4"
-                  strokeLinecap="round"
-                  initial={reduce ? false : { pathLength: 0 }}
-                  animate={{ pathLength: 1 }}
-                  transition={{ duration: 1, delay: 1.1, ease: EASE }}
-                />
-              </motion.svg>
-            </span>
+            <SplitWords text="yourself?" delay={0.3} />
           </h1>
 
           <motion.p
@@ -270,34 +241,15 @@ export function Hero({ checkHref }: { checkHref: string }) {
             transition={{ duration: 0.8, delay: 0.9, ease: EASE }}
             className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center"
           >
-              <Link href={checkHref} className="vs-btn-signal group w-full py-4 pl-7 pr-2 sm:w-auto">
+              <Link href={checkHref} className="vs-btn-signal w-full px-7 py-4 sm:w-auto">
                 Check my claim
-                <span className="ml-2 flex h-9 w-9 items-center justify-center rounded-full bg-ink-950 text-signal transition-transform duration-500 group-hover:rotate-[-45deg]">
-                  <ArrowRight className="h-4 w-4" />
-                </span>
               </Link>
             <Link href="/xray" className="vs-btn-ghost-dark py-4">
               X-ray a repair quote <ArrowRight className="h-4 w-4" />
             </Link>
           </motion.div>
 
-          <motion.dl
-            initial={reduce ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.8, delay: 1.2 }}
-            className="mt-12 grid max-w-md grid-cols-3 gap-6 border-t border-white/10 pt-6"
-          >
-            {[
-              ['2 min', 'to an answer'],
-              ['0', 'sales calls'],
-              ['100%', 'math shown'],
-            ].map(([k, v]) => (
-              <div key={v}>
-                <dt className="font-display text-2xl font-semibold text-white">{k}</dt>
-                <dd className="mt-0.5 text-xs text-white/45">{v}</dd>
-              </div>
-            ))}
-          </motion.dl>
+          <p className="mt-6 text-sm text-white/75">Free, with the working shown. ClearClaim isn’t an insurer or a broker.</p>
         </div>
 
         <motion.div

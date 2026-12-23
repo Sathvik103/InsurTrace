@@ -24,7 +24,7 @@ export default function SharedWithUsPage() {
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-ink-50 text-ink-700"><Car className="h-5 w-5" /></span>
                 <span className="min-w-0">
                   <span className="block truncate font-medium text-ink-900">{v.make} {v.model}</span>
-                  <span className="block font-mono text-xs text-ink-500">{v.registration_number}{v.is_demo ? ' · Demo' : ''}</span>
+                  <span className="block tabular text-xs text-ink-500">{v.registration_number}{v.is_demo ? ' · Demo' : ''}</span>
                 </span>
               </Link>
             </li>

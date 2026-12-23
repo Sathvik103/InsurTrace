@@ -12,7 +12,7 @@ import { rupees } from '@/lib/claimCheck';
 import { ApiErrorNotice } from '@/components/common/ApiErrorNotice';
 import { CarSilhouette } from '@/components/vehicle/CarSilhouette';
 import { NumberPlate } from '@/components/vehicle/NumberPlate';
-import { BODY_LABEL, bodyTypeOf } from '@/lib/bodyType';
+import { BODY_LABEL, bodyTypeOf, isElectric } from '@/lib/bodyType';
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -112,15 +112,15 @@ export default function VehicleHistoryPage() {
       <div className="space-y-8">
         {/* Summary */}
         <motion.section initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: EASE }} className="vs-surface overflow-hidden">
-          <div className="vs-grain relative grid items-center gap-6 overflow-hidden bg-ink-950 p-6 text-white sm:p-8 lg:grid-cols-[1fr_0.9fr]">
+          <div className="relative grid items-center gap-6 overflow-hidden bg-ink-950 p-6 text-white sm:p-8 lg:grid-cols-[1fr_0.9fr]">
             <div className="relative min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-md border border-white/15 px-2.5 py-0.5 text-xs font-medium text-white/70">{vehicle ? BODY_LABEL[bodyTypeOf(vehicle)] : 'Vehicle'}</span>
                 {vehicle?.is_demo && <span className="rounded-md bg-amber-400/15 px-2.5 py-0.5 text-xs font-semibold text-amber-300">Demo</span>}
               </div>
-              <h1 className="mt-3 font-display text-4xl font-semibold tracking-tight sm:text-5xl">{vehicle ? `${vehicle.make} ${vehicle.model}` : 'Vehicle'}</h1>
-              <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-white/55">
-                {vehicle?.registration_number && <NumberPlate value={vehicle.registration_number} commercial={!!commercial} />}
+              <h1 className="mt-3 font-display text-4xl font-bold tracking-tight sm:text-5xl">{vehicle ? `${vehicle.make} ${vehicle.model}` : 'Vehicle'}</h1>
+              <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-white/75">
+                {vehicle?.registration_number && <NumberPlate value={vehicle.registration_number} commercial={!!commercial} electric={isElectric(vehicle)} />}
                 <span>{vehicle?.variant ? `${vehicle.variant} · ` : ''}{vehicle?.manufacture_year}{vehicle?.fuel_type ? ` · ${vehicle.fuel_type}` : ''}</span>
               </div>
               <div className="mt-6 flex flex-wrap gap-2">
@@ -203,8 +203,8 @@ export default function VehicleHistoryPage() {
             <div className="vs-surface p-6">
               <div className="flex items-center gap-4">
                 <svg viewBox="0 0 44 44" className="h-16 w-16 -rotate-90" aria-hidden="true">
-                  <circle cx="22" cy="22" r="18" fill="none" stroke="#e8e4da" strokeWidth="5" />
-                  <motion.circle cx="22" cy="22" r="18" fill="none" stroke="#2f6b4f" strokeWidth="5" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: pct }} transition={{ duration: 1.1, ease: EASE, delay: 0.2 }} />
+                  <circle cx="22" cy="22" r="18" fill="none" stroke="#dde4f0" strokeWidth="5" />
+                  <motion.circle cx="22" cy="22" r="18" fill="none" stroke="#0b6e43" strokeWidth="5" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: pct }} transition={{ duration: 1.1, ease: EASE, delay: 0.2 }} />
                 </svg>
                 <div>
                   <p className="text-lg font-semibold text-ink-900">{doneCount} of {checklist.length}</p>

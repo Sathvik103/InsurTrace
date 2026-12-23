@@ -10,7 +10,7 @@ import { useVehicle } from '@/context/VehicleContext';
 import { apiFetch } from '@/lib/api';
 import { useSystemStatus } from '@/lib/useSystemStatus';
 import { rupees } from '@/lib/claimCheck';
-import { BODY_LABEL, bodyTypeOf } from '@/lib/bodyType';
+import { BODY_LABEL, bodyTypeOf, isElectric } from '@/lib/bodyType';
 import { ApiErrorNotice } from '@/components/common/ApiErrorNotice';
 import { BrandMark } from '@/components/brand/Logo';
 import { CarSilhouette } from '@/components/vehicle/CarSilhouette';
@@ -142,8 +142,7 @@ function Passport() {
     <div className="mx-auto max-w-4xl space-y-6">
       <header className="flex flex-col gap-4 print:hidden sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-sm font-semibold text-forest-700">Vehicle passport</p>
-          <h1 className="mt-3 font-display text-4xl font-semibold leading-[0.95] tracking-[-0.04em] text-ink-950 sm:text-5xl">A history you can hand over.</h1>
+          <h1 className="mt-3 font-display text-4xl font-bold leading-[0.95] tracking-[-0.01em] text-ink-950 sm:text-5xl">A history you can hand over.</h1>
           <p className="mt-3 max-w-lg text-ink-500">For selling the car, switching insurer or visiting a workshop. Print it, save it as PDF, or download the data.</p>
         </div>
         <div className="flex shrink-0 gap-2">
@@ -173,7 +172,7 @@ function Passport() {
                   <CarSilhouette vehicle={v} className="h-12 w-full" />
                 </div>
                 <p className="mt-2 truncate text-sm font-semibold">{v.make} {v.model}</p>
-                <p className={`font-mono text-[11px] ${on ? 'text-white/50' : 'text-ink-400'}`}>{v.registration_number}</p>
+                <p className={`tabular text-[11px] ${on ? 'text-white/75' : 'text-ink-400'}`}>{v.registration_number}</p>
               </button>
             );
           })}
@@ -189,16 +188,16 @@ function Passport() {
           animate={{ opacity: 1, y: 0, rotateX: 0 }}
           transition={{ duration: 0.7, ease: EASE }}
           style={{ transformPerspective: 1400 }}
-          className="overflow-hidden rounded-2xl border border-ink-100 bg-white shadow-[0_40px_80px_-40px_rgba(20,19,16,0.35)] print:rounded-none print:border-0 print:shadow-none"
+          className="overflow-hidden rounded-2xl border border-ink-100 bg-white shadow-[0_40px_80px_-40px_rgba(19,27,51,0.35)] print:rounded-none print:border-0 print:shadow-none"
         >
           {/* Cover */}
-          <div className="vs-grain relative overflow-hidden bg-ink-950 px-7 pb-8 pt-6 text-white print:bg-white print:text-ink-950 sm:px-10">
+          <div className="relative overflow-hidden bg-ink-950 px-7 pb-8 pt-6 text-white print:bg-white print:text-ink-950 sm:px-10">
             <div className="relative flex items-center justify-between">
               <span className="flex items-center gap-2">
                 <BrandMark size={26} />
-                <span className="font-display font-semibold">Clear<span className="text-signal print:text-ink-950">Claim</span></span>
+                <span className="font-display font-bold">Clear<span className="text-signal print:text-ink-950">Claim</span></span>
               </span>
-              <span className="text-right font-mono text-[11px] leading-relaxed text-white/50 print:text-ink-500">
+              <span className="text-right tabular text-[11px] leading-relaxed text-white/75 print:text-ink-500">
                 No. {docNumber(vehicle.id)}
                 <br />
                 {generatedAt.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
@@ -206,10 +205,10 @@ function Passport() {
             </div>
             <div className="relative mt-8 grid items-end gap-6 sm:grid-cols-[1.1fr_0.9fr]">
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-signal print:text-ink-500">Vehicle passport</p>
-                <h2 className="mt-2 font-display text-4xl font-semibold tracking-tight">{vehicle.make} {vehicle.model}{vehicle.variant ? ` ${vehicle.variant}` : ''}</h2>
-                <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-white/60 print:text-ink-600">
-                  <NumberPlate value={vehicle.registration_number} commercial={commercial} />
+                <p className="text-xs text-signal print:text-ink-500">Vehicle passport</p>
+                <h2 className="mt-2 font-display text-4xl font-bold tracking-tight">{vehicle.make} {vehicle.model}{vehicle.variant ? ` ${vehicle.variant}` : ''}</h2>
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-white/75 print:text-ink-600">
+                  <NumberPlate value={vehicle.registration_number} commercial={commercial} electric={isElectric(vehicle)} />
                   <span>{BODY_LABEL[bodyTypeOf(vehicle)]} · {vehicle.manufacture_year}{vehicle.vin ? ` · VIN ${vehicle.vin}` : ''}</span>
                 </div>
                 {vehicle.is_demo && <span className="mt-4 inline-block rounded-md bg-amber-300 px-3 py-1 text-xs font-semibold text-ink-950">Demo record: fictional</span>}
@@ -223,10 +222,10 @@ function Passport() {
                 initial={reduce ? false : { scale: 1.6, rotate: -30, opacity: 0 }}
                 animate={{ scale: 1, rotate: -12, opacity: 1 }}
                 transition={{ delay: 0.5, type: 'spring', stiffness: 260, damping: 14 }}
-                className={`absolute right-6 top-20 hidden h-24 w-24 flex-col items-center justify-center rounded-full border-2 border-dashed text-center sm:flex ${anchored ? 'border-signal text-signal' : 'border-white/30 text-white/50'} print:border-ink-400 print:text-ink-500`}
+                className={`absolute right-6 top-20 hidden h-24 w-24 flex-col items-center justify-center rounded-full border-2 border-dashed text-center sm:flex ${anchored ? 'border-signal text-signal' : 'border-white/30 text-white/75'} print:border-ink-400 print:text-ink-500`}
               >
-                <span className="font-display text-2xl font-semibold leading-none">{anchored}/{events.length}</span>
-                <span className="mt-1 font-mono text-[9px] uppercase leading-tight tracking-wider">records<br />anchored</span>
+                <span className="font-display text-2xl font-bold leading-none">{anchored}/{events.length}</span>
+                <span className="mt-1 text-xs">records<br />anchored</span>
               </motion.div>
             )}
           </div>
@@ -240,14 +239,14 @@ function Passport() {
                 ['On ClearClaim since', vehicle.created_at ? new Date(vehicle.created_at).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : 'Not recorded'],
               ].map(([k, v]) => (
                 <div key={k} className="border-l-2 border-ink-100 pl-3">
-                  <dt className="text-[11px] uppercase tracking-wide text-ink-400">{k}</dt>
+                  <dt className="text-xs text-ink-400">{k}</dt>
                   <dd className="mt-1 font-semibold text-ink-950">{v}</dd>
                 </div>
               ))}
             </dl>
 
             <section className="rounded-xl bg-paper p-5 print:bg-white print:p-0">
-              <h3 className="flex flex-wrap items-baseline gap-2 font-display text-lg font-semibold text-ink-950">
+              <h3 className="flex flex-wrap items-baseline gap-2 font-display text-lg font-bold text-ink-950">
                 Policy summary <span className="font-sans text-xs font-normal text-ink-500">entered by the owner, not verified with an insurer</span>
               </h3>
               <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -258,7 +257,7 @@ function Passport() {
                   ['Policy number', vehicle.policy_number || 'Not added'],
                 ].map(([k, v]) => (
                   <div key={k}>
-                    <dt className="text-[11px] uppercase tracking-wide text-ink-400">{k}</dt>
+                    <dt className="text-xs text-ink-400">{k}</dt>
                     <dd className={`mt-0.5 break-all font-medium ${v === 'Not added' ? 'text-ink-300' : 'text-ink-950'}`}>{v}</dd>
                   </div>
                 ))}
@@ -266,7 +265,7 @@ function Passport() {
             </section>
 
             <section>
-              <h3 className="font-display text-lg font-semibold text-ink-950">History</h3>
+              <h3 className="font-display text-lg font-bold text-ink-950">History</h3>
               {events === null ? (
                 <div className="mt-4 space-y-2">{[0, 1, 2].map((k) => <div key={k} className="vs-shimmer h-14 rounded-xl" />)}</div>
               ) : events.length === 0 ? (
@@ -282,16 +281,16 @@ function Passport() {
                   />
                   {events.map((e, i) => (
                     <motion.li key={i} initial={reduce ? false : { opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 + i * 0.07, ease: EASE }} className="relative">
-                      <span className={`absolute -left-8 top-1 h-[15px] w-[15px] rounded-full border-[3px] border-white ${e.blockchain_verified ? 'bg-signal-600' : 'bg-ink-300'} shadow-[0_0_0_1px_rgba(20,19,16,0.1)]`} />
+                      <span className={`absolute -left-8 top-1 h-[15px] w-[15px] rounded-full border-[3px] border-white ${e.blockchain_verified ? 'bg-signal-600' : 'bg-ink-300'} shadow-[0_0_0_1px_rgba(19,27,51,0.1)]`} />
                       <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
                         <div className="min-w-0">
                           <p className="font-medium text-ink-950">{e.title}</p>
                           <p className="text-sm text-ink-500">{e.description}</p>
                         </div>
                         <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-                          <span className="font-mono text-xs text-ink-400">{e.date ? new Date(e.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : ''}</span>
-                          <span className="rounded-md bg-ink-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-ink-600">{PROVENANCE[e.provenance_type] || 'Record'}</span>
-                          {e.blockchain_verified && <span className="rounded-md bg-ink-950 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-signal">Anchored</span>}
+                          <span className="tabular text-xs text-ink-400">{e.date ? new Date(e.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : ''}</span>
+                          <span className="rounded-md bg-ink-50 px-1.5 py-0.5 text-xs font-semibold text-ink-600">{PROVENANCE[e.provenance_type] || 'Record'}</span>
+                          {e.blockchain_verified && <span className="rounded-md bg-ink-950 px-1.5 py-0.5 text-xs font-semibold text-signal">Anchored</span>}
                         </div>
                       </div>
                     </motion.li>

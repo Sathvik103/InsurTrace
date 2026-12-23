@@ -118,7 +118,7 @@ export default function ReviewPage() {
         ].map((s) => (
           <div key={s.label} className="rounded-2xl border border-ink-100 bg-white p-4">
             <p className="text-xs font-medium text-ink-500">{s.label}</p>
-            <p className="mt-1 font-mono text-2xl font-semibold text-ink-950">{s.value}</p>
+            <p className="mt-1 tabular text-2xl font-semibold text-ink-950">{s.value}</p>
           </div>
         ))}
       </div>
@@ -205,7 +205,7 @@ function DossierBody({ d }: { d: Dossier }) {
   return (
     <>
       <div>
-        <p className="text-xs font-medium uppercase tracking-wide text-ink-400">{claim.claim_number || claim.id}</p>
+        <p className="text-xs font-medium text-ink-400">{claim.claim_number || claim.id}</p>
         {claim.incident_description && <p className="mt-1 text-sm text-ink-700">{claim.incident_description}</p>}
       </div>
 
