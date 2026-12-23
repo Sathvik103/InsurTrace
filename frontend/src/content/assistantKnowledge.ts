@@ -119,7 +119,7 @@ export const KNOWLEDGE: KnowledgeEntry[] = [
     answer: [
       'ClearClaim starts from your total repair bill. It subtracts depreciation on the parts (based on material and car age, unless you have zero-dep), then your deductible, and caps the result at your IDV.',
       'That gives the estimated insurer payout. Your out-of-pocket cost is the bill minus that payout.',
-      'It then adds the No-Claim Bonus discount you would lose next year to compare claiming with paying yourself. These are fixed published rules, not AI guesses. The final settlement is always decided by your insurer and surveyor.',
+      'It then adds the No-Claim Bonus discount you would lose next year to compare claiming with paying yourself, and checks the same comparison over three years, because a bonus takes years to rebuild. If claiming is cheaper at first but costs more over three years, it says so. These are fixed published rules, not AI guesses. The final settlement is always decided by your insurer and surveyor.',
     ],
     followUps: ['How does depreciation reduce my claim?', 'Is this the amount my insurer will pay?'],
   },

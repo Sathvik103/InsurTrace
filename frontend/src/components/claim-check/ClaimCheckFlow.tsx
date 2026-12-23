@@ -7,7 +7,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Check, FileUp, HelpCircle, Plus, Wrench, X } from 'lucide-react';
 import { useVehicle } from '@/context/VehicleContext';
 import { useAssistant, useAssistantPageContext } from '@/context/AssistantContext';
-import { analyzeClaim, DAMAGE_PARTS, EngineResult, NCB_STEPS, PartCategory, PolicyInputs, RepairLine, rupees } from '@/lib/claimCheck';
+import { analyzeClaim, DAMAGE_PARTS, EngineResult, NCB_STEPS, overallRecommendation, PartCategory, PolicyInputs, RepairLine, rupees } from '@/lib/claimCheck';
 import { CarDiagram } from './CarDiagram';
 import { ResultView } from './ResultView';
 import { ApiErrorNotice } from '@/components/common/ApiErrorNotice';
@@ -20,6 +20,7 @@ import { BODY_LABEL, bodyTypeOf } from '@/lib/bodyType';
 const STEPS = ['Your car', 'What’s damaged', 'Your policy', 'Your answer'] as const;
 const EASE = [0.16, 1, 0.3, 1] as const;
 const CURRENT_YEAR = new Date().getFullYear();
+const OLDEST_YEAR = 1980; // matches the API's vehicle validation
 
 type TotalMaterial = 'metal' | 'plastic' | 'mixed';
 
@@ -153,6 +154,7 @@ export function ClaimCheckFlow() {
     if (step === 0) {
       if (!carId) return 'Choose your car to continue.';
       if (!Number.isFinite(vehicleAge)) return 'Enter the year your car was made.';
+      if (!car && (Number(otherYear) < OLDEST_YEAR || Number(otherYear) > CURRENT_YEAR)) return `Enter a year between ${OLDEST_YEAR} and ${CURRENT_YEAR}.`;
       if (toNum(idv) <= 0) return 'Enter your IDV (it’s on the first page of your policy).';
     }
     if (step === 1) {
@@ -489,7 +491,7 @@ export function ClaimCheckFlow() {
                         calculated_payout: result.estimated_payout,
                         immediate_out_of_pocket: result.immediate_out_of_pocket,
                         future_ncb_impact: result.future_ncb_impact,
-                        recommendation: result.recommendation,
+                        recommendation: overallRecommendation(result),
                         calculation_rule_version: result.rule_version,
                       })}
                     />

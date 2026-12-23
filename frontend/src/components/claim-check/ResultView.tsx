@@ -12,7 +12,10 @@ import {
   reasoningSteps,
   RepairLine,
   rupees,
+  costsMoreOverThreeYears,
+  threeYearBreakEven,
   threeYearPremiumImpact,
+  threeYearSaving,
   verdictFor,
 } from '@/lib/claimCheck';
 import { useAssistant } from '@/context/AssistantContext';
@@ -36,6 +39,8 @@ export function ResultView({ result, policy, items }: { result: EngineResult; po
   const max = Math.max(claimTotal, selfTotal, 1);
   const better = claimTotal < selfTotal ? 'claim' : claimTotal > selfTotal ? 'self' : 'tie';
   const threeYear = threeYearPremiumImpact(result);
+  // When the two horizons disagree, the headline figure is the three-year one.
+  const longRun = costsMoreOverThreeYears(result);
 
   return (
     <div className="space-y-6">
@@ -61,10 +66,10 @@ export function ResultView({ result, policy, items }: { result: EngineResult; po
           </div>
           <div className="shrink-0 border-t border-white/10 pt-5 sm:border-l sm:border-t-0 sm:pl-8 sm:pt-0">
             <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-white/45">
-              {better === 'claim' ? 'Claiming saves' : better === 'self' ? 'Paying yourself saves' : 'Difference'}
+              {longRun ? 'Paying yourself saves' : better === 'claim' ? 'Claiming saves' : better === 'self' ? 'Paying yourself saves' : 'Difference'}
             </p>
-            <AnimatedNumber value={Math.abs(result.estimated_saving)} className={`mt-1 block font-display text-5xl font-semibold tracking-tight ${tone.text}`} />
-            <p className="mt-1 text-xs text-white/45">estimated, next 12 months</p>
+            <AnimatedNumber value={Math.abs(longRun ? threeYearSaving(result) : result.estimated_saving)} className={`mt-1 block font-display text-5xl font-semibold tracking-tight ${tone.text}`} />
+            <p className="mt-1 text-xs text-white/45">{longRun ? 'estimated, over 3 years' : 'estimated, next 12 months'}</p>
           </div>
         </div>
         <button type="button" onClick={() => open('Explain my result')} className="vs-btn-ghost-dark relative mt-7 py-2.5 text-sm">
@@ -111,12 +116,12 @@ export function ResultView({ result, policy, items }: { result: EngineResult; po
                   transition={{ delay: 0.9 }}
                   className="absolute -top-3 left-6 rounded-md bg-ink-950 px-3 py-1 text-xs font-semibold text-signal shadow"
                 >
-                  Cheaper for you
+                  {longRun && card.key === 'claim' ? 'Cheaper in the first year' : 'Cheaper for you'}
                 </motion.span>
               )}
               <h3 className="text-sm font-semibold text-ink-500">{card.title}</h3>
               <AnimatedNumber value={card.total} className="mt-1 block font-display text-4xl font-semibold tracking-tight text-ink-950" />
-              <p className="text-xs text-ink-400">total estimated cost to you</p>
+              <p className="text-xs text-ink-400">estimated cost to you, first year</p>
               <div className="mt-4 h-2.5 overflow-hidden rounded-md bg-ink-50">
                 <motion.div
                   className={`h-full rounded-md ${winner ? 'bg-signal-600' : 'bg-ink-200'}`}
@@ -352,8 +357,9 @@ function WhatIf({ policy, items, base }: { policy: PolicyInputs; items: RepairLi
       </div>
       {Number.isFinite(base.break_even_threshold) && base.break_even_threshold > 0 && (
         <p className="mt-5 text-sm text-ink-600">
-          Rough rule of thumb for your policy: claiming tends to start paying off when the bill is above about{' '}
-          <span className="tabular font-semibold text-ink-900">{rupees(base.break_even_threshold)}</span>.
+          Rough rule of thumb for your policy: claiming starts paying off in the first year when the bill is above about{' '}
+          <span className="tabular font-semibold text-ink-900">{rupees(base.break_even_threshold)}</span>, and over three years when it is above about{' '}
+          <span className="tabular font-semibold text-ink-900">{rupees(threeYearBreakEven(base, policy.deductible))}</span>.
         </p>
       )}
     </section>

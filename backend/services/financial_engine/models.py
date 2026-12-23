@@ -1,27 +1,30 @@
-from pydantic import BaseModel
-from typing import List, Optional
 import datetime
+from typing import List, Literal
+
+from pydantic import BaseModel, Field
+
+MAX_RUPEES = 100_000_000
 
 class RepairItem(BaseModel):
-    category: str # "metal", "plastic", "glass", "fiberglass", "consumables", "labour"
-    cost: float
+    category: Literal["metal", "plastic", "rubber", "nylon", "glass", "fiberglass", "consumables", "labour"]
+    cost: float = Field(ge=0, le=MAX_RUPEES)
 
 class PolicyInfo(BaseModel):
-    idv: float
-    deductible: float
-    ncb_percentage: int
+    idv: float = Field(ge=0, le=MAX_RUPEES)
+    deductible: float = Field(ge=0, le=MAX_RUPEES)
+    ncb_percentage: Literal[0, 20, 25, 35, 45, 50]
     zero_depreciation_addon: bool
     policy_start_date: datetime.date
-    rule_version: str = "MOTOR_INDIA_2026_V1"
+    rule_version: str = Field(default="MOTOR_INDIA_2026_V1", max_length=50)
 
 class VehicleInfo(BaseModel):
-    age_years: float
+    age_years: float = Field(ge=0, le=100)
 
 class ClaimDecisionInput(BaseModel):
     vehicle: VehicleInfo
     policy: PolicyInfo
-    repair_items: List[RepairItem]
-    estimated_base_premium_next_year: float
+    repair_items: List[RepairItem] = Field(max_length=200)
+    estimated_base_premium_next_year: float = Field(ge=0, le=MAX_RUPEES)
 
 class SimulationYear(BaseModel):
     year: int
