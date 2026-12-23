@@ -27,7 +27,7 @@ export function DataModel() {
                   type="button"
                   onClick={() => setSel(x.name)}
                   aria-pressed={isSel}
-                  className={`rounded-xl border p-3 text-left transition duration-300 ${isSel ? 'border-ink-950 bg-ink-950 text-white' : isLink ? 'border-signal-600 bg-white' : 'border-ink-100 bg-white opacity-60 hover:opacity-100'}`}
+                  className={`rounded-xl border p-3 text-left transition duration-300 ${isSel ? 'border-ink-950 bg-ink-950 text-white' : isLink ? 'border-signal-600 bg-white' : 'border-ink-100 bg-white hover:border-ink-300'}`}
                 >
                   <span className="block truncate font-mono text-xs font-semibold">{x.name}</span>
                   <span className={`mt-1 block text-[11px] leading-snug ${isSel ? 'text-white/75' : 'text-ink-500'}`}>{x.holds}</span>

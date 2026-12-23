@@ -2,7 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { animate, AnimatePresence, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useTransform } from 'framer-motion';
+import { animate, AnimatePresence, motion, useMotionValue, useMotionValueEvent, useTransform } from 'framer-motion';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import { ArrowRight, ScanLine } from 'lucide-react';
 import { calculateDecision, lineDepreciation, RULE_VERSION } from '@/lib/engine';
 import { rupees, verdictFor } from '@/lib/claimCheck';
@@ -71,8 +72,9 @@ function CarLines({ skeleton }: { skeleton?: boolean }) {
 /* ---------------------------------------------------------------- scanner */
 function Scanner() {
   const reduce = useReducedMotion();
-  const beam = useMotionValue(reduce ? 700 : -60);
-  const [seen, setSeen] = useState(reduce ? PARTS.length : 0);
+  const beam = useMotionValue(-60);
+  const [passed, setPassed] = useState(0);
+  const seen = reduce ? PARTS.length : passed;
   const maskX = useTransform(beam, (v) => v - 90);
   const glowX = useTransform(beam, (v) => v - 40);
 
@@ -89,7 +91,7 @@ function Scanner() {
 
   useMotionValueEvent(beam, 'change', (v) => {
     const n = PARTS.filter((p) => p.x < v).length;
-    setSeen((prev) => (prev === n ? prev : n));
+    setPassed((prev) => (prev === n ? prev : n));
   });
 
   useEffect(() => {
@@ -210,56 +212,39 @@ function Scanner() {
 
 /* ---------------------------------------------------------------- hero */
 export function Hero({ checkHref }: { checkHref: string }) {
-  const reduce = useReducedMotion();
-
   return (
     <section className="relative isolate overflow-hidden bg-ink-950 text-white">
 
       <div className="mx-auto grid min-h-[100svh] max-w-6xl items-center gap-12 px-5 pb-16 pt-28 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:pt-24">
         <div>
           <h1 className="font-display text-[clamp(3.6rem,10.5vw,8.4rem)] font-bold leading-[0.88] tracking-[-0.015em]">
-            <SplitWords text="Claim it," delay={0.1} />
+            <SplitWords text="Claim it," delay={0} />
             <br />
-            <SplitWords text="or pay it" delay={0.2} />
+            <SplitWords text="or pay it" delay={0.06} />
             <br />
-            <SplitWords text="yourself?" delay={0.3} />
+            <SplitWords text="yourself?" delay={0.12} />
           </h1>
 
-          <motion.p
-            initial={reduce ? false : { opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.75, ease: EASE }}
-            className="mt-8 max-w-xl text-lg leading-relaxed text-white/65"
-          >
+          <p className="mt-8 max-w-xl text-lg leading-relaxed text-white/75">
             A small claim can cost more than the repair once you lose your No-Claim Bonus. ClearClaim X-rays the workshop quote and shows, line by line, what your insurer
             pays, what you pay, and which choice is cheaper.
-          </motion.p>
+          </p>
 
-          <motion.div
-            initial={reduce ? false : { opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.9, ease: EASE }}
-            className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center"
-          >
+          <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link href={checkHref} className="vs-btn-signal w-full px-7 py-4 sm:w-auto">
                 Check my claim
               </Link>
             <Link href="/xray" className="vs-btn-ghost-dark py-4">
               X-ray a repair quote <ArrowRight className="h-4 w-4" />
             </Link>
-          </motion.div>
+          </div>
 
           <p className="mt-6 text-sm text-white/75">Free, with the working shown. ClearClaim isn’t an insurer or a broker.</p>
         </div>
 
-        <motion.div
-          initial={reduce ? false : { opacity: 0, y: 60, rotateX: 18, scale: 0.94 }}
-          animate={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
-          transition={{ duration: 1.2, delay: 0.35, ease: EASE }}
-          style={{ transformPerspective: 1200 }}
-        >
+        <div>
           <Scanner />
-        </motion.div>
+        </div>
       </div>
     </section>
   );

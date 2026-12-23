@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import { toast } from 'sonner';
 import { Building2, Car, Check, ClipboardCheck, Eye, EyeOff, Lock, ShieldCheck, Wrench } from 'lucide-react';
 import { AppShell } from '@/components/layout/Shell';

@@ -22,7 +22,7 @@ export function LegalPage({ title, accent, intro, updated, sections }: { title: 
               <p className="mb-3 text-xs text-ink-400">Contents</p>
               {sections.map((s, i) => (
                 <a key={s.id} href={`#${s.id}`} className="block rounded-lg px-2 py-1.5 text-sm text-ink-500 transition hover:bg-paper hover:text-ink-950">
-                  <span className="mr-2 tabular text-xs text-ink-300">{String(i + 1).padStart(2, '0')}</span>
+                  <span className="mr-2 tabular text-xs text-ink-400">{String(i + 1).padStart(2, '0')}</span>
                   {s.title}
                 </a>
               ))}
@@ -33,7 +33,7 @@ export function LegalPage({ title, accent, intro, updated, sections }: { title: 
             {sections.map((s, i) => (
               <section key={s.id} id={s.id} className="scroll-mt-28 border-b border-ink-100 py-8 last:border-0">
                 <h2 className="font-display text-2xl font-bold tracking-tight text-ink-950">
-                  <span className="mr-3 tabular text-sm text-ink-300">{String(i + 1).padStart(2, '0')}</span>
+                  <span className="mr-3 tabular text-sm text-ink-400">{String(i + 1).padStart(2, '0')}</span>
                   {s.title}
                 </h2>
                 <div className="mt-4 space-y-3 leading-relaxed text-ink-600 [&_li]:ml-5 [&_li]:list-disc [&_li]:pl-1 [&_ul]:space-y-1.5">{s.body}</div>

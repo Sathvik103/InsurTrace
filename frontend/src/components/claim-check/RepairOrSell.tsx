@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import { ChevronDown } from 'lucide-react';
 import { rupees } from '@/lib/claimCheck';
 import { CONSIDER_RATIO, repairOrSell, TOTAL_LOSS_RATIO } from '@/lib/repairOrSell';

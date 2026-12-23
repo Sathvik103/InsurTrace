@@ -124,8 +124,8 @@ export default function Shell({ children }: ShellProps) {
   return (
     <div className="flex min-h-screen flex-col bg-paper text-ink-900">
       {isDemoActive && (
-        <div className="bg-ink-950 px-4 py-2 text-center text-xs text-white/70">
-          <span className="mr-2 rounded-md bg-amber-300 px-2 py-0.5 font-semibold text-ink-950">Sample data</span>
+        <div role="region" aria-label="Sample data notice" className="bg-ink-950 px-4 py-2 text-center text-xs text-white/80">
+          <span className="mr-2 rounded-md bg-signal px-2 py-0.5 font-semibold text-ink-950">Sample data</span>
           Calculations are real; the cars, policies and records are fictional.{' '}
           <Link href="/onboarding" className="font-semibold text-white underline-offset-2 hover:underline">Add your own car</Link>
         </div>
@@ -284,6 +284,7 @@ function VehicleSwitcher({ vehicles, selected, onSelect }: { vehicles: Vehicle[]
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="listbox"
+        aria-label={selected ? `Change car, currently ${selected.make} ${selected.model}` : 'Choose a car'}
         className="flex items-center gap-2 rounded-md border border-ink-100 bg-white py-1.5 pl-1.5 pr-3 text-left transition hover:border-ink-200"
       >
         <span className="flex h-7 w-7 items-center justify-center rounded-full bg-ink-50 text-ink-700"><Car className="h-4 w-4" /></span>

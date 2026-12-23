@@ -57,8 +57,7 @@ export default function AboutPage() {
               {PRINCIPLES.map((p) => (
                 <Reveal key={p.n}>
                   <div className="h-full rounded-2xl bg-white p-8 ring-1 ring-ink-100">
-                    <span className="font-display text-5xl font-bold text-ink-100">{p.n}</span>
-                    <h3 className="mt-4 font-display text-2xl font-bold tracking-tight text-ink-950">{p.title}</h3>
+                    <h3 className="font-display text-2xl font-bold tracking-tight text-ink-950">{p.title}</h3>
                     <p className="mt-2 leading-relaxed text-ink-500">{p.body}</p>
                   </div>
                 </Reveal>
@@ -75,12 +74,10 @@ export default function AboutPage() {
             </Reveal>
             <dl className="border-t border-ink-100">
               {BUILT.map(([k, v]) => (
-                <Reveal key={k}>
-                  <div className="grid gap-2 border-b border-ink-100 py-6 sm:grid-cols-[160px_1fr]">
+                  <div key={k} className="grid gap-2 border-b border-ink-100 py-6 sm:grid-cols-[160px_1fr]">
                     <dt className="font-display text-lg font-bold text-ink-950">{k}</dt>
                     <dd className="leading-relaxed text-ink-600">{v}</dd>
                   </div>
-                </Reveal>
               ))}
             </dl>
           </div>

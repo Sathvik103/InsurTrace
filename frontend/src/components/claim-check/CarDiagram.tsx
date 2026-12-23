@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import { Check } from 'lucide-react';
 import { DAMAGE_PARTS } from '@/lib/claimCheck';
 import type { BodyType } from '@/lib/bodyType';

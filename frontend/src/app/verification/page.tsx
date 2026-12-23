@@ -3,7 +3,8 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import { toast } from 'sonner';
 import { CheckCircle2, Clock, FlaskConical, HelpCircle, RefreshCw, Search, ShieldAlert, ShieldCheck, ShieldQuestion, X } from 'lucide-react';
 import { AppShell } from '@/components/layout/Shell';

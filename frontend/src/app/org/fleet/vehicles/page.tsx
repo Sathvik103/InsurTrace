@@ -2,7 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import { CheckCircle2, CircleAlert, Plus } from 'lucide-react';
 import { OrgShell } from '@/components/org/OrgShell';
 import { useVehicle } from '@/context/VehicleContext';
@@ -87,11 +88,11 @@ export default function FleetVehiclesPage() {
                   {complete ? <CheckCircle2 className="h-5 w-5 text-gain" /> : <CircleAlert className="h-5 w-5 text-amber-500" />}
                 </span>
               </div>
-              <div className="grid grid-cols-3 gap-3 p-5">
+              <div className="grid grid-cols-2 gap-3 p-5 sm:grid-cols-3">
                 <MoneyInput label="IDV" value={f.idv} onChange={(x) => set(v.id, 'idv', x)} warn={!f.idv} />
                 <MoneyInput label="Renewal premium" value={f.premium} onChange={(x) => set(v.id, 'premium', x)} warn={!f.premium} />
                 <MoneyInput label="Deductible" value={overrides[v.id]?.deductible} onChange={(x) => set(v.id, 'deductible', x)} />
-                <p className="col-span-3 text-xs text-ink-400">
+                <p className="col-span-2 sm:col-span-3 text-xs text-ink-400">
                   Deductible defaults to ₹1,000 when left empty.{f.downtimePerDay ? ` Downtime ${rupees(f.downtimePerDay)}/day.` : ''}
                 </p>
               </div>

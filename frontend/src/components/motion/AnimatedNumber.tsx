@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import { animate, useInView, useReducedMotion } from 'framer-motion';
+import { animate, useInView } from 'framer-motion';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 
 const inr = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
 

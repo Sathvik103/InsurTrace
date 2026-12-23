@@ -22,7 +22,7 @@ export function Stack() {
                 aria-pressed={g.group === group}
                 className={`rounded-lg px-4 py-2 text-sm font-medium transition ${g.group === group ? 'bg-ink-950 text-white' : 'text-ink-600 hover:bg-paper'}`}
               >
-                {g.group} <span className="ml-1 tabular text-xs opacity-50">{STACK.find((s) => s.group === g.group)!.items.length}</span>
+                {g.group} <span className="ml-1 tabular text-xs opacity-80">{STACK.find((s) => s.group === g.group)!.items.length}</span>
               </button>
             ))}
           </div>

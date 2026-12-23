@@ -3,7 +3,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import { ArrowUp, BookOpen, Calculator, MessageCircleQuestion, Activity, X, RotateCcw } from 'lucide-react';
 import { useAssistant } from '@/context/AssistantContext';
 import { answer, AssistantAnswer, needsStatus, StatusSnapshot } from '@/lib/assistantEngine';

@@ -3,7 +3,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import { AlertTriangle, ArrowRight, ArrowUpRight, Clock, FileSearch, FileText, Lock, Plus, ScrollText, ShieldCheck } from 'lucide-react';
 import { AppShell } from '@/components/layout/Shell';
 import { useVehicle, Vehicle } from '@/context/VehicleContext';

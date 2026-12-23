@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import { CircleDollarSign, Info, MessageCircleQuestion, TrendingDown } from 'lucide-react';
 import { AnimatedNumber } from '@/components/motion/AnimatedNumber';
 import { nextNcb } from '@/lib/engine';

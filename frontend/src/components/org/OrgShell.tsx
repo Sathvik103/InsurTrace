@@ -87,7 +87,7 @@ export function OrgShell({ children, title, subtitle, actions }: { children: Rea
           <BrandMark size={30} />
           <span className="font-display text-[17px] font-bold text-white">Clear<span className="text-signal">Claim</span></span>
         </Link>
-        <p className="px-6 pb-2 text-xs font-semibold text-ink-400">{KIND_LABEL[kind]} workspace</p>
+        <p className="px-6 pb-2 text-xs font-semibold text-white/75">{KIND_LABEL[kind]} workspace</p>
         <nav className="flex-1 space-y-1 px-3" aria-label="Workspace">
           {items.map((i) => (
             <Link key={i.href} href={i.href} aria-current={active(i.href) ? 'page' : undefined} className={`relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${active(i.href) ? 'text-white' : 'hover:bg-white/5 hover:text-white'}`}>
@@ -118,7 +118,7 @@ export function OrgShell({ children, title, subtitle, actions }: { children: Rea
             <h1 className="text-2xl font-semibold tracking-tight text-ink-950 sm:text-3xl">{title}</h1>
             {subtitle && <p className="mt-1 max-w-2xl text-sm text-ink-500">{subtitle}</p>}
           </div>
-          {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+          {actions && <div className="flex flex-wrap gap-2 xl:shrink-0 xl:flex-nowrap">{actions}</div>}
         </div>
         {children}
       </main>

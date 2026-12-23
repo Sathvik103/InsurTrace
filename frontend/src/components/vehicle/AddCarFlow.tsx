@@ -2,7 +2,8 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import { ArrowLeft, ArrowRight, Car, Check, FileSearch, HelpCircle, Scale, Truck } from 'lucide-react';
 import { useVehicle, Vehicle } from '@/context/VehicleContext';
 import { useAssistant } from '@/context/AssistantContext';

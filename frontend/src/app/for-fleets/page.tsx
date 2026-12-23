@@ -93,11 +93,9 @@ export default function ForFleetsPage() {
             </Reveal>
             <ul className="border-t border-ink-100">
               {FEATURES.map((t) => (
-                <Reveal key={t}>
-                  <li className="flex gap-4 border-b border-ink-100 py-5 text-lg text-ink-800">
+                  <li key={t} className="flex gap-4 border-b border-ink-100 py-5 text-lg text-ink-800">
                     <Check className="mt-1 h-5 w-5 shrink-0 text-signal-700" /> {t}
                   </li>
-                </Reveal>
               ))}
             </ul>
           </div>

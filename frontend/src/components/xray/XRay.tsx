@@ -2,7 +2,8 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import { AlertTriangle, ArrowRight, Plus, Trash2 } from 'lucide-react';
 import { AnimatedNumber } from '@/components/motion/AnimatedNumber';
 import { CATEGORY_LABEL, newLine, xray, XCategory, XLine, XPolicy } from '@/lib/xray';
@@ -51,7 +52,7 @@ export function XRay({
 
         {/* One bar, one segment per line, each split insurer | you */}
         <div className="relative mt-7">
-          <div className="flex h-12 gap-1 overflow-hidden rounded-2xl" role="img" aria-label={`Insurer pays ${Math.round(insurerPct)} percent of the quote`}>
+          <div className="flex h-12 gap-1 overflow-hidden rounded-2xl" role="group" aria-label={`Insurer pays ${Math.round(insurerPct)} percent of the quote`}>
             {priced.length === 0 && <div className="flex-1 rounded-2xl bg-white/[0.06]" />}
             {priced.map((l) => {
               const youPct = (l.depreciation / l.cost) * 100;
@@ -219,7 +220,7 @@ export function XRay({
                   )}
                   <div className="space-y-1.5">
                     <div className="flex h-2.5 overflow-hidden rounded-md bg-ink-50">
-                      <motion.span className="h-full bg-signal-600" initial={false} animate={{ width: `${100 - youPct}%` }} transition={{ duration: reduce ? 0 : 0.5, ease: EASE }} />
+                      <motion.span className="h-full bg-signal-600" initial={false} animate={{ width: l.cost ? `${100 - youPct}%` : '0%' }} transition={{ duration: reduce ? 0 : 0.5, ease: EASE }} />
                       <motion.span className="h-full bg-ember" initial={false} animate={{ width: `${youPct}%` }} transition={{ duration: reduce ? 0 : 0.5, ease: EASE }} />
                     </div>
                     <div className="flex items-center justify-between text-xs">

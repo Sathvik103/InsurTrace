@@ -5,8 +5,11 @@
  * Why this is better than deciding each incident alone: No-Claim Bonus is lost
  * once per vehicle per policy year, however many claims are made. If one
  * incident on a vehicle is already worth claiming, a second incident on the
- * same vehicle no longer carries an NCB cost. NCB is priced at next year's
- * renewal, as in the engine's recommendation.
+ * same vehicle no longer carries an NCB cost.
+ *
+ * By default the bonus is priced over three renewals, like the claim check,
+ * because it takes years to rebuild. That assumes no other claims in those years.
+ * Fleets that claim most years can price next year's renewal only.
  *
  * All money figures come from the deterministic engine (lib/engine.ts).
  */
@@ -41,6 +44,9 @@ export interface Incident {
   sample?: boolean;
 }
 
+/** How many renewals of lost bonus to count. */
+export type NcbYears = 1 | 3;
+
 export interface IncidentPlan {
   incident: Incident;
   decision: 'CLAIM' | 'PAY';
@@ -53,7 +59,10 @@ export interface IncidentPlan {
 export interface VehiclePlan {
   vehicle: FleetVehicle;
   incidents: IncidentPlan[];
+  /** Bonus lost over the chosen number of renewals. */
   ncbLoss: number;
+  /** Bonus lost at the next renewal alone, as stored on claim records. */
+  ncbLossNextYear: number;
   planCost: number;
   claimAllCost: number;
   payAllCost: number;
@@ -86,10 +95,11 @@ function evaluate(v: FleetVehicle, i: Incident) {
   });
 }
 
-export function planVehicle(v: FleetVehicle, incidents: Incident[]): VehiclePlan {
+export function planVehicle(v: FleetVehicle, incidents: Incident[], years: NcbYears = 3): VehiclePlan {
   const evals = incidents.map((i) => evaluate(v, i));
   // NCB impact depends only on the vehicle's NCB and premium, not the incident.
-  const ncbLoss = evals[0]?.future_ncb_impact ?? 0;
+  const ncbLossNextYear = evals[0]?.future_ncb_impact ?? 0;
+  const ncbLoss = years === 1 ? ncbLossNextYear : (evals[0]?.simulation_3_year.reduce((s, y) => s + y.difference, 0) ?? 0);
   const costOf = (claims: boolean[]) =>
     incidents.reduce((c, i, k) => c + (claims[k] ? evals[k].immediate_out_of_pocket : i.amount), 0) + (claims.some(Boolean) ? ncbLoss : 0);
 
@@ -116,6 +126,7 @@ export function planVehicle(v: FleetVehicle, incidents: Incident[]): VehiclePlan
     vehicle: v,
     incidents: plans,
     ncbLoss,
+    ncbLossNextYear,
     planCost: costOf(claimed),
     claimAllCost: costOf(incidents.map(() => true)),
     payAllCost: costOf(incidents.map(() => false)),
@@ -123,7 +134,7 @@ export function planVehicle(v: FleetVehicle, incidents: Incident[]): VehiclePlan
   };
 }
 
-export function planFleet(vehicles: FleetVehicle[], incidents: Incident[]): FleetPlan {
+export function planFleet(vehicles: FleetVehicle[], incidents: Incident[], years: NcbYears = 3): FleetPlan {
   const missing = new Set<string>();
   const byVehicle = new Map<string, Incident[]>();
   for (const i of incidents) {
@@ -136,7 +147,7 @@ export function planFleet(vehicles: FleetVehicle[], incidents: Incident[]): Flee
     if (!v) continue;
     if (!(v.premium > 0)) missing.add(`${v.label} (${v.registration}): renewal premium`);
     if (!(v.idv > 0)) missing.add(`${v.label} (${v.registration}): IDV`);
-    plans.push(planVehicle(v, list));
+    plans.push(planVehicle(v, list, years));
   }
   const sum = (f: (p: VehiclePlan) => number) => plans.reduce((s, p) => s + f(p), 0);
   return {

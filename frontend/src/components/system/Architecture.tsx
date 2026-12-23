@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { EASE, Reveal } from '@/components/home/fx';
 import { EDGES, FLOWS, Node, NodeId, NODES, ZONE } from '@/content/system';
@@ -128,7 +129,7 @@ export function Architecture() {
                   } ${sel ? 'ring-2 ring-signal-600 ring-offset-2' : ''}`}
                   style={{ left: `${(n.x / 960) * 100}%`, top: `${(n.y / 540) * 100}%`, width: `${(n.w / 960) * 100}%`, height: `${(n.h / 540) * 100}%` }}
                 >
-                  <span className="flex items-center gap-1.5 text-xs font-semibold opacity-60">
+                  <span className="flex items-center gap-1.5 text-xs font-semibold opacity-80">
                     <span className={`h-1.5 w-1.5 rounded-full ${ZONE[n.zone].dot}`} />
                     {ZONE[n.zone].label}
                   </span>

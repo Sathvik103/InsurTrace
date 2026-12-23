@@ -1,5 +1,6 @@
 /** Behavioural tests for the fleet optimiser (src/lib/triage.ts). Run: npm run test:triage */
 import assert from 'node:assert/strict';
+import { analyzeClaim, threeYearSaving } from '../src/lib/claimCheck.ts';
 import { planFleet, planToCsv, parseIncidentsCsv, type FleetVehicle } from '../src/lib/triage.ts';
 
 const car = (id: string, ncb: number, premium = 30000): FleetVehicle => ({
@@ -23,9 +24,12 @@ assert.equal(p.downtimeCost, 14000);
 
 // 3. Zero NCB: claiming still forfeits the 20% bonus you would earn at renewal
 //    (20% of 30,000 = 6,000), so a 20,000 metal repair is claimed (saves more than that).
+//    Over three renewals the loss is 80% - 45% = 35%, or 10,500.
 p = planFleet([car('2', 0)], [{ id: 'c', vehicleId: '2', description: 'door', amount: 20000, material: 'metal', daysOffRoad: 2 }]);
 assert.equal(p.vehicles[0].incidents[0].decision, 'CLAIM');
-assert.equal(p.ncbAtRisk, 6000);
+assert.equal(p.ncbAtRisk, 10500);
+assert.equal(p.vehicles[0].ncbLossNextYear, 6000);
+assert.equal(planFleet([car('2', 0)], [p.vehicles[0].incidents[0].incident], 1).ncbAtRisk, 6000);
 
 // 4. The plan is never worse than claiming everything or paying everything.
 const vs = [car('1', 50, 42000), car('2', 20, 12000), car('3', 0, 9000)];
@@ -67,5 +71,15 @@ assert.equal(quoted.incidents[0].amount, 120000);
 // 9. Exported text is quoted and cannot run as a spreadsheet formula.
 const exported = planToCsv(planFleet([car('1', 35)], [{ ...many[0], description: '=HYPERLINK("x"), door' }]));
 assert.ok(exported.includes(`"'=HYPERLINK(""x""), door"`));
+
+// 10. A single incident gets the same answer as the claim check over three years.
+for (const ncb of [0, 20, 25, 35, 45, 50]) {
+  for (let amount = 2000; amount <= 60000; amount += 2000) {
+    const v = car('1', ncb);
+    const check = await analyzeClaim({ vehicleAgeYears: v.ageYears, idv: v.idv, deductible: v.deductible, ncbPercentage: ncb, zeroDep: false, nextYearPremium: v.premium }, [{ category: 'metal', cost: amount }]);
+    const plan = planFleet([v], [{ ...many[0], amount }]);
+    assert.equal(plan.claims === 1, threeYearSaving(check) > 0.005, `ncb ${ncb}, amount ${amount}`);
+  }
+}
 
 console.log('triage: all checks passed');

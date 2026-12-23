@@ -2,7 +2,8 @@
 
 import React, { useCallback, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import { ArrowRight, FileCheck2, FileText, FileUp, Lock, Plus, RotateCcw, ScanLine, Trash2, Wrench } from 'lucide-react';
 import { AppShell } from '@/components/layout/Shell';
 import { apiFetch, ApiError } from '@/lib/api';

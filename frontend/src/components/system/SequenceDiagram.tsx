@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import { NODES, NodeId, Step } from '@/content/system';
 
 const TITLE = Object.fromEntries(NODES.map((n) => [n.id, n.title])) as Record<NodeId, string>;
