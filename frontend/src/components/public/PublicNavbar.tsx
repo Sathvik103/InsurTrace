@@ -48,12 +48,12 @@ export function PublicNavbar({ tone = 'light' }: { tone?: 'light' | 'dark' }) {
         className={`pointer-events-auto mx-auto flex h-14 max-w-5xl items-center justify-between rounded-xl pl-4 pr-2 transition-[background-color,box-shadow,border-color] duration-500 ${
           dark
             ? 'border border-white/10 bg-white/[0.04] text-white backdrop-blur-md'
-            : 'border border-ink-100/80 bg-white/75 text-ink-900 shadow-[0_8px_30px_-12px_rgba(20,19,16,0.25)] backdrop-blur-xl'
+            : 'border border-ink-100/80 bg-white/75 text-ink-900 shadow-[0_8px_30px_-12px_rgba(19,27,51,0.25)] backdrop-blur-xl'
         }`}
       >
         <Link href="/" className="flex items-center gap-2" aria-label="ClearClaim home">
           <BrandMark size={28} />
-          <span className="font-display text-[17px] font-semibold tracking-tight">
+          <span className="font-display text-[17px] font-bold tracking-tight">
             Clear<span className={dark ? 'text-signal' : 'text-forest-600'}>Claim</span>
           </span>
         </Link>

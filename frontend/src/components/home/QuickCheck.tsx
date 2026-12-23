@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, Loader2 } from 'lucide-react';
 import { AnimatedNumber } from '@/components/motion/AnimatedNumber';
 import { analyzeClaim, EngineResult, NCB_STEPS, rupees, verdictFor } from '@/lib/claimCheck';
+import { VerdictPlate } from '@/components/common/VerdictPlate';
 import { describeApiError } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 
@@ -56,7 +57,6 @@ export function QuickCheck() {
   }, [bill, ncb, age, plastic]);
 
   const verdict = result ? verdictFor(result) : null;
-  const toneColor = verdict?.tone === 'claim' ? 'bg-gain' : verdict?.tone === 'selfpay' ? 'bg-forest-600' : 'bg-amber-500';
 
   return (
     <div className="vs-surface relative p-6 sm:p-7">
@@ -74,12 +74,12 @@ export function QuickCheck() {
             <label htmlFor="qc-bill" className="text-xs font-medium text-ink-600">Repair bill</label>
             <span className="tabular text-xl font-semibold text-ink-900">{rupees(bill)}</span>
           </div>
-          <input id="qc-bill" type="range" min={3000} max={150000} step={1000} value={bill} onChange={(e) => setBill(Number(e.target.value))} className="mt-2 w-full accent-ink-900" />
+          <input id="qc-bill" type="range" min={3000} max={150000} step={1000} value={bill} onChange={(e) => setBill(Number(e.target.value))} className="mt-2 w-full accent-ink-950" />
         </div>
 
         <div className="grid grid-cols-2 gap-2">
           {[true, false].map((p) => (
-            <button key={String(p)} type="button" onClick={() => setPlastic(p)} aria-pressed={plastic === p} className={`rounded-xl border px-3 py-2 text-xs font-medium transition ${plastic === p ? 'border-ink-900 bg-ink-900 text-white' : 'border-ink-100 bg-white text-ink-700 hover:border-ink-300'}`}>
+            <button key={String(p)} type="button" onClick={() => setPlastic(p)} aria-pressed={plastic === p} className={`rounded-xl border px-3 py-2 text-xs font-medium transition ${plastic === p ? 'border-ink-950 bg-ink-950 text-white' : 'border-ink-100 bg-white text-ink-700 hover:border-ink-300'}`}>
               {p ? 'Bumper / plastic part' : 'Door / metal panel'}
             </button>
           ))}
@@ -89,7 +89,7 @@ export function QuickCheck() {
           <p className="text-xs font-medium text-ink-600">Your No-Claim Bonus</p>
           <div className="mt-2 grid grid-cols-6 gap-1.5">
             {NCB_STEPS.map((n) => (
-              <button key={n} type="button" onClick={() => setNcb(n)} aria-pressed={ncb === n} className={`rounded-lg py-1.5 text-xs font-semibold transition ${ncb === n ? 'bg-ink-900 text-white' : 'bg-white text-ink-700 ring-1 ring-ink-100 hover:ring-ink-300'}`}>
+              <button key={n} type="button" onClick={() => setNcb(n)} aria-pressed={ncb === n} className={`rounded-lg py-1.5 text-xs font-semibold transition ${ncb === n ? 'bg-ink-950 text-white' : 'bg-white text-ink-700 ring-1 ring-ink-100 hover:ring-ink-300'}`}>
                 {n}%
               </button>
             ))}
@@ -100,7 +100,7 @@ export function QuickCheck() {
           <p className="text-xs font-medium text-ink-600">Car age</p>
           <div className="mt-2 grid grid-cols-4 gap-1.5">
             {AGES.map((a) => (
-              <button key={a.label} type="button" onClick={() => setAge(a.years)} aria-pressed={age === a.years} className={`rounded-lg py-1.5 text-[11px] font-semibold transition ${age === a.years ? 'bg-ink-900 text-white' : 'bg-white text-ink-700 ring-1 ring-ink-100 hover:ring-ink-300'}`}>
+              <button key={a.label} type="button" onClick={() => setAge(a.years)} aria-pressed={age === a.years} className={`rounded-lg py-1.5 text-[11px] font-semibold transition ${age === a.years ? 'bg-ink-950 text-white' : 'bg-white text-ink-700 ring-1 ring-ink-100 hover:ring-ink-300'}`}>
                 {a.label}
               </button>
             ))}
@@ -114,9 +114,9 @@ export function QuickCheck() {
         ) : result && verdict ? (
           <>
             <AnimatePresence mode="wait">
-              <motion.div key={verdict.tone} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.25 }} className="flex items-center gap-2">
-                <span className={`h-2.5 w-2.5 rounded-full ${toneColor}`} />
-                <p className="text-base font-semibold text-ink-900">{verdict.headline}</p>
+              <motion.div key={verdict.tone} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.25 }} className="flex min-h-[84px] flex-col items-start gap-3">
+                <VerdictPlate tone={verdict.tone} className="text-2xl" />
+                <p className="text-sm font-medium text-ink-700">{verdict.headline}</p>
               </motion.div>
             </AnimatePresence>
             <div className="mt-4 grid grid-cols-2 gap-4">

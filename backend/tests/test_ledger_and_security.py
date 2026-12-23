@@ -351,3 +351,39 @@ def test_timeline_never_marks_mock_ledger_rows_as_anchored():
         claim_events += [e for e in events if e["event_type"] == "CLAIM_FILED"]
     assert claim_events, "expected sample claims in the demo data"
     assert not any(e["blockchain_verified"] for e in claim_events if e.get("ledger_network_mode") == "MOCK")
+
+
+def test_timeline_loads_network_mode_from_the_database(monkeypatch):
+    """Postgres returns only selected columns, so the mock check needs network_mode in the query."""
+    from database.mock_store import TableQueryBuilder
+
+    selected = []
+    original = TableQueryBuilder.select
+
+    def spy(self, fields="*"):
+        if self.table_name == "ledger_references":
+            selected.append(fields)
+        return original(self, fields)
+
+    monkeypatch.setattr(TableQueryBuilder, "select", spy)
+    assert client.get("/api/v1/vehicles/V-REAL-101/timeline", headers=PH).status_code == 200
+    assert selected and all(f == "*" or "network_mode" in f for f in selected)
+
+
+def _analysis(**policy):
+    return {
+        "vehicle": {"age_years": 3},
+        "policy": {"idv": 500000, "deductible": 1000, "ncb_percentage": 20, "zero_depreciation_addon": False,
+                   "policy_start_date": "2026-01-01", **policy},
+        "repair_items": [{"category": "metal", "cost": 20000}],
+        "estimated_base_premium_next_year": 15000,
+    }
+
+
+def test_claim_analysis_rejects_impossible_inputs():
+    url = "/api/v1/financial/analyze-claim"
+    assert client.post(url, json=_analysis()).status_code == 200
+    assert client.post(url, json=_analysis(ncb_percentage=22)).status_code == 422
+    assert client.post(url, json=_analysis(deductible=-5000)).status_code == 422
+    for item in ({"category": "metal", "cost": -1}, {"category": "unknown", "cost": 100}):
+        assert client.post(url, json={**_analysis(), "repair_items": [item]}).status_code == 422

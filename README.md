@@ -62,7 +62,7 @@ To run the ledger locally, see [docs/ledger.md](docs/ledger.md).
 
 ```bash
 cd backend && venv/Scripts/python -m pytest      # API: access rules, ledger states, uploads, OCR handling
-cd frontend && npm run test:unit                 # engine parity (305 cases), triage, body types, repair-or-sell
+cd frontend && npm run test:unit                 # engine parity (305 cases), triage, verdicts, body types, repair-or-sell
 cd frontend && npm run lint && npx tsc --noEmit
 ```
 

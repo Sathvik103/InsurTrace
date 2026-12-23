@@ -2,12 +2,13 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import { CheckCircle2, CircleAlert, Plus } from 'lucide-react';
 import { OrgShell } from '@/components/org/OrgShell';
 import { useVehicle } from '@/context/VehicleContext';
 import { rupees } from '@/lib/claimCheck';
-import { BODY_LABEL, bodyTypeOf } from '@/lib/bodyType';
+import { BODY_LABEL, bodyTypeOf, isElectric } from '@/lib/bodyType';
 import { FLEET_OVERRIDES_KEY, loadLocal, Overrides, toFleetVehicle } from '@/lib/fleet';
 import { CarSilhouette } from '@/components/vehicle/CarSilhouette';
 import { NumberPlate } from '@/components/vehicle/NumberPlate';
@@ -17,7 +18,7 @@ type Key = 'premium' | 'deductible' | 'idv';
 function MoneyInput({ value, onChange, label, warn }: { value?: number; onChange: (v: string) => void; label: string; warn?: boolean }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-[11px] uppercase tracking-wide text-ink-400">{label}</span>
+      <span className="mb-1 block text-xs text-ink-400">{label}</span>
       <span className="relative block">
         <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-ink-400">₹</span>
         <input
@@ -77,9 +78,9 @@ export default function FleetVehiclesPage() {
               <div className="flex items-center gap-4 bg-paper p-5">
                 <CarSilhouette vehicle={v} className="h-14 w-32 shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <Link href={`/vehicles/${encodeURIComponent(v.id)}`} className="block truncate font-display text-lg font-semibold tracking-tight text-ink-950 hover:underline">{f.label}</Link>
+                  <Link href={`/vehicles/${encodeURIComponent(v.id)}`} className="block truncate font-display text-lg font-bold tracking-tight text-ink-950 hover:underline">{f.label}</Link>
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-500">
-                    <NumberPlate value={f.registration} commercial={!!v.usage_type && v.usage_type !== 'PERSONAL'} />
+                    <NumberPlate value={f.registration} commercial={!!v.usage_type && v.usage_type !== 'PERSONAL'} electric={isElectric(v)} />
                     <span>{BODY_LABEL[bodyTypeOf(v)]} · {f.ageYears} yr · {f.ncb}% NCB{v.is_demo ? ' · Demo' : ''}</span>
                   </div>
                 </div>
@@ -87,11 +88,11 @@ export default function FleetVehiclesPage() {
                   {complete ? <CheckCircle2 className="h-5 w-5 text-gain" /> : <CircleAlert className="h-5 w-5 text-amber-500" />}
                 </span>
               </div>
-              <div className="grid grid-cols-3 gap-3 p-5">
+              <div className="grid grid-cols-2 gap-3 p-5 sm:grid-cols-3">
                 <MoneyInput label="IDV" value={f.idv} onChange={(x) => set(v.id, 'idv', x)} warn={!f.idv} />
                 <MoneyInput label="Renewal premium" value={f.premium} onChange={(x) => set(v.id, 'premium', x)} warn={!f.premium} />
                 <MoneyInput label="Deductible" value={overrides[v.id]?.deductible} onChange={(x) => set(v.id, 'deductible', x)} />
-                <p className="col-span-3 text-xs text-ink-400">
+                <p className="col-span-2 sm:col-span-3 text-xs text-ink-400">
                   Deductible defaults to ₹1,000 when left empty.{f.downtimePerDay ? ` Downtime ${rupees(f.downtimePerDay)}/day.` : ''}
                 </p>
               </div>

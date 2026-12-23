@@ -124,15 +124,15 @@ export default function Shell({ children }: ShellProps) {
   return (
     <div className="flex min-h-screen flex-col bg-paper text-ink-900">
       {isDemoActive && (
-        <div className="bg-ink-950 px-4 py-2 text-center text-xs text-white/70">
-          <span className="mr-2 rounded-md bg-amber-300 px-2 py-0.5 font-semibold text-ink-950">Sample data</span>
+        <div role="region" aria-label="Sample data notice" className="bg-ink-950 px-4 py-2 text-center text-xs text-white/80">
+          <span className="mr-2 rounded-md bg-signal px-2 py-0.5 font-semibold text-ink-950">Sample data</span>
           Calculations are real; the cars, policies and records are fictional.{' '}
           <Link href="/onboarding" className="font-semibold text-white underline-offset-2 hover:underline">Add your own car</Link>
         </div>
       )}
 
       <header className="sticky top-0 z-40 px-3 pt-3">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 rounded-xl border border-ink-100/80 bg-white/80 pl-4 pr-2 shadow-[0_8px_30px_-14px_rgba(20,19,16,0.25)] backdrop-blur-xl">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 rounded-xl border border-ink-100/80 bg-white/80 pl-4 pr-2 shadow-[0_8px_30px_-14px_rgba(19,27,51,0.25)] backdrop-blur-xl">
           <Link href="/vehicles" className="mr-2 shrink-0" aria-label="ClearClaim home">
             <BrandLogo size="sm" />
           </Link>
@@ -197,19 +197,19 @@ export default function Shell({ children }: ShellProps) {
       </motion.main>
 
       {/* Mobile bottom navigation */}
-      <nav className="fixed inset-x-3 bottom-3 z-50 mb-[env(safe-area-inset-bottom)] rounded-xl bg-ink-950 p-1.5 shadow-[0_18px_40px_-12px_rgba(20,19,16,0.6)] lg:hidden" aria-label="Main">
+      <nav className="fixed inset-x-3 bottom-3 z-50 mb-[env(safe-area-inset-bottom)] rounded-xl bg-ink-950 p-1.5 shadow-[0_18px_40px_-12px_rgba(19,27,51,0.6)] lg:hidden" aria-label="Main">
         <div className="mx-auto grid max-w-md grid-cols-5">
           {PRIMARY_NAV.map((item) => {
             const active = isActive(item, pathname);
             return (
               <Link key={item.href} href={item.href} aria-current={active ? 'page' : undefined} className="relative flex flex-col items-center gap-0.5 rounded-md py-2 text-[10px] font-medium">
                 {active && <motion.span layoutId="tab-pill" className="absolute inset-0 rounded-md bg-white/10" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
-                <item.icon className={`relative h-5 w-5 ${active ? 'text-signal' : 'text-white/50'}`} />
-                <span className={`relative ${active ? 'text-white' : 'text-white/50'}`}>{item.label.replace('Verify a record', 'Verify').replace('Check a claim', 'Check')}</span>
+                <item.icon className={`relative h-5 w-5 ${active ? 'text-signal' : 'text-white/75'}`} />
+                <span className={`relative ${active ? 'text-white' : 'text-white/75'}`}>{item.label.replace('Verify a record', 'Verify').replace('Check a claim', 'Check')}</span>
               </Link>
             );
           })}
-          <button type="button" onClick={() => setMobileMore((v) => !v)} className="flex flex-col items-center gap-0.5 rounded-md py-2 text-[10px] font-medium text-white/50" aria-expanded={mobileMore}>
+          <button type="button" onClick={() => setMobileMore((v) => !v)} className="flex flex-col items-center gap-0.5 rounded-md py-2 text-[10px] font-medium text-white/75" aria-expanded={mobileMore}>
             <LayoutGrid className="h-5 w-5" />
             More
           </button>
@@ -284,6 +284,7 @@ function VehicleSwitcher({ vehicles, selected, onSelect }: { vehicles: Vehicle[]
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="listbox"
+        aria-label={selected ? `Change car, currently ${selected.make} ${selected.model}` : 'Choose a car'}
         className="flex items-center gap-2 rounded-md border border-ink-100 bg-white py-1.5 pl-1.5 pr-3 text-left transition hover:border-ink-200"
       >
         <span className="flex h-7 w-7 items-center justify-center rounded-full bg-ink-50 text-ink-700"><Car className="h-4 w-4" /></span>
@@ -296,7 +297,7 @@ function VehicleSwitcher({ vehicles, selected, onSelect }: { vehicles: Vehicle[]
       <AnimatePresence>
         {open && (
           <motion.div {...menuMotion} className="absolute right-0 top-12 w-72 origin-top-right rounded-2xl border border-ink-100 bg-white p-1.5 shadow-xl" role="listbox" aria-label="Your cars">
-            <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-ink-400">Your cars</p>
+            <p className="px-3 pb-1 pt-2 text-xs font-semibold text-ink-400">Your cars</p>
             <div className="max-h-72 overflow-y-auto">
               {vehicles.map((v) => (
                 <button
@@ -335,7 +336,7 @@ function ProfileMenu({ name, roleLabel, isDemo, onSignOut }: { name: string; rol
   const initials = name.replace(/\(.*\)/, '').split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((s) => s[0]?.toUpperCase()).join('');
   return (
     <div ref={ref} className="relative">
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="menu" aria-label="Account menu" className="flex h-9 w-9 items-center justify-center rounded-full bg-ink-900 text-xs font-semibold text-white ring-2 ring-white transition hover:ring-ink-100">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="menu" aria-label="Account menu" className="flex h-9 w-9 items-center justify-center rounded-full bg-ink-950 text-xs font-semibold text-white ring-2 ring-white transition hover:ring-ink-100">
         {initials || <UserRound className="h-4 w-4" />}
       </button>
       <AnimatePresence>

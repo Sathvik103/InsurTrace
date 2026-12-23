@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { EASE, Reveal } from '@/components/home/fx';
 import { EDGES, FLOWS, Node, NodeId, NODES, ZONE } from '@/content/system';
@@ -44,8 +45,7 @@ export function Architecture() {
     <section id="architecture" className="scroll-mt-24 bg-paper px-5 py-20 lg:py-28">
       <div className="mx-auto max-w-6xl">
         <Reveal className="max-w-3xl">
-          <p className="text-sm font-semibold text-forest-700">Architecture</p>
-          <h2 className="mt-3 font-display text-4xl font-semibold leading-[1.02] tracking-[-0.03em] text-ink-950 sm:text-5xl">Ten parts, three places.</h2>
+          <h2 className="mt-3 font-display text-4xl font-bold leading-[1.02] tracking-[-0.01em] text-ink-950 sm:text-5xl">Ten parts, three places.</h2>
           <p className="mt-4 text-lg text-ink-500">Some of ClearClaim runs on your device, some on our server, and some with managed services. Pick a journey to watch a request move through it, or click any part for details.</p>
         </Reveal>
 
@@ -90,7 +90,7 @@ export function Architecture() {
               { x: 685, w: 260, label: 'Managed services and ledger' },
             ].map((z) => (
               <div key={z.label} className="absolute top-[1.5%] bottom-[1.5%] rounded-xl border border-dashed border-ink-100" style={{ left: `${(z.x / 960) * 100}%`, width: `${(z.w / 960) * 100}%` }}>
-                <span className="absolute -top-0 left-3 -translate-y-1/2 bg-white px-1.5 text-[10px] font-semibold uppercase tracking-wider text-ink-400">{z.label}</span>
+                <span className="absolute -top-0 left-3 -translate-y-1/2 bg-white px-1.5 text-xs font-semibold text-ink-400">{z.label}</span>
               </div>
             ))}
 
@@ -104,10 +104,10 @@ export function Architecture() {
                 const my = (a.y + b.y) / 2;
                 return (
                   <g key={e.id}>
-                    <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={lit ? '#b7862c' : seen ? '#857d6d' : '#d4cebf'} strokeWidth={lit ? 3 : 1.5} strokeDasharray={lit ? '8 6' : undefined}>
+                    <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={lit ? '#e3a600' : seen ? '#64718d' : '#c1cbdf'} strokeWidth={lit ? 3 : 1.5} strokeDasharray={lit ? '8 6' : undefined}>
                       {lit && !reduce && <animate attributeName="stroke-dashoffset" from="28" to="0" dur="0.8s" repeatCount="indefinite" />}
                     </line>
-                    <text x={mx} y={my - 6} textAnchor="middle" fontSize="11" fill={lit ? '#8a6219' : '#ada594'} style={{ paintOrder: 'stroke', stroke: '#ffffff', strokeWidth: 4 }}>
+                    <text x={mx} y={my - 6} textAnchor="middle" fontSize="11" fill={lit ? '#7a5800' : '#93a0bb'} style={{ paintOrder: 'stroke', stroke: '#ffffff', strokeWidth: 4 }}>
                       {e.label}
                     </text>
                   </g>
@@ -125,16 +125,16 @@ export function Architecture() {
                   onClick={() => setPicked(n.id)}
                   aria-pressed={sel}
                   className={`absolute flex flex-col justify-center rounded-xl border px-3 text-left transition duration-300 ${
-                    lit ? 'border-ink-950 bg-ink-950 text-white shadow-[0_14px_28px_-16px_rgba(20,19,16,0.7)]' : 'border-ink-200 bg-white text-ink-950 hover:border-ink-400'
+                    lit ? 'border-ink-950 bg-ink-950 text-white shadow-[0_14px_28px_-16px_rgba(19,27,51,0.7)]' : 'border-ink-200 bg-white text-ink-950 hover:border-ink-400'
                   } ${sel ? 'ring-2 ring-signal-600 ring-offset-2' : ''}`}
                   style={{ left: `${(n.x / 960) * 100}%`, top: `${(n.y / 540) * 100}%`, width: `${(n.w / 960) * 100}%`, height: `${(n.h / 540) * 100}%` }}
                 >
-                  <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider opacity-60">
+                  <span className="flex items-center gap-1.5 text-xs font-semibold opacity-80">
                     <span className={`h-1.5 w-1.5 rounded-full ${ZONE[n.zone].dot}`} />
                     {ZONE[n.zone].label}
                   </span>
-                  <span className="mt-1 font-display text-base font-semibold leading-tight">{n.title}</span>
-                  <span className={`text-xs ${lit ? 'text-white/60' : 'text-ink-500'}`}>{n.sub}</span>
+                  <span className="mt-1 font-display text-base font-bold leading-tight">{n.title}</span>
+                  <span className={`text-xs ${lit ? 'text-white/75' : 'text-ink-500'}`}>{n.sub}</span>
                 </button>
               );
             })}
@@ -165,7 +165,7 @@ export function Architecture() {
             </button>
           </div>
           <div className="min-w-0 flex-1">
-            <p className="font-mono text-xs text-white/45">Step {step + 1} of {flow.steps.length}</p>
+            <p className="tabular text-xs text-white/65">Step {step + 1} of {flow.steps.length}</p>
             <AnimatePresence mode="wait">
               <motion.p key={`${flowId}-${step}`} initial={reduce ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} className="mt-1 leading-relaxed">
                 {current.text}
@@ -190,14 +190,14 @@ export function Architecture() {
             className="mt-4 grid gap-6 rounded-2xl border border-ink-100 bg-white p-6 md:grid-cols-[1fr_1fr_1.2fr]"
           >
             <div>
-              <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-400">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-ink-400">
                 <span className={`h-1.5 w-1.5 rounded-full ${ZONE[node.zone].dot}`} /> {ZONE[node.zone].label}
               </p>
-              <h3 className="mt-2 font-display text-2xl font-semibold tracking-tight text-ink-950">{node.title}</h3>
+              <h3 className="mt-2 font-display text-2xl font-bold tracking-tight text-ink-950">{node.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-ink-600">{node.role}</p>
             </div>
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-ink-400">Built with</p>
+              <p className="text-xs font-semibold text-ink-400">Built with</p>
               <ul className="mt-2 flex flex-wrap gap-1.5">
                 {node.tech.map((t) => (
                   <li key={t} className="rounded-md bg-paper px-2 py-1 text-xs font-medium text-ink-800 ring-1 ring-ink-100">{t}</li>
@@ -205,7 +205,7 @@ export function Architecture() {
               </ul>
             </div>
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-ink-400">Worth knowing</p>
+              <p className="text-xs font-semibold text-ink-400">Worth knowing</p>
               <ul className="mt-2 space-y-2 text-sm leading-relaxed text-ink-600">
                 {node.notes.map((t) => (
                   <li key={t} className="border-l-2 border-signal-600 pl-3">{t}</li>

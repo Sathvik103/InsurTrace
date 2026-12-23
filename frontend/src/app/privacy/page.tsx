@@ -5,7 +5,6 @@ import { BRAND } from '@/lib/brand';
 export default function PrivacyPage() {
   return (
     <LegalPage
-      eyebrow="Privacy"
       title="What we keep,"
       accent="and who sees it."
       intro="A plain-language notice, following the principles of India’s Digital Personal Data Protection Act, 2023."

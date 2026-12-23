@@ -3,7 +3,6 @@ import { LegalPage } from '@/components/public/LegalPage';
 export default function DisclaimerPage() {
   return (
     <LegalPage
-      eyebrow="Disclaimer"
       title="What our numbers"
       accent="can and can’t tell you."
       intro="ClearClaim is a decision-support tool. It is not an insurer, broker or corporate agent registered with IRDAI, and it gives no insurance or financial advice."

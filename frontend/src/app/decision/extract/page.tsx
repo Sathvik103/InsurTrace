@@ -2,7 +2,8 @@
 
 import React, { useCallback, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import { ArrowRight, FileCheck2, FileText, FileUp, Lock, Plus, RotateCcw, ScanLine, Trash2, Wrench } from 'lucide-react';
 import { AppShell } from '@/components/layout/Shell';
 import { apiFetch, ApiError } from '@/lib/api';
@@ -187,14 +188,13 @@ export default function DocumentsPage() {
   return (
     <AppShell>
       <div className="mx-auto max-w-3xl space-y-8">
-        <header className="vs-grain relative overflow-hidden rounded-2xl bg-ink-950 p-7 text-white sm:p-10">
-          <p className="relative text-sm font-semibold text-signal">Documents</p>
-          <h1 className="relative mt-4 font-display text-4xl font-semibold leading-[0.95] tracking-[-0.04em] sm:text-5xl">
+        <header className="relative overflow-hidden rounded-2xl bg-ink-950 p-7 text-white sm:p-10">
+          <h1 className="relative mt-4 font-display text-4xl font-bold leading-[0.95] tracking-[-0.01em] sm:text-5xl">
             Drop in a PDF.
             <br />
-            <span className="text-signal">Check the numbers.</span>
+            Check the numbers.
           </h1>
-          <p className="relative mt-4 max-w-lg text-white/60">ClearClaim picks out the figures that matter from a policy or a workshop estimate. You review every one before it is used.</p>
+          <p className="relative mt-4 max-w-lg text-white/75">ClearClaim picks out the figures that matter from a policy or a workshop estimate. You review every one before it is used.</p>
         </header>
 
         <AnimatePresence mode="wait">
@@ -210,12 +210,12 @@ export default function DocumentsPage() {
                     type="button"
                     onClick={() => setDocType(t)}
                     aria-pressed={docType === t}
-                    className={`group flex items-center gap-4 rounded-xl border p-4 text-left transition duration-300 ${docType === t ? 'border-ink-950 bg-ink-950 text-white shadow-[0_20px_40px_-20px_rgba(20,19,16,0.6)]' : 'border-ink-100 bg-white hover:-translate-y-0.5 hover:border-ink-300'}`}
+                    className={`group flex items-center gap-4 rounded-xl border p-4 text-left transition duration-300 ${docType === t ? 'border-ink-950 bg-ink-950 text-white shadow-[0_20px_40px_-20px_rgba(19,27,51,0.6)]' : 'border-ink-100 bg-white hover:-translate-y-0.5 hover:border-ink-300'}`}
                   >
                     <MiniDoc kind={t} active={docType === t} />
                     <span className="min-w-0">
                       <span className="flex items-center gap-2 font-semibold"><Icon className={`h-4 w-4 ${docType === t ? 'text-signal' : 'text-ink-400'}`} /> {title}</span>
-                      <span className={`mt-0.5 block text-xs ${docType === t ? 'text-white/55' : 'text-ink-500'}`}>{body}</span>
+                      <span className={`mt-0.5 block text-xs ${docType === t ? 'text-white/75' : 'text-ink-500'}`}>{body}</span>
                     </span>
                   </button>
                 ))}
@@ -237,7 +237,7 @@ export default function DocumentsPage() {
                 <motion.span animate={dragging ? { y: -8, rotate: -4, scale: 1.08 } : { y: 0, rotate: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 20 }} className={`flex h-16 w-16 items-center justify-center rounded-full transition-colors ${dragging ? 'bg-signal text-ink-950' : 'bg-ink-950 text-signal'}`}>
                   <FileUp className="h-6 w-6" />
                 </motion.span>
-                <p className="font-display text-xl font-semibold text-ink-950">{dragging ? 'Let go to read it' : 'Drop a PDF or photo here'}</p>
+                <p className="font-display text-xl font-bold text-ink-950">{dragging ? 'Let go to read it' : 'Drop a PDF or photo here'}</p>
                 <p className="text-sm text-ink-500">PDFs or photos (JPEG, PNG) up to 10 MB. Scanned pages and photos are read with OCR.</p>
                 <button type="button" onClick={() => inputRef.current?.click()} className="vs-btn-primary mt-2">Choose a file</button>
                 <input ref={inputRef} type="file" accept={ACCEPTED.join(',')} className="sr-only" onChange={(e) => pick(e.target.files?.[0])} aria-label="Choose a PDF or photo" />
@@ -255,7 +255,7 @@ export default function DocumentsPage() {
           )}
 
           {loading && (
-            <motion.section key="scan" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="vs-grain relative flex flex-col items-center gap-8 overflow-hidden rounded-2xl bg-ink-950 p-10 text-center text-white sm:flex-row sm:text-left" role="status">
+            <motion.section key="scan" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="relative flex flex-col items-center gap-8 overflow-hidden rounded-2xl bg-ink-950 p-10 text-center text-white sm:flex-row sm:text-left" role="status">
               <div className="relative h-44 w-32 shrink-0 overflow-hidden rounded-xl bg-white shadow-[0_30px_60px_-20px_rgba(0,0,0,0.6)]">
                 {[16, 30, 44, 58, 72, 86, 100, 114, 128, 142].map((y, i) => (
                   <span key={y} className={`absolute left-3 h-1.5 rounded-md ${i === 3 || i === 6 ? 'bg-signal-600' : 'bg-ink-100'}`} style={{ top: y, width: i % 3 === 0 ? 60 : 92 }} />
@@ -263,8 +263,8 @@ export default function DocumentsPage() {
                 <motion.span className="absolute inset-x-0 h-10 bg-gradient-to-b from-signal/0 via-signal/60 to-signal/0" animate={{ top: [-40, 176] }} transition={{ duration: 1.1, repeat: Infinity, ease: 'easeInOut' }} />
               </div>
               <div className="min-w-0">
-                <p className="flex items-center justify-center gap-2 font-display text-2xl font-semibold sm:justify-start"><ScanLine className="h-5 w-5 text-signal" /> Reading the PDF</p>
-                <p className="mt-1 truncate font-mono text-xs text-white/45">{file?.name}</p>
+                <p className="flex items-center justify-center gap-2 font-display text-2xl font-bold sm:justify-start"><ScanLine className="h-5 w-5 text-signal" /> Reading the PDF</p>
+                <p className="mt-1 truncate font-mono text-xs text-white/65">{file?.name}</p>
                 <ul className="mt-5 space-y-2 text-sm">
                   {(docType === 'POLICY' ? ['IDV', 'No-Claim Bonus', 'Deductible', 'Policy dates'] : ['Parts and materials', 'Labour and paint', 'Totals and GST']).map((f, i) => (
                     <motion.li key={f} initial={{ opacity: 0.25 }} animate={{ opacity: 1 }} transition={{ delay: 0.25 + i * 0.22 }} className="flex items-center justify-center gap-2 text-white/80 sm:justify-start">
@@ -326,7 +326,7 @@ export default function DocumentsPage() {
               ) : (
                 <div className="rounded-2xl border border-ink-100 bg-white p-5 sm:p-6">
                   <div className="flex items-center justify-between">
-                    <h2 className="font-display text-xl font-semibold tracking-tight text-ink-950">Repair items</h2>
+                    <h2 className="font-display text-xl font-bold tracking-tight text-ink-950">Repair items</h2>
                     <p className="text-sm text-ink-500">Material decides how much insurers deduct.</p>
                   </div>
                   {items.length === 0 && (
@@ -372,7 +372,7 @@ export default function DocumentsPage() {
                 
                   {items.some((i) => parseFloat(i.cost) > 0) && (
                     <div className="mt-6 border-t border-ink-100 pt-5">
-                      <h3 className="mb-3 font-display text-xl font-semibold tracking-tight text-ink-950">Who pays for what</h3>
+                      <h3 className="mb-3 font-display text-xl font-bold tracking-tight text-ink-950">Who pays for what</h3>
                       <XRay
                         editable={false}
                         compact
@@ -406,7 +406,7 @@ export default function DocumentsPage() {
 
 /** Where a value came from. Kept visible so every number stays traceable. */
 function FieldBadge({ found, edited, page }: { found: boolean; edited: boolean; page?: number | null }) {
-  const base = 'mt-1.5 inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide';
+  const base = 'mt-1.5 inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs font-semibold';
   if (edited) return <span className={`${base} bg-amber-100 text-amber-900`}><span className="h-1.5 w-1.5 rounded-full bg-amber-500" />Edited by you</span>;
   if (!found) return <span className={`${base} border border-dashed border-loss/40 text-loss`}>Not found</span>;
   return <span className={`${base} bg-ink-950 text-signal`}><span className="h-1.5 w-1.5 rounded-full bg-signal" />{page ? `Page ${page}` : 'From document'}</span>;

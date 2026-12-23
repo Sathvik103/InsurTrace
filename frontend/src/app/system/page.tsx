@@ -21,7 +21,6 @@ export default function SystemPage() {
       <main>
         <PageHero
           compact
-          eyebrow="System"
           title="How ClearClaim"
           accent="works inside."
           body="The parts, how a request moves between them, the tools we used, the trade-offs we made and how it would grow. Everything here describes the system as it runs today."

@@ -3,47 +3,29 @@
 /** Small motion primitives shared by the public pages. All respect reduced motion. */
 
 import React, { useEffect, useRef } from 'react';
-import { animate, motion, useInView, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
+import { animate, motion, useInView, useMotionValue, useTransform } from 'framer-motion';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import { rupees } from '@/lib/claimCheck';
 
 export const EASE = [0.16, 1, 0.3, 1] as const;
 
-export function Reveal({ children, delay = 0, y = 28, className = '' }: { children: React.ReactNode; delay?: number; y?: number; className?: string }) {
-  const reduce = useReducedMotion();
-  return (
-    <motion.div
-      initial={reduce ? false : { opacity: 0, y, filter: 'blur(6px)' }}
-      whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-      viewport={{ once: true, margin: '-80px' }}
-      transition={{ duration: 0.8, delay, ease: EASE }}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
+/** Section wrapper. Content is always visible: motion is kept for the scanner, the charts and user actions. */
+export function Reveal({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+  return <div className={className}>{children}</div>;
 }
 
-/** Headline that rises word by word from behind a mask. */
-export function SplitWords({ text, className = '', delay = 0, stagger = 0.06, inView = false }: { text: string; className?: string; delay?: number; stagger?: number; inView?: boolean }) {
-  const reduce = useReducedMotion();
-  const words = text.split(' ');
-  const anim = { y: '0%', rotate: 0 };
+/** Headline that rises word by word. Pure CSS, so it is readable before any script loads. */
+export function SplitWords({ text, delay = 0, stagger = 0.05, inView = false }: { text: string; delay?: number; stagger?: number; inView?: boolean }) {
+  if (inView) return <>{text}</>; // below the fold: no entrance
   return (
-    <span className={className} aria-label={text}>
-      {words.map((w, i) => (
-        <span key={i} aria-hidden="true" className="inline-block overflow-hidden pb-[0.08em] align-bottom">
-          <motion.span
-            className="inline-block"
-            initial={reduce ? false : { y: '110%', rotate: 4 }}
-            {...(inView ? { whileInView: anim, viewport: { once: true } } : { animate: anim })}
-            transition={{ duration: 0.9, delay: delay + i * stagger, ease: EASE }}
-          >
-            {w}
-            {i < words.length - 1 ? ' ' : ''}
-          </motion.span>
-        </span>
+    <>
+      {text.split(' ').map((w, i) => (
+        <React.Fragment key={i}>
+          {i > 0 && ' '}
+          <span className="vs-rise" style={{ animationDelay: `${delay + i * stagger}s` }}>{w}</span>
+        </React.Fragment>
       ))}
-    </span>
+    </>
   );
 }
 

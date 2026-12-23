@@ -2,12 +2,13 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import { ArrowLeft, ArrowRight, Car, Check, FileSearch, HelpCircle, Scale, Truck } from 'lucide-react';
 import { useVehicle, Vehicle } from '@/context/VehicleContext';
 import { useAssistant } from '@/context/AssistantContext';
 import { NCB_STEPS, rupees } from '@/lib/claimCheck';
-import { BODY_LABEL, bodyTypeOf } from '@/lib/bodyType';
+import { BODY_LABEL, bodyTypeOf, isElectric } from '@/lib/bodyType';
 import { CarSilhouette } from './CarSilhouette';
 import { PolicyAutofill, PolicyValues } from '@/components/documents/PolicyAutofill';
 
@@ -102,7 +103,7 @@ export function AddCarFlow() {
     <div className="mx-auto max-w-2xl">
       {step < 2 && (
         <header className="mb-8 space-y-4">
-          <h1 className="font-display text-4xl font-semibold tracking-[-0.04em] text-ink-950 sm:text-5xl">{step === 0 ? 'Add your car' : 'Your policy details'}</h1>
+          <h1 className="font-display text-4xl font-bold tracking-[-0.01em] text-ink-950 sm:text-5xl">{step === 0 ? 'Add your car' : 'Your policy details'}</h1>
           <p className="text-ink-600">{step === 0 ? 'It takes about a minute. You can change anything later.' : 'These make every claim check accurate. They’re on the first page of your policy.'}</p>
           <div className="grid grid-cols-2 gap-2">
             {[0, 1].map((i) => (
@@ -129,9 +130,9 @@ export function AddCarFlow() {
               </div>
               {/* Number plate preview */}
               <div className="flex justify-center">
-                <motion.div layout className="flex items-stretch overflow-hidden rounded-xl border-2 border-ink-900 bg-white shadow-md">
-                  <span className="flex w-8 flex-col items-center justify-center bg-forest-700 text-[9px] font-bold text-white">IND</span>
-                  <span className="min-w-[220px] px-5 py-2.5 text-center font-mono text-2xl font-bold tracking-[0.12em] text-ink-950">
+                <motion.div layout className={`flex items-stretch overflow-hidden rounded-lg border-2 border-ink-900 transition-colors duration-300 ${commercial ? 'bg-signal text-ink-900' : isElectric({ fuel_type: fuel }) ? 'bg-forest-600 text-white' : 'bg-white text-ink-900'}`}>
+                  <span className="flex w-8 flex-col items-center justify-center bg-plate-strip text-[9px] font-bold text-white">IND</span>
+                  <span className="min-w-[220px] px-5 py-2.5 text-center font-display text-3xl font-bold tracking-[0.08em]">
                     {reg ? reg.replace(/^([A-Z]{2})(\d{1,2})([A-Z]{0,3})(\d{0,4})$/, (_, a, b, c, d) => [a, b, c, d].filter(Boolean).join(' ')) : 'KA 01 AB 1234'}
                   </span>
                 </motion.div>
@@ -144,7 +145,7 @@ export function AddCarFlow() {
                 <p className="text-sm font-medium text-ink-800">Make</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {MAKES.map((m) => (
-                    <button key={m} type="button" onClick={() => setMake(m)} aria-pressed={make === m} className={`rounded-md border px-3.5 py-1.5 text-sm font-medium transition ${make === m ? 'border-ink-900 bg-ink-900 text-white' : 'border-ink-100 bg-white text-ink-700 hover:border-ink-300'}`}>
+                    <button key={m} type="button" onClick={() => setMake(m)} aria-pressed={make === m} className={`rounded-md border px-3.5 py-1.5 text-sm font-medium transition ${make === m ? 'border-ink-950 bg-ink-950 text-white' : 'border-ink-100 bg-white text-ink-700 hover:border-ink-300'}`}>
                       {m}
                     </button>
                   ))}
@@ -174,7 +175,7 @@ export function AddCarFlow() {
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
                 {[false, true].map((c) => (
-                  <button key={String(c)} type="button" onClick={() => setCommercial(c)} aria-pressed={commercial === c} className={`flex items-center gap-3 rounded-2xl border p-3.5 text-left transition ${commercial === c ? 'border-ink-900 bg-ink-900 text-white' : 'border-ink-100 bg-white hover:border-ink-300'}`}>
+                  <button key={String(c)} type="button" onClick={() => setCommercial(c)} aria-pressed={commercial === c} className={`flex items-center gap-3 rounded-2xl border p-3.5 text-left transition ${commercial === c ? 'border-ink-950 bg-ink-950 text-white' : 'border-ink-100 bg-white hover:border-ink-300'}`}>
                     {c ? <Truck className="h-5 w-5" /> : <Car className="h-5 w-5" />}
                     <span>
                       <span className="block text-sm font-semibold">{c ? 'Commercial vehicle' : 'Personal car'}</span>
@@ -198,7 +199,7 @@ export function AddCarFlow() {
           {step === 1 && (
             <section className="vs-surface space-y-6 p-6 sm:p-8">
               <label className="flex cursor-pointer items-center gap-3 rounded-2xl bg-ink-50 p-4 text-sm">
-                <input type="checkbox" checked={skipPolicy} onChange={(e) => setSkipPolicy(e.target.checked)} className="h-4 w-4 accent-ink-900" />
+                <input type="checkbox" checked={skipPolicy} onChange={(e) => setSkipPolicy(e.target.checked)} className="h-4 w-4 accent-ink-950" />
                 <span><span className="font-semibold text-ink-900">I’ll add this later.</span> <span className="text-ink-600">You’ll be asked during a claim check instead.</span></span>
               </label>
               <fieldset disabled={skipPolicy} className={`space-y-6 transition ${skipPolicy ? 'opacity-40' : ''}`}>
@@ -214,7 +215,7 @@ export function AddCarFlow() {
                   <p className="flex items-center gap-2 text-sm font-medium text-ink-800">No-Claim Bonus <button type="button" onClick={() => open('How does No-Claim Bonus (NCB) work?')} aria-label="What is NCB?" className="text-ink-400 hover:text-forest-600"><HelpCircle className="h-4 w-4" /></button></p>
                   <div className="mt-2 grid grid-cols-6 gap-1.5">
                     {NCB_STEPS.map((n) => (
-                      <button key={n} type="button" onClick={() => setNcb(n)} aria-pressed={ncb === n} className={`rounded-xl py-2 text-sm font-semibold transition ${ncb === n ? 'bg-ink-900 text-white' : 'bg-white text-ink-700 ring-1 ring-ink-100 hover:ring-ink-300'}`}>{n}%</button>
+                      <button key={n} type="button" onClick={() => setNcb(n)} aria-pressed={ncb === n} className={`rounded-xl py-2 text-sm font-semibold transition ${ncb === n ? 'bg-ink-950 text-white' : 'bg-white text-ink-700 ring-1 ring-ink-100 hover:ring-ink-300'}`}>{n}%</button>
                     ))}
                   </div>
                 </div>
@@ -222,7 +223,7 @@ export function AddCarFlow() {
                   <p className="flex items-center gap-2 text-sm font-medium text-ink-800">Zero-depreciation cover? <button type="button" onClick={() => open('What is zero depreciation cover?')} aria-label="What is zero-dep?" className="text-ink-400 hover:text-forest-600"><HelpCircle className="h-4 w-4" /></button></p>
                   <div className="mt-2 grid grid-cols-2 gap-2">
                     {[true, false].map((z) => (
-                      <button key={String(z)} type="button" onClick={() => setZeroDep(z)} aria-pressed={zeroDep === z} className={`rounded-2xl border py-3 text-sm font-semibold transition ${zeroDep === z ? 'border-ink-900 bg-ink-900 text-white' : 'border-ink-100 bg-white text-ink-800 hover:border-ink-300'}`}>{z ? 'Yes' : 'No / not sure'}</button>
+                      <button key={String(z)} type="button" onClick={() => setZeroDep(z)} aria-pressed={zeroDep === z} className={`rounded-2xl border py-3 text-sm font-semibold transition ${zeroDep === z ? 'border-ink-950 bg-ink-950 text-white' : 'border-ink-100 bg-white text-ink-800 hover:border-ink-300'}`}>{z ? 'Yes' : 'No / not sure'}</button>
                     ))}
                   </div>
                 </div>
@@ -260,7 +261,7 @@ export function AddCarFlow() {
                 </motion.span>
               </div>
               <div className="space-y-2">
-                <h1 className="font-display text-3xl font-semibold tracking-tight text-ink-950">{saved.make} {saved.model} added</h1>
+                <h1 className="font-display text-3xl font-bold tracking-tight text-ink-950">{saved.make} {saved.model} added</h1>
                 <p className="text-ink-600">
                   {saved.registration_number}
                   {saved.idv ? ` · IDV ${rupees(saved.idv)}` : ''}

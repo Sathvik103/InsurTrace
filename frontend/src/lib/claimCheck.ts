@@ -102,6 +102,36 @@ export function threeYearPremiumImpact(r: EngineResult): number {
   return r.simulation_3_year.reduce((sum, y) => sum + Math.max(0, y.difference), 0);
 }
 
+/**
+ * Net benefit of claiming over the 3 simulated years: the insurer's payout minus
+ * every year of lost No-Claim Bonus. Negative means claiming costs more overall.
+ * Assumes a steady premium and no other claims in those years.
+ */
+export function threeYearSaving(r: EngineResult): number {
+  return r.estimated_payout - threeYearPremiumImpact(r);
+}
+
+/**
+ * True when claiming does not lose next year but costs clearly more over three.
+ * A bonus takes years to rebuild, so next year alone understates its cost. Uses
+ * the engine's own "pay yourself" margin (more than 1,000 worse off).
+ */
+export function costsMoreOverThreeYears(r: EngineResult): boolean {
+  return r.recommendation !== 'SELF-PAY' && threeYearSaving(r) < -1000;
+}
+
+/** The engine's one-year recommendation, tempered by the three-year cost. */
+export function overallRecommendation(r: EngineResult): EngineResult['recommendation'] {
+  if (!costsMoreOverThreeYears(r)) return r.recommendation;
+  return r.recommendation === 'CLAIM' ? 'BORDERLINE' : 'SELF-PAY';
+}
+
+/** Repair bill (same mix of parts) above which claiming pays off once three years of lost bonus are counted. */
+export function threeYearBreakEven(r: EngineResult, deductible: number): number {
+  const depRate = r.total_estimate > 0 ? r.depreciation_deduction / r.total_estimate : 0;
+  return depRate >= 1 ? Infinity : (deductible + threeYearPremiumImpact(r)) / (1 - depRate);
+}
+
 export interface Verdict {
   tone: 'claim' | 'selfpay' | 'close';
   headline: string;
@@ -114,6 +144,21 @@ export const rupees = (n: number) => `₹${inr.format(Math.round(Math.max(0, n))
 /** Plain-language verdict derived strictly from engine output. */
 export function verdictFor(r: EngineResult): Verdict {
   const saving = Math.abs(r.estimated_saving);
+  if (costsMoreOverThreeYears(r)) {
+    const extra = rupees(Math.abs(threeYearSaving(r)));
+    if (r.recommendation === 'CLAIM') {
+      return {
+        tone: 'close',
+        headline: 'Claiming is cheaper now, but costs more over 3 years',
+        summary: `Claiming leaves you about ${rupees(saving)} better off in the first year. But your No-Claim Bonus takes years to rebuild, so over three years claiming is estimated to cost about ${extra} more. If you can afford the repair, paying yourself works out cheaper.`,
+      };
+    }
+    return {
+      tone: 'selfpay',
+      headline: 'Paying yourself looks better',
+      summary: `The first year is close, but your No-Claim Bonus takes years to rebuild. Over three years, claiming is estimated to cost about ${extra} more than paying the workshop yourself.`,
+    };
+  }
   if (r.recommendation === 'CLAIM') {
     return {
       tone: 'claim',
@@ -122,6 +167,13 @@ export function verdictFor(r: EngineResult): Verdict {
     };
   }
   if (r.recommendation === 'SELF-PAY') {
+    if (r.estimated_payout <= 0) {
+      return {
+        tone: 'selfpay',
+        headline: 'Paying yourself looks better',
+        summary: `After depreciation and your deductible, the insurer would pay nothing on this repair, and claiming could still cost you about ${rupees(saving)} in lost No-Claim Bonus.`,
+      };
+    }
     return {
       tone: 'selfpay',
       headline: 'Paying yourself looks better',

@@ -105,7 +105,7 @@ export function AttentionCenter() {
             <div className="font-bold text-ink-900">
               Attention Center
             </div>
-            <span className="text-[10px] font-mono text-ink-400">
+            <span className="text-[10px] tabular text-ink-400">
               {items.length} actionable item(s)
             </span>
           </div>

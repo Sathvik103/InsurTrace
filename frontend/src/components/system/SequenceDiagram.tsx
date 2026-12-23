@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import { NODES, NodeId, Step } from '@/content/system';
 
 const TITLE = Object.fromEntries(NODES.map((n) => [n.id, n.title])) as Record<NodeId, string>;
@@ -28,18 +29,18 @@ export function SequenceDiagram({ steps, step }: { steps: Step[]; step: number }
       <svg viewBox={`0 0 ${width} ${height}`} style={{ minWidth: Math.min(width, 640) }} className="w-full" role="img" aria-label="Sequence of messages between parts">
         <defs>
           <marker id="arrow-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-            <path d="M0 0 L10 5 L0 10 z" fill="#8a6219" />
+            <path d="M0 0 L10 5 L0 10 z" fill="#7a5800" />
           </marker>
           <marker id="arrow-off" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-            <path d="M0 0 L10 5 L0 10 z" fill="#ada594" />
+            <path d="M0 0 L10 5 L0 10 z" fill="#93a0bb" />
           </marker>
         </defs>
 
         {participants.map((p) => (
           <g key={p}>
-            <rect x={x(p) - 58} y={8} width={116} height={30} rx={6} fill="#141310" />
+            <rect x={x(p) - 58} y={8} width={116} height={30} rx={6} fill="#12296f" />
             <text x={x(p)} y={28} textAnchor="middle" fontSize="12" fontWeight="600" fill="#ffffff">{TITLE[p]}</text>
-            <line x1={x(p)} y1={38} x2={x(p)} y2={height - 10} stroke="#d4cebf" strokeDasharray="4 4" />
+            <line x1={x(p)} y1={38} x2={x(p)} y2={height - 10} stroke="#c1cbdf" strokeDasharray="4 4" />
           </g>
         ))}
 
@@ -47,8 +48,8 @@ export function SequenceDiagram({ steps, step }: { steps: Step[]; step: number }
           const y = TOP + i * ROW + 14;
           const now = si === step;
           const done = si < step;
-          const color = now ? '#8a6219' : done ? '#655e51' : '#d4cebf';
-          const textColor = now ? '#141310' : done ? '#655e51' : '#ada594';
+          const color = now ? '#7a5800' : done ? '#4b5875' : '#c1cbdf';
+          const textColor = now ? '#12296f' : done ? '#4b5875' : '#93a0bb';
           if (from === to) {
             // Internal work: a small loop on the lifeline.
             const x0 = x(from);

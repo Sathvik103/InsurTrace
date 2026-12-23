@@ -5,8 +5,11 @@
  * Why this is better than deciding each incident alone: No-Claim Bonus is lost
  * once per vehicle per policy year, however many claims are made. If one
  * incident on a vehicle is already worth claiming, a second incident on the
- * same vehicle no longer carries an NCB cost. Per vehicle we therefore
- * evaluate every claim/pay combination (exhaustively up to 12 incidents).
+ * same vehicle no longer carries an NCB cost.
+ *
+ * By default the bonus is priced over three renewals, like the claim check,
+ * because it takes years to rebuild. That assumes no other claims in those years.
+ * Fleets that claim most years can price next year's renewal only.
  *
  * All money figures come from the deterministic engine (lib/engine.ts).
  */
@@ -41,6 +44,9 @@ export interface Incident {
   sample?: boolean;
 }
 
+/** How many renewals of lost bonus to count. */
+export type NcbYears = 1 | 3;
+
 export interface IncidentPlan {
   incident: Incident;
   decision: 'CLAIM' | 'PAY';
@@ -53,7 +59,10 @@ export interface IncidentPlan {
 export interface VehiclePlan {
   vehicle: FleetVehicle;
   incidents: IncidentPlan[];
+  /** Bonus lost over the chosen number of renewals. */
   ncbLoss: number;
+  /** Bonus lost at the next renewal alone, as stored on claim records. */
+  ncbLossNextYear: number;
   planCost: number;
   claimAllCost: number;
   payAllCost: number;
@@ -86,38 +95,25 @@ function evaluate(v: FleetVehicle, i: Incident) {
   });
 }
 
-export function planVehicle(v: FleetVehicle, incidents: Incident[]): VehiclePlan {
+export function planVehicle(v: FleetVehicle, incidents: Incident[], years: NcbYears = 3): VehiclePlan {
   const evals = incidents.map((i) => evaluate(v, i));
   // NCB impact depends only on the vehicle's NCB and premium, not the incident.
-  const ncbLoss = evals[0]?.future_ncb_impact ?? 0;
-  const n = incidents.length;
-  const costOf = (mask: number) => {
-    let c = 0;
-    for (let k = 0; k < n; k++) c += mask & (1 << k) ? evals[k].immediate_out_of_pocket : incidents[k].amount;
-    return c + (mask ? ncbLoss : 0);
-  };
+  const ncbLossNextYear = evals[0]?.future_ncb_impact ?? 0;
+  const ncbLoss = years === 1 ? ncbLossNextYear : (evals[0]?.simulation_3_year.reduce((s, y) => s + y.difference, 0) ?? 0);
+  const costOf = (claims: boolean[]) =>
+    incidents.reduce((c, i, k) => c + (claims[k] ? evals[k].immediate_out_of_pocket : i.amount), 0) + (claims.some(Boolean) ? ncbLoss : 0);
 
-  let best = 0;
-  if (n <= 12) {
-    let bestCost = costOf(0);
-    for (let mask = 1; mask < 1 << n; mask++) {
-      const c = costOf(mask);
-      // Prefer fewer claims on ties: a cleaner claim history.
-      if (c < bestCost - 0.005 || (Math.abs(c - bestCost) <= 0.005 && popcount(mask) < popcount(best))) {
-        best = mask;
-        bestCost = c;
-      }
-    }
-  } else {
-    // Greedy fallback for very long lists: claim whatever saves money once NCB is already lost.
-    const savings = evals.map((e, k) => incidents[k].amount - e.immediate_out_of_pocket);
-    const totalIfClaimAll = savings.reduce((s, x) => s + Math.max(0, x), 0);
-    if (totalIfClaimAll > ncbLoss) savings.forEach((x, k) => x > 0 && (best |= 1 << k));
-  }
+  // The bonus is lost once however many claims are made, so only two plans can be
+  // cheapest: claim nothing, or claim every incident the insurer pays towards.
+  // That makes this exact for any number of incidents. Ties go to fewer claims.
+  const worthwhile = evals.map((e) => e.estimated_payout > 0.005);
+  const payouts = evals.reduce((s, e) => s + e.estimated_payout, 0);
+  const claimAny = payouts > ncbLoss + 0.005;
+  const claimed = worthwhile.map((w) => claimAny && w);
 
   const plans: IncidentPlan[] = incidents.map((i, k) => ({
     incident: i,
-    decision: best & (1 << k) ? 'CLAIM' : 'PAY',
+    decision: claimed[k] ? 'CLAIM' : 'PAY',
     claimOutOfPocket: evals[k].immediate_out_of_pocket,
     insurerPays: evals[k].estimated_payout,
     downtimeCost: i.daysOffRoad * v.downtimePerDay,
@@ -130,14 +126,15 @@ export function planVehicle(v: FleetVehicle, incidents: Incident[]): VehiclePlan
     vehicle: v,
     incidents: plans,
     ncbLoss,
-    planCost: costOf(best),
-    claimAllCost: n ? costOf((1 << Math.min(n, 30)) - 1) : 0,
-    payAllCost: costOf(0),
+    ncbLossNextYear,
+    planCost: costOf(claimed),
+    claimAllCost: costOf(incidents.map(() => true)),
+    payAllCost: costOf(incidents.map(() => false)),
     bundled,
   };
 }
 
-export function planFleet(vehicles: FleetVehicle[], incidents: Incident[]): FleetPlan {
+export function planFleet(vehicles: FleetVehicle[], incidents: Incident[], years: NcbYears = 3): FleetPlan {
   const missing = new Set<string>();
   const byVehicle = new Map<string, Incident[]>();
   for (const i of incidents) {
@@ -150,7 +147,7 @@ export function planFleet(vehicles: FleetVehicle[], incidents: Incident[]): Flee
     if (!v) continue;
     if (!(v.premium > 0)) missing.add(`${v.label} (${v.registration}): renewal premium`);
     if (!(v.idv > 0)) missing.add(`${v.label} (${v.registration}): IDV`);
-    plans.push(planVehicle(v, list));
+    plans.push(planVehicle(v, list, years));
   }
   const sum = (f: (p: VehiclePlan) => number) => plans.reduce((s, p) => s + f(p), 0);
   return {
@@ -165,24 +162,49 @@ export function planFleet(vehicles: FleetVehicle[], incidents: Incident[]): Flee
   };
 }
 
-function popcount(x: number) {
-  let c = 0;
-  while (x) {
-    c += x & 1;
-    x >>>= 1;
+/** Splits CSV text into rows, honouring quotes, so "1,20,000" stays one value. */
+function csvRows(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = '';
+  let quoted = false;
+  const endRow = () => {
+    row.push(cell.trim());
+    if (row.some(Boolean)) rows.push(row);
+    row = [];
+    cell = '';
+  };
+  const src = text.replace(/^\uFEFF/, ''); // Excel adds a byte-order mark
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (quoted) {
+      if (ch !== '"') cell += ch;
+      else if (src[i + 1] === '"') cell += src[++i];
+      else quoted = false;
+    } else if (ch === '"' && !cell.trim()) {
+      cell = '';
+      quoted = true;
+    } else if (ch === ',') {
+      row.push(cell.trim());
+      cell = '';
+    } else if (ch === '\n' || ch === '\r') endRow();
+    else cell += ch;
   }
-  return c;
+  endRow();
+  return rows;
 }
+
+/** Quotes a text cell, and stops spreadsheets running text such as "=1+1" as a formula. */
+const csvText = (s: string) => `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`;
 
 /** CSV columns: registration,description,amount,material,days_off_road */
 export function parseIncidentsCsv(text: string, vehicles: FleetVehicle[]): { incidents: Omit<Incident, 'id'>[]; errors: string[] } {
-  const rows = text.split(/\r?\n/).map((r) => r.trim()).filter(Boolean);
+  const rows = csvRows(text);
   const errors: string[] = [];
   const out: Omit<Incident, 'id'>[] = [];
-  const header = rows[0]?.toLowerCase().startsWith('registration') ? 1 : 0;
+  const header = rows[0]?.[0].toLowerCase().startsWith('registration') ? 1 : 0;
   const norm = (s: string) => s.replace(/[\s-]/g, '').toUpperCase();
-  rows.slice(header).forEach((row, idx) => {
-    const cells = row.split(',').map((c) => c.trim().replace(/^"|"$/g, ''));
+  rows.slice(header).forEach((cells, idx) => {
     const [reg, description = '', amount = '', material = 'mixed', days = '0'] = cells;
     const v = vehicles.find((x) => norm(x.registration) === norm(reg || ''));
     const amt = Number(amount.replace(/[₹,\s]/g, ''));
@@ -199,7 +221,7 @@ export function planToCsv(plan: FleetPlan): string {
   for (const vp of plan.vehicles) {
     for (const ip of vp.incidents) {
       lines.push(
-        [vp.vehicle.registration, vp.vehicle.label, `"${ip.incident.description.replace(/"/g, "'")}"`, ip.incident.amount, ip.decision === 'CLAIM' ? 'claim' : 'pay directly', Math.round(ip.claimOutOfPocket), Math.round(ip.insurerPays), Math.round(vp.ncbLoss), Math.round(ip.downtimeCost)].join(',')
+        [csvText(vp.vehicle.registration), csvText(vp.vehicle.label), csvText(ip.incident.description), ip.incident.amount, ip.decision === 'CLAIM' ? 'claim' : 'pay directly', Math.round(ip.claimOutOfPocket), Math.round(ip.insurerPays), Math.round(vp.ncbLoss), Math.round(ip.downtimeCost)].join(',')
       );
     }
   }

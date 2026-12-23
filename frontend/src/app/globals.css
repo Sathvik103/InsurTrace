@@ -1,55 +1,64 @@
 @import "tailwindcss";
 
 /*
- * ClearClaim design tokens.
- *   ink     warm charcoal neutrals: text, borders, dark sections
- *   paper   the warm off-white page background
- *   forest  secondary colour and "good outcome"
- *   signal  ochre accent for the one thing to look at
- *   gain / loss / ember   money outcomes (ember is loss on dark backgrounds)
+ * ClearClaim design tokens. The look comes from Indian number plates.
+ *   ink     plate blue and blue-grey neutrals: headings, buttons, blue sections, text
+ *   paper   the cool page background
+ *   forest  electric-vehicle green: secondary colour and "good outcome"
+ *   signal  commercial-plate yellow, for the one thing to look at
+ *   gain / loss / ember   money outcomes (ember is loss on blue backgrounds)
+ *
+ * Type is Anek Latin (Ek Type, Mumbai), self-hosted. Headlines use its narrow width.
  */
-@theme inline {
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-display: var(--font-display);
+@theme {
+  --font-sans: "Anek Latin Variable", system-ui, sans-serif;
+  --font-display: "Anek Latin Variable", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
 }
 
 @theme {
-  --color-paper: #f6f5f0;
+  --color-paper: #f1f4f9;
 
-  --color-ink-50: #f5f3ee;
-  --color-ink-100: #e8e4da;
-  --color-ink-200: #d4cebf;
-  --color-ink-300: #ada594;
-  --color-ink-400: #857d6d;
-  --color-ink-500: #655e51;
-  --color-ink-600: #4b453b;
-  --color-ink-700: #38332b;
-  --color-ink-800: #27241e;
-  --color-ink-900: #1c1a16;
-  --color-ink-950: #141310;
+  --color-ink-50: #f0f3f9;
+  --color-ink-100: #dde4f0;
+  --color-ink-200: #c1cbdf;
+  --color-ink-300: #93a0bb;
+  --color-ink-400: #5c6883;
+  --color-ink-500: #4b5875;
+  --color-ink-600: #37435f;
+  --color-ink-700: #27324d;
+  --color-ink-800: #1d3c94;
+  --color-ink-900: #131b33;
+  --color-ink-950: #12296f;
 
-  --color-forest-50: #eef4f0;
-  --color-forest-100: #d6e6dc;
-  --color-forest-200: #aecdb9;
-  --color-forest-300: #7fae91;
-  --color-forest-400: #56906d;
-  --color-forest-500: #3b7654;
-  --color-forest-600: #2f6146;
-  --color-forest-700: #264f3a;
-  --color-forest-800: #1f4030;
-  --color-forest-900: #1a3528;
+  --color-forest-50: #e9f6ef;
+  --color-forest-100: #cdebdb;
+  --color-forest-200: #9dd7b9;
+  --color-forest-300: #62bd90;
+  --color-forest-400: #2fa06c;
+  --color-forest-500: #128553;
+  --color-forest-600: #0b6e43;
+  --color-forest-700: #0a5a38;
+  --color-forest-800: #09482e;
+  --color-forest-900: #073823;
 
-  --color-signal: #d9a441;
-  --color-signal-300: #ebcd8c;
-  --color-signal-600: #b7862c;
-  --color-signal-700: #8a6219;
+  --color-signal: #ffc81e;
+  --color-signal-300: #ffdc6b;
+  --color-signal-600: #e3a600;
+  --color-signal-700: #7a5800;
 
-  --color-gain: #2f6b4f;
-  --color-gain-soft: #e7f0ea;
-  --color-loss: #a8432a;
-  --color-loss-soft: #f8ebe4;
-  --color-ember: #e0805f;
+  --color-gain: #0b6e43;
+  --color-gain-soft: #e6f5ed;
+  --color-loss: #c2321f;
+  --color-loss-soft: #fcebe8;
+  --color-ember: #ffa08e;
+  --color-plate-strip: #2b5fc7;
+
+  /* Number plates have tight corners. */
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --radius-2xl: 10px;
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -59,7 +68,7 @@
     border-color: var(--color-ink-100);
   }
   html {
-    font-family: var(--font-sans), system-ui, sans-serif;
+    font-family: var(--font-sans);
   }
   body {
     background: #ffffff;
@@ -68,12 +77,17 @@
   h1,
   h2,
   h3 {
-    letter-spacing: -0.022em;
-    font-family: var(--font-display), var(--font-sans), sans-serif;
+    letter-spacing: -0.005em;
+    font-family: var(--font-display);
+    font-stretch: 84%;
+    text-wrap: balance;
   }
   :focus-visible {
     outline: 2px solid var(--color-forest-500);
     outline-offset: 2px;
+  }
+  .font-display {
+    font-stretch: 84%;
   }
   .tabular {
     font-variant-numeric: tabular-nums;
@@ -84,7 +98,7 @@
 /* Shared building blocks. Prefixed vs- so they are easy to find. */
 @layer components {
   .vs-surface {
-    @apply rounded-xl border border-ink-100 bg-white shadow-[0_1px_2px_rgba(20,19,16,0.04),0_24px_48px_-32px_rgba(20,19,16,0.22)];
+    @apply rounded-xl border border-ink-100 bg-white shadow-[0_1px_2px_rgba(19,27,51,0.04),0_24px_48px_-32px_rgba(19,27,51,0.22)];
   }
   .vs-chip {
     @apply inline-flex items-center gap-1.5 rounded-md border border-ink-200 bg-white px-3 py-1.5 text-xs font-semibold text-ink-800 transition hover:border-ink-950;
@@ -105,8 +119,20 @@
   }
 
   .vs-input {
-    @apply w-full rounded-lg border border-ink-200 bg-white px-4 py-3 text-base text-ink-900 transition placeholder:text-ink-300 focus:border-forest-500 focus:outline-none focus:ring-4 focus:ring-forest-500/15;
+    @apply w-full rounded-lg border border-ink-200 bg-white px-4 py-3 text-base text-ink-900 transition placeholder:text-ink-400 focus:border-forest-500 focus:outline-none focus:ring-4 focus:ring-forest-500/15;
   }
+}
+
+/* Headline words rise into place once, on load. */
+@keyframes vs-rise {
+  from {
+    transform: translateY(0.35em);
+    opacity: 0.01;
+  }
+}
+.vs-rise {
+  display: inline-block;
+  animation: vs-rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 /* Loading placeholder. */
@@ -119,20 +145,14 @@
   }
 }
 .vs-shimmer {
-  background: linear-gradient(90deg, rgba(232, 228, 218, 0.6) 25%, rgba(245, 243, 238, 1) 50%, rgba(232, 228, 218, 0.6) 75%);
+  background: linear-gradient(90deg, rgba(221, 228, 240, 0.6) 25%, rgba(240, 243, 249, 1) 50%, rgba(221, 228, 240, 0.6) 75%);
   background-size: 200% 100%;
   animation: vs-shimmer 1.6s linear infinite;
 }
 
-/* Film grain for dark sections, so large dark areas don't look flat. */
-.vs-grain::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.08;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+/* A road's dashed centre line, used where steps follow one another. */
+.vs-lane {
+  background: repeating-linear-gradient(to bottom, var(--color-signal-600) 0 18px, transparent 18px 32px);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -140,6 +160,7 @@
   *::before,
   *::after {
     animation-duration: 0.001ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;

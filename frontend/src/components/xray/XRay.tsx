@@ -2,7 +2,8 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import { AlertTriangle, ArrowRight, Plus, Trash2 } from 'lucide-react';
 import { AnimatedNumber } from '@/components/motion/AnimatedNumber';
 import { CATEGORY_LABEL, newLine, xray, XCategory, XLine, XPolicy } from '@/lib/xray';
@@ -42,7 +43,7 @@ export function XRay({
   return (
     <div className="space-y-5">
       {/* Summary */}
-      <section className="vs-grain relative overflow-hidden rounded-2xl bg-ink-950 p-6 text-white sm:p-8">
+      <section className="relative overflow-hidden rounded-2xl bg-ink-950 p-6 text-white sm:p-8">
         <div className="relative grid gap-6 sm:grid-cols-3">
           <Stat label="Repair quote" value={r.total} />
           <Stat label="Insurer would pay" value={r.insurerPays} tone="text-signal" />
@@ -51,7 +52,7 @@ export function XRay({
 
         {/* One bar, one segment per line, each split insurer | you */}
         <div className="relative mt-7">
-          <div className="flex h-12 gap-1 overflow-hidden rounded-2xl" role="img" aria-label={`Insurer pays ${Math.round(insurerPct)} percent of the quote`}>
+          <div className="flex h-12 gap-1 overflow-hidden rounded-2xl" role="group" aria-label={`Insurer pays ${Math.round(insurerPct)} percent of the quote`}>
             {priced.length === 0 && <div className="flex-1 rounded-2xl bg-white/[0.06]" />}
             {priced.map((l) => {
               const youPct = (l.depreciation / l.cost) * 100;
@@ -76,7 +77,7 @@ export function XRay({
               );
             })}
           </div>
-          <div className="mt-3 flex min-h-5 flex-wrap items-center justify-between gap-2 text-xs text-white/55">
+          <div className="mt-3 flex min-h-5 flex-wrap items-center justify-between gap-2 text-xs text-white/75">
             {hover && priced.find((l) => l.id === hover) ? (
               (() => {
                 const l = priced.find((x) => x.id === hover)!;
@@ -123,7 +124,7 @@ export function XRay({
           <div>
             <div className="flex items-baseline justify-between">
               <span className="text-sm font-medium text-ink-800">Car age</span>
-              <span className="font-mono text-xs text-ink-500">
+              <span className="tabular text-xs text-ink-500">
                 {policy.ageYears} yr{policy.ageYears === 1 ? '' : 's'} · metal {Math.round(metalDepreciation(policy.ageYears) * 100)}%
               </span>
             </div>
@@ -219,7 +220,7 @@ export function XRay({
                   )}
                   <div className="space-y-1.5">
                     <div className="flex h-2.5 overflow-hidden rounded-md bg-ink-50">
-                      <motion.span className="h-full bg-signal-600" initial={false} animate={{ width: `${100 - youPct}%` }} transition={{ duration: reduce ? 0 : 0.5, ease: EASE }} />
+                      <motion.span className="h-full bg-signal-600" initial={false} animate={{ width: l.cost ? `${100 - youPct}%` : '0%' }} transition={{ duration: reduce ? 0 : 0.5, ease: EASE }} />
                       <motion.span className="h-full bg-ember" initial={false} animate={{ width: `${youPct}%` }} transition={{ duration: reduce ? 0 : 0.5, ease: EASE }} />
                     </div>
                     <div className="flex items-center justify-between text-xs">
@@ -254,8 +255,8 @@ export function XRay({
 function Stat({ label, value, tone = 'text-white' }: { label: string; value: number; tone?: string }) {
   return (
     <div>
-      <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/45">{label}</p>
-      <AnimatedNumber value={value} duration={0.5} className={`mt-1 block font-display text-4xl font-semibold tracking-tight ${tone}`} />
+      <p className="text-xs text-white/65">{label}</p>
+      <AnimatedNumber value={value} duration={0.5} className={`mt-1 block font-display text-4xl font-bold tracking-tight ${tone}`} />
     </div>
   );
 }

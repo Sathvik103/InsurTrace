@@ -31,16 +31,16 @@ const FEATURES = [
 function Insight() {
   return (
     <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-6 backdrop-blur-sm sm:p-8">
-      <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-signal">The insight most fleets miss</p>
+      <p className="text-xs text-signal">The insight most fleets miss</p>
       <p className="mt-4 font-display text-2xl font-medium leading-snug tracking-tight">
-        No-Claim Bonus is lost <span className="text-signal">once per vehicle</span>, however many claims you make on it.
+        No-Claim Bonus is lost once per vehicle, however many claims you make on it.
       </p>
-      <div className="mt-6 space-y-2 font-mono text-[13px]">
+      <div className="mt-6 space-y-2 text-[13px]">
         <div className="flex justify-between rounded-xl bg-white/[0.05] px-3 py-2.5"><span className="text-white/70">Cab 07 · front-end repair</span><span className="text-signal">claim</span></div>
         <div className="flex justify-between rounded-xl bg-white/[0.05] px-3 py-2.5"><span className="text-white/70">Cab 07 · bumper scrape</span><span className="text-signal">claim too: no extra NCB cost</span></div>
         <div className="flex justify-between rounded-xl bg-white/[0.05] px-3 py-2.5"><span className="text-white/70">Cab 12 · bumper scrape</span><span className="text-ember">pay directly</span></div>
       </div>
-      <p className="mt-5 text-sm text-white/50">Triage finds these combinations automatically, vehicle by vehicle.</p>
+      <p className="mt-5 text-sm text-white/75">Triage finds these combinations automatically, vehicle by vehicle.</p>
     </div>
   );
 }
@@ -51,7 +51,6 @@ export default function ForFleetsPage() {
       <PublicNavbar tone="dark" />
       <main>
         <PageHero
-          eyebrow="For fleets"
           title="Stop guessing which damage"
           accent="to claim."
           body="Claiming every dent quietly wipes out No-Claim Bonus on vehicle after vehicle. Claiming nothing leaves money on the table. ClearClaim decides incident by incident, for the whole fleet at once."
@@ -64,21 +63,20 @@ export default function ForFleetsPage() {
           aside={<Insight />}
         />
 
-        <section className="bg-paper px-5 py-24 lg:py-32">
+        <section className="bg-paper px-5 py-20 lg:py-28">
           <div className="mx-auto max-w-6xl">
             <Reveal>
-              <p className="text-sm font-semibold text-forest-700">How it works</p>
-              <h2 className="mt-5 max-w-2xl font-display text-4xl font-semibold leading-[1] tracking-[-0.04em] text-ink-950 sm:text-5xl">From maintenance log to claim plan in minutes.</h2>
+              <h2 className="mt-5 max-w-2xl font-display text-4xl font-bold leading-[1] tracking-[-0.01em] text-ink-950 sm:text-5xl">From maintenance log to claim plan in minutes.</h2>
             </Reveal>
             <div className="mt-14 grid gap-4 md:grid-cols-3">
               {STEPS.map((s, i) => (
-                <Reveal key={s.title} delay={i * 0.08}>
-                  <div className="group h-full rounded-2xl bg-white p-8 ring-1 ring-ink-100 transition duration-500 hover:-translate-y-1 hover:shadow-[0_30px_60px_-30px_rgba(20,19,16,0.35)]">
+                <Reveal key={s.title}>
+                  <div className="group h-full rounded-2xl bg-white p-8 ring-1 ring-ink-100 transition duration-500 hover:-translate-y-1 hover:shadow-[0_30px_60px_-30px_rgba(19,27,51,0.35)]">
                     <div className="flex items-center justify-between">
-                      <span className="font-display text-6xl font-semibold tracking-tight text-ink-100 transition group-hover:text-signal-600">0{i + 1}</span>
+                      <span className="font-display text-6xl font-bold tracking-tight text-ink-950">{i + 1}</span>
                       <s.icon className="h-6 w-6 text-ink-400" />
                     </div>
-                    <h3 className="mt-8 font-display text-2xl font-semibold tracking-tight text-ink-950">{s.title}</h3>
+                    <h3 className="mt-8 font-display text-2xl font-bold tracking-tight text-ink-950">{s.title}</h3>
                     <p className="mt-2 leading-relaxed text-ink-500">{s.body}</p>
                   </div>
                 </Reveal>
@@ -87,20 +85,17 @@ export default function ForFleetsPage() {
           </div>
         </section>
 
-        <section className="bg-white px-5 py-24 lg:py-32">
+        <section className="bg-white px-5 py-20 lg:py-28">
           <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[0.8fr_1.2fr]">
             <Reveal>
-              <p className="text-sm font-semibold text-forest-700">For operations teams</p>
-              <h2 className="mt-5 font-display text-4xl font-semibold leading-[1] tracking-[-0.04em] text-ink-950 sm:text-5xl">Fast enough for the daily stand-up.</h2>
+              <h2 className="mt-5 font-display text-4xl font-bold leading-[1] tracking-[-0.01em] text-ink-950 sm:text-5xl">Fast enough for the daily stand-up.</h2>
               <p className="mt-6 flex items-start gap-2 text-sm text-ink-500"><Share2 className="mt-0.5 h-4 w-4 shrink-0" /> ClearClaim is independent and never files claims. Your insurer and surveyor decide settlements.</p>
             </Reveal>
             <ul className="border-t border-ink-100">
-              {FEATURES.map((t, i) => (
-                <Reveal key={t} delay={i * 0.04}>
-                  <li className="flex gap-4 border-b border-ink-100 py-5 text-lg text-ink-800">
+              {FEATURES.map((t) => (
+                  <li key={t} className="flex gap-4 border-b border-ink-100 py-5 text-lg text-ink-800">
                     <Check className="mt-1 h-5 w-5 shrink-0 text-signal-700" /> {t}
                   </li>
-                </Reveal>
               ))}
             </ul>
           </div>

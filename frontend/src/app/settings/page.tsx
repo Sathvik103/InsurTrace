@@ -132,7 +132,7 @@ export default function SettingsPage() {
             Download everything stored for your account: cars, saved records and who you have shared them with. To have your data deleted, email us from the address on your account. We handle requests in line with India&apos;s DPDP Act.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" onClick={exportData} disabled={exporting} className="inline-flex items-center gap-2 rounded-xl bg-ink-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-ink-800 disabled:opacity-60">
+            <button type="button" onClick={exportData} disabled={exporting} className="inline-flex items-center gap-2 rounded-xl bg-ink-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-ink-800 disabled:opacity-60">
               <Download className="h-4 w-4" /> {exporting ? 'Preparing…' : 'Download my data'}
             </button>
             <Link href="/decision/consent" className="inline-flex items-center gap-2 rounded-xl border border-ink-200 px-4 py-2.5 text-sm font-medium text-ink-700 hover:bg-ink-50">

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
+import "@fontsource-variable/anek-latin/standard.css";
+import "@fontsource-variable/geist-mono";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
 import { VehicleProvider } from "@/context/VehicleContext";
@@ -7,25 +8,6 @@ import { Toaster } from "sonner";
 import { AssistantProvider } from "@/context/AssistantContext";
 import { AssistantWidget } from "@/components/assistant/AssistantWidget";
 import { BRAND } from "@/lib/brand";
-
-const geist = Geist({
-  subsets: ["latin"],
-  variable: "--font-sans",
-  display: "swap",
-});
-
-// Display face for headlines: characterful, so the brand doesn't read as a template.
-const display = Bricolage_Grotesque({
-  subsets: ["latin"],
-  variable: "--font-display",
-  display: "swap",
-});
-
-const geistMono = Geist_Mono({
-  subsets: ["latin"],
-  variable: "--font-geist-mono",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(BRAND.siteUrl),
@@ -83,7 +65,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${geist.variable} ${geistMono.variable} ${display.variable}`}>
+    <html lang="en">
       <body className="font-sans antialiased bg-white text-ink-900 selection:bg-signal selection:text-ink-950">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         <AuthProvider>

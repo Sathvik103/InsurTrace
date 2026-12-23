@@ -166,7 +166,7 @@ async def get_vehicle_timeline(vehicle_id: str, profile: dict = Depends(get_curr
     if p_ids:
         claims += [c for c in (supabase.table("claims").select("*").in_("policy_id", p_ids).execute().data or []) if c["id"] not in known]
     ledger_rows = (
-        supabase.table("ledger_references").select("entity_id, blockchain_tx_id, sync_status")
+        supabase.table("ledger_references").select("entity_id, blockchain_tx_id, sync_status, network_mode")
         .in_("entity_id", [c["id"] for c in claims]).execute().data or []
     ) if claims else []
     ledger_by_claim = {r["entity_id"]: r for r in ledger_rows}

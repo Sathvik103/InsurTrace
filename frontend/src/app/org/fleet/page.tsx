@@ -2,19 +2,21 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import { toast } from 'sonner';
 import { AlertTriangle, Check, Download, FileSpreadsheet, Layers, Link2, Plus, Save, Trash2, Upload, X } from 'lucide-react';
 import { OrgShell } from '@/components/org/OrgShell';
 import { useVehicle } from '@/context/VehicleContext';
 import { apiFetch, describeApiError } from '@/lib/api';
 import { rupees } from '@/lib/claimCheck';
-import { FleetPlan, Incident, IncidentMaterial, parseIncidentsCsv, planFleet, planToCsv, VehiclePlan } from '@/lib/triage';
+import { FleetPlan, Incident, IncidentMaterial, NcbYears, parseIncidentsCsv, planFleet, planToCsv, VehiclePlan } from '@/lib/triage';
 import { AnimatedNumber } from '@/components/motion/AnimatedNumber';
 import { RULE_VERSION } from '@/lib/engine';
 import { FLEET_INCIDENTS_KEY as STORE, FLEET_OVERRIDES_KEY as OVERRIDES, loadLocal, Overrides, toFleetVehicle } from '@/lib/fleet';
 import { CarSilhouette } from '@/components/vehicle/CarSilhouette';
 import { TOTAL_LOSS_RATIO } from '@/lib/repairOrSell';
+import { isElectric } from '@/lib/bodyType';
 import { NumberPlate } from '@/components/vehicle/NumberPlate';
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -38,7 +40,7 @@ const SAMPLE: Omit<Incident, 'id' | 'vehicleId'>[][] = [
 ];
 
 /* ---------------------------------------------------------------- strategy panel */
-function Strategy({ plan, count }: { plan: FleetPlan; count: number }) {
+function Strategy({ plan, count, years, onYears }: { plan: FleetPlan; count: number; years: NcbYears; onYears: (y: NcbYears) => void }) {
   const reduce = useReducedMotion();
   const rows = [
     { key: 'claim', label: 'Claim every incident', value: plan.claimAllCost },
@@ -50,28 +52,38 @@ function Strategy({ plan, count }: { plan: FleetPlan; count: number }) {
   const saving = Math.max(0, nextBest - plan.planCost);
 
   return (
-    <section className="vs-grain relative overflow-hidden rounded-2xl bg-ink-950 p-6 text-white sm:p-8">
+    <section className="relative overflow-hidden rounded-2xl bg-ink-950 p-6 text-white sm:p-8">
       <div className="relative grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-white/45">This month’s plan saves</p>
-          <p className="mt-2 font-display text-5xl font-semibold tracking-tight text-signal sm:text-6xl">
+          <p className="text-xs text-white/65">This month’s plan saves</p>
+          <p className="mt-2 font-display text-5xl font-bold tracking-tight text-signal sm:text-6xl">
             <AnimatedNumber value={saving} duration={0.8} />
           </p>
-          <p className="mt-2 max-w-sm text-sm text-white/55">
-            versus the cheaper of “claim everything” and “pay for everything”, including No-Claim Bonus lost at renewal.
+          <p className="mt-2 max-w-sm text-sm text-white/75">
+            versus the cheaper of “claim everything” and “pay for everything”, including No-Claim Bonus lost {years === 1 ? 'at the next renewal' : 'over three renewals'}.
+          </p>
+          <div role="group" aria-label="How many renewals of lost bonus to count" className="mt-5 inline-flex rounded-lg border border-white/20 p-1">
+            {([3, 1] as const).map((y) => (
+              <button key={y} type="button" aria-pressed={years === y} onClick={() => onYears(y)} className={`rounded-md px-3 py-2 text-sm font-semibold transition-colors ${years === y ? 'bg-white text-ink-950' : 'text-white/80 hover:text-white'}`}>
+                {y === 3 ? 'Count 3 years' : 'Next renewal only'}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 max-w-sm text-xs text-white/75">
+            {years === 3 ? 'Assumes no other claims in those years.' : 'Use this if the vehicle is likely to claim again next year anyway.'}
           </p>
           <dl className="mt-6 grid grid-cols-3 gap-4 border-t border-white/10 pt-5">
             <div>
-              <dt className="text-[11px] uppercase tracking-wide text-white/40">Claims</dt>
-              <dd className="mt-1 font-display text-2xl font-semibold">{plan.claims}<span className="text-base text-white/40"> / {count}</span></dd>
+              <dt className="text-xs text-white/65">Claims</dt>
+              <dd className="mt-1 font-display text-2xl font-bold">{plan.claims}<span className="text-base text-white/65"> / {count}</span></dd>
             </div>
             <div>
-              <dt className="text-[11px] uppercase tracking-wide text-white/40">Bonus lost</dt>
-              <dd className="mt-1 font-display text-2xl font-semibold text-ember"><AnimatedNumber value={plan.ncbAtRisk} duration={0.6} /></dd>
+              <dt className="text-xs text-white/65">Bonus lost</dt>
+              <dd className="mt-1 font-display text-2xl font-bold text-ember"><AnimatedNumber value={plan.ncbAtRisk} duration={0.6} /></dd>
             </div>
             <div>
-              <dt className="text-[11px] uppercase tracking-wide text-white/40">Downtime</dt>
-              <dd className="mt-1 font-display text-2xl font-semibold"><AnimatedNumber value={plan.downtimeCost} duration={0.6} /></dd>
+              <dt className="text-xs text-white/65">Downtime</dt>
+              <dd className="mt-1 font-display text-2xl font-bold"><AnimatedNumber value={plan.downtimeCost} duration={0.6} /></dd>
             </div>
           </dl>
         </div>
@@ -81,8 +93,8 @@ function Strategy({ plan, count }: { plan: FleetPlan; count: number }) {
             return (
               <div key={r.key}>
                 <div className="flex items-baseline justify-between text-sm">
-                  <span className={mine ? 'font-semibold text-white' : 'text-white/60'}>{r.label}</span>
-                  <span className={`tabular font-mono ${mine ? 'text-signal' : 'text-white/70'}`}>{rupees(r.value)}</span>
+                  <span className={mine ? 'font-semibold text-white' : 'text-white/75'}>{r.label}</span>
+                  <span className={`tabular ${mine ? 'text-signal' : 'text-white/70'}`}>{rupees(r.value)}</span>
                 </div>
                 <div className="mt-2 h-3 overflow-hidden rounded-md bg-white/[0.06]">
                   <motion.div
@@ -95,7 +107,7 @@ function Strategy({ plan, count }: { plan: FleetPlan; count: number }) {
               </div>
             );
           })}
-          <p className="text-xs text-white/40">Costs include what you pay now plus each claimed vehicle’s No-Claim Bonus loss. Downtime is the same in every strategy.</p>
+          <p className="text-xs text-white/65">Costs include what you pay now plus each claimed vehicle’s No-Claim Bonus loss. Downtime is the same in every strategy.</p>
         </div>
       </div>
     </section>
@@ -122,7 +134,8 @@ export default function FleetTriagePage() {
   // Incidents whose vehicle left the fleet can't be planned; keep them out of the plan but visible.
   const live = useMemo(() => incidents.filter((i) => byId.has(i.vehicleId)), [incidents, byId]);
   const orphaned = incidents.length - live.length;
-  const plan = useMemo(() => planFleet(fleet, live), [fleet, live]);
+  const [years, setYears] = useState<NcbYears>(3);
+  const plan = useMemo(() => planFleet(fleet, live, years), [fleet, live, years]);
   const priced = live.filter((i) => i.amount > 0).length;
   const hasSample = incidents.some((i) => i.sample);
 
@@ -173,7 +186,7 @@ export default function FleetTriagePage() {
             accident_description: i.incident.description || undefined,
             calculated_payout: i.insurerPays,
             immediate_out_of_pocket: i.claimOutOfPocket,
-            future_ncb_impact: vp.ncbLoss,
+            future_ncb_impact: vp.ncbLossNextYear,
             recommendation: 'CLAIM',
             calculation_rule_version: RULE_VERSION,
           },
@@ -205,7 +218,7 @@ export default function FleetTriagePage() {
         </>
       }
     >
-      {live.length > 0 && <Strategy plan={plan} count={priced} />}
+      {live.length > 0 && <Strategy plan={plan} count={priced} years={years} onYears={setYears} />}
 
       {hasSample && (
         <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-ink-100 bg-white p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
@@ -234,7 +247,7 @@ export default function FleetTriagePage() {
       {live.length === 0 ? (
         <section className="mt-2 flex flex-col items-center gap-4 rounded-2xl border border-ink-100 bg-white p-12 text-center">
           <span className="flex h-14 w-14 items-center justify-center rounded-full bg-ink-950 text-signal"><Layers className="h-6 w-6" /></span>
-          <h2 className="font-display text-2xl font-semibold tracking-tight text-ink-950">No incidents this month</h2>
+          <h2 className="font-display text-2xl font-bold tracking-tight text-ink-950">No incidents this month</h2>
           <p className="max-w-md text-sm text-ink-500">Add incidents one by one, import a CSV from your maintenance log, or load a sample month to see how triage decides.</p>
           <div className="flex flex-wrap justify-center gap-2">
             <button type="button" onClick={() => add()} className="vs-btn-primary"><Plus className="h-4 w-4" /> Add the first incident</button>
@@ -262,8 +275,8 @@ export default function FleetTriagePage() {
                     <CarSilhouette vehicle={v} className="h-14 w-36 shrink-0" />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="font-display text-xl font-semibold tracking-tight text-ink-950">{f.label}</h2>
-                        <NumberPlate value={f.registration} commercial={!!v.usage_type && v.usage_type !== 'PERSONAL'} />
+                        <h2 className="font-display text-xl font-bold tracking-tight text-ink-950">{f.label}</h2>
+                        <NumberPlate value={f.registration} commercial={!!v.usage_type && v.usage_type !== 'PERSONAL'} electric={isElectric(v)} />
                         {vp?.bundled && (
                           <span className="inline-flex items-center gap-1 rounded-md bg-ink-950 px-2.5 py-1 text-[11px] font-semibold text-signal">
                             <Link2 className="h-3 w-3" /> Bundled
@@ -271,7 +284,7 @@ export default function FleetTriagePage() {
                         )}
                       </div>
                       <p className="mt-1 text-xs text-ink-500">
-                        {f.ncb}% No-Claim Bonus · worth {rupees(vp?.ncbLoss ?? 0)} at renewal · {f.ageYears} yr old
+                        {f.ncb}% No-Claim Bonus · a claim costs {rupees(vp?.ncbLoss ?? 0)} of it {years === 1 ? 'at renewal' : 'over 3 years'} · {f.ageYears} yr old
                       </p>
                     </div>
                     {vp && <VehicleCost vp={vp} />}
@@ -308,8 +321,8 @@ function VehicleCost({ vp }: { vp: VehiclePlan }) {
   const alt = Math.min(vp.claimAllCost, vp.payAllCost);
   return (
     <div className="text-left sm:text-right">
-      <p className="text-[11px] uppercase tracking-wide text-ink-400">Plan cost</p>
-      <p className="tabular font-display text-2xl font-semibold text-ink-950">{rupees(vp.planCost)}</p>
+      <p className="text-xs text-ink-400">Plan cost</p>
+      <p className="tabular font-display text-2xl font-bold text-ink-950">{rupees(vp.planCost)}</p>
       {alt - vp.planCost > 0.5 && <p className="text-xs font-medium text-signal-700">saves {rupees(alt - vp.planCost)}</p>}
     </div>
   );
@@ -341,10 +354,10 @@ function IncidentRow({
       : `Claiming saves ${rupees(Math.max(0, standalone))} now but loses ${rupees(ncbLoss)} of bonus.`;
 
   return (
-    <motion.li layout className="grid gap-3 px-5 py-4 sm:grid-cols-[1fr_1fr_110px] lg:grid-cols-[1.6fr_130px_150px_90px_1.5fr_36px] lg:items-center">
-      <div className="min-w-0 space-y-1.5 sm:col-span-3 lg:col-span-1">
+    <motion.li layout className="grid gap-3 px-5 py-4 sm:grid-cols-[1fr_1fr_110px] min-[1440px]:grid-cols-[1.6fr_130px_150px_90px_1.5fr_36px] min-[1440px]:items-center">
+      <div className="min-w-0 space-y-1.5 sm:col-span-3 min-[1440px]:col-span-1">
         <input value={inc.description} onChange={(e) => onChange({ description: e.target.value })} placeholder="What happened, e.g. rear bumper scrape" className="vs-input py-2 text-sm" aria-label="What happened" />
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <select value={inc.vehicleId} onChange={(e) => onChange({ vehicleId: e.target.value })} className="max-w-[14rem] truncate rounded-lg border border-ink-100 bg-white px-2 py-1 text-xs text-ink-600" aria-label="Move to another vehicle">
             {fleet.map((v) => <option key={v.id} value={v.id}>{v.registration} · {v.label}</option>)}
           </select>
@@ -375,10 +388,10 @@ function IncidentRow({
         <input value={inc.daysOffRoad ? String(inc.daysOffRoad) : ''} inputMode="numeric" onChange={(e) => onChange({ daysOffRoad: Math.min(365, Number(e.target.value.replace(/[^\d]/g, '')) || 0) })} placeholder="0" className="vs-input tabular py-2 pr-12 text-right text-sm" aria-label="Days off road" />
         <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-ink-400">days</span>
       </label>
-      <div className="min-w-0 sm:col-span-2 lg:col-span-1">
+      <div className="min-w-0 sm:col-span-2 min-[1440px]:col-span-1">
         {reason ? (
           <motion.div key={d!.decision} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="flex items-start gap-2.5">
-            <span className={`mt-0.5 shrink-0 rounded-md px-2.5 py-1 text-xs font-semibold ${claim ? 'bg-signal text-ink-950' : 'bg-ink-100 text-ink-800'}`}>{claim ? 'Claim' : 'Pay'}</span>
+            <span className={`mt-0.5 shrink-0 rounded-md px-2.5 py-1 text-xs font-semibold ${claim ? 'bg-forest-600 text-white' : 'bg-ink-100 text-ink-800'}`}>{claim ? 'Claim' : 'Pay'}</span>
             <p className="text-xs leading-relaxed text-ink-500">{reason}</p>
           </motion.div>
         ) : (

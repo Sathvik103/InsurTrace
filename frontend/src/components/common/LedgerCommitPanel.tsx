@@ -87,7 +87,7 @@ export function LedgerCommitPanel({ buildPayload, disabled, onSaved }: LedgerCom
             <Lock className="h-4 w-4" aria-hidden="true" />
           </div>
           <div>
-            <h4 className="font-display text-lg font-semibold text-ink-950">Save this claim record</h4>
+            <h4 className="font-display text-lg font-bold text-ink-950">Save this claim record</h4>
             <p className="mt-0.5 text-sm leading-relaxed text-ink-500">
               Saves the repair estimate and this calculation to your vehicle history in ClearClaim, then anchors a SHA-256
               fingerprint on the Hyperledger Fabric ledger so later changes can be detected. It is <strong>not</strong> sent to your insurer.

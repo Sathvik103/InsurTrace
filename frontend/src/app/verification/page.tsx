@@ -3,7 +3,8 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import { toast } from 'sonner';
 import { CheckCircle2, Clock, FlaskConical, HelpCircle, RefreshCw, Search, ShieldAlert, ShieldCheck, ShieldQuestion, X } from 'lucide-react';
 import { AppShell } from '@/components/layout/Shell';
@@ -125,8 +126,7 @@ function VerifyContent() {
   return (
     <div className="mx-auto max-w-3xl space-y-8">
       <header className="space-y-3">
-        <p className="text-sm font-semibold text-forest-700">Verify a record</p>
-        <h1 className="font-display text-4xl font-semibold leading-[0.95] tracking-[-0.04em] text-ink-950 sm:text-5xl">Has this record <span className="text-ink-300">been changed?</span></h1>
+        <h1 className="font-display text-4xl font-bold leading-[0.95] tracking-[-0.01em] text-ink-950 sm:text-5xl">Has this record been changed?</h1>
         <p className="max-w-xl text-base text-ink-500">
           When you save a claim check, ClearClaim anchors its fingerprint on a ledger. Checking it again shows whether the record is still exactly as it was saved.
         </p>

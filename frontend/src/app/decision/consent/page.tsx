@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import { toast } from 'sonner';
 import { Building2, Car, Check, ClipboardCheck, Eye, EyeOff, Lock, ShieldCheck, Wrench } from 'lucide-react';
 import { AppShell } from '@/components/layout/Shell';
@@ -115,8 +116,7 @@ export default function DataPrivacyPage() {
     <AppShell>
       <div className="mx-auto max-w-4xl space-y-8">
         <header className="space-y-3">
-          <p className="text-sm font-semibold text-forest-700">Data &amp; privacy</p>
-          <h1 className="font-display text-4xl font-semibold leading-[0.95] tracking-[-0.04em] text-ink-950 sm:text-5xl">Your records. <span className="text-ink-300">Your call.</span></h1>
+          <h1 className="font-display text-4xl font-bold leading-[0.95] tracking-[-0.01em] text-ink-950 sm:text-5xl">Your records. Your call.</h1>
           <p className="max-w-xl text-base text-ink-500">Nobody sees your records unless you allow it. Access is time-limited and you can take it back at any moment.</p>
         </header>
 
@@ -128,7 +128,7 @@ export default function DataPrivacyPage() {
             <p className="text-sm font-medium text-ink-800">1. Which car?</p>
             <div className="flex flex-wrap gap-2">
               {vehicles.map((v) => (
-                <button key={v.id} type="button" onClick={() => setCarId(v.id)} aria-pressed={carId === v.id} className={`flex items-center gap-2 rounded-md border px-3.5 py-2 text-sm font-medium transition ${carId === v.id ? 'border-ink-900 bg-ink-900 text-white' : 'border-ink-100 bg-white text-ink-700 hover:border-ink-300'}`}>
+                <button key={v.id} type="button" onClick={() => setCarId(v.id)} aria-pressed={carId === v.id} className={`flex items-center gap-2 rounded-md border px-3.5 py-2 text-sm font-medium transition ${carId === v.id ? 'border-ink-950 bg-ink-950 text-white' : 'border-ink-100 bg-white text-ink-700 hover:border-ink-300'}`}>
                   <Car className="h-4 w-4" /> {v.make} {v.model}
                 </button>
               ))}
@@ -145,11 +145,11 @@ export default function DataPrivacyPage() {
                 const k = KIND[p.type];
                 const on = orgId === p.id;
                 return (
-                  <button key={p.id} type="button" onClick={() => setOrgId(p.id)} aria-pressed={on} className={`rounded-xl border p-4 text-left transition duration-300 ${on ? 'border-ink-950 bg-ink-950 text-white shadow-[0_20px_40px_-20px_rgba(20,19,16,0.6)]' : 'border-ink-100 bg-white hover:-translate-y-0.5 hover:border-ink-300'}`}>
+                  <button key={p.id} type="button" onClick={() => setOrgId(p.id)} aria-pressed={on} className={`rounded-xl border p-4 text-left transition duration-300 ${on ? 'border-ink-950 bg-ink-950 text-white shadow-[0_20px_40px_-20px_rgba(19,27,51,0.6)]' : 'border-ink-100 bg-white hover:-translate-y-0.5 hover:border-ink-300'}`}>
                     <k.Icon className={`h-5 w-5 ${on ? 'text-signal' : 'text-ink-400'}`} />
                     <p className="mt-3 text-sm font-semibold">{p.name}</p>
                     <p className={`text-xs ${on ? 'text-ink-200' : 'text-ink-500'}`}>{k.label} · {k.purpose}</p>
-                    {/demo/i.test(p.name) && <p className={`mt-2 text-[10px] font-semibold uppercase tracking-wider ${on ? 'text-amber-200' : 'text-amber-700'}`}>Demo organisation</p>}
+                    {/demo/i.test(p.name) && <p className={`mt-2 text-xs font-semibold ${on ? 'text-amber-200' : 'text-amber-700'}`}>Demo organisation</p>}
                   </button>
                 );
               })}

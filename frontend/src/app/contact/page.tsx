@@ -37,13 +37,13 @@ export default function ContactPage() {
     <div className="min-h-screen bg-white">
       <PublicNavbar tone="dark" />
       <main>
-        <PageHero compact eyebrow="Contact" title="Talk to a person," accent="not a ticket queue." body="Questions about a result, using ClearClaim for a fleet or workshop, or something that looks wrong. Every message is read." />
+        <PageHero compact title="Talk to a person," accent="not a ticket queue." body="Questions about a result, using ClearClaim for a fleet or workshop, or something that looks wrong. Every message is read." />
 
         <section className="mx-auto grid max-w-6xl gap-8 px-5 py-20 lg:grid-cols-[0.8fr_1.2fr]">
           <div className="space-y-4">
             <div className="rounded-2xl bg-ink-950 p-7 text-white">
-              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-white/45">Email</p>
-              <p className="mt-2 break-all font-display text-xl font-semibold">{BRAND.contactEmail}</p>
+              <p className="text-xs text-white/65">Email</p>
+              <p className="mt-2 break-all font-display text-xl font-bold">{BRAND.contactEmail}</p>
               <div className="mt-5 flex gap-2">
                 <a href={`mailto:${BRAND.contactEmail}`} className="vs-btn-signal py-2.5 text-sm"><Mail className="h-4 w-4" /> Write</a>
                 <button type="button" onClick={copy} className="vs-btn-ghost-dark py-2.5 text-sm">
@@ -52,8 +52,8 @@ export default function ContactPage() {
               </div>
             </div>
             <div className="rounded-2xl border border-ink-100 p-7">
-              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-400">Source code</p>
-              <a href="https://github.com/Sathvik103/InsurTrace" target="_blank" rel="noreferrer" className="mt-2 block font-display text-lg font-semibold text-ink-950 underline-offset-2 hover:underline">
+              <p className="text-xs text-ink-400">Source code</p>
+              <a href="https://github.com/Sathvik103/InsurTrace" target="_blank" rel="noreferrer" className="mt-2 block font-display text-lg font-bold text-ink-950 underline-offset-2 hover:underline">
                 github.com/Sathvik103/InsurTrace
               </a>
               <p className="mt-1 text-sm text-ink-500">Read the code or open an issue.</p>

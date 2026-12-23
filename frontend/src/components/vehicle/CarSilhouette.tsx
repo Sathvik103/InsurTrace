@@ -122,7 +122,7 @@ export function CarSilhouette({
   const line = variant === 'line';
   const stroke = line ? 'rgba(232,228,218,0.55)' : 'rgba(20,19,16,0.22)';
   const seam = line ? 'rgba(232,228,218,0.3)' : 'rgba(20,19,16,0.2)';
-  const label = vehicle ? `${vehicle.make ?? ''} ${vehicle.model ?? ''}`.trim() : t;
+  const label = vehicle ? `${vehicle.make ?? ''} ${vehicle.model ?? ''}`.trim() || `${t} drawing` : t;
 
   return (
     <svg viewBox="0 0 320 112" className={className} role="img" aria-label={label}>

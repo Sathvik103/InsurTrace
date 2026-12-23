@@ -3,14 +3,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import { AlertTriangle, ArrowRight, ArrowUpRight, Clock, FileSearch, FileText, Lock, Plus, ScrollText, ShieldCheck } from 'lucide-react';
 import { AppShell } from '@/components/layout/Shell';
 import { useVehicle, Vehicle } from '@/context/VehicleContext';
 import { useAuth } from '@/context/AuthContext';
 import { apiFetch } from '@/lib/api';
 import { rupees, NCB_STEPS } from '@/lib/claimCheck';
-import { BODY_LABEL, bodyTypeOf } from '@/lib/bodyType';
+import { BODY_LABEL, bodyTypeOf, isElectric } from '@/lib/bodyType';
 import { ApiErrorNotice } from '@/components/common/ApiErrorNotice';
 import { CarSilhouette } from '@/components/vehicle/CarSilhouette';
 import { NumberPlate } from '@/components/vehicle/NumberPlate';
@@ -95,17 +96,17 @@ export default function VehiclesPage() {
           initial={reduce ? false : { opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, ease: EASE }}
-          className="vs-grain relative overflow-hidden rounded-2xl bg-ink-950 text-white"
+          className="relative overflow-hidden rounded-2xl bg-ink-950 text-white"
         >
           <div className="relative grid items-center gap-8 p-7 sm:p-10 lg:grid-cols-[1.1fr_0.9fr]">
             <div>
-              <p className="font-mono text-xs uppercase tracking-[0.18em] text-white/45">{greeting()}{firstName ? `, ${firstName}` : ''}</p>
-              <h1 className="mt-4 font-display text-4xl font-semibold leading-[0.95] tracking-[-0.04em] sm:text-5xl">
+              <p className="text-xs text-white/65">{greeting()}{firstName ? `, ${firstName}` : ''}</p>
+              <h1 className="mt-4 font-display text-4xl font-bold leading-[0.95] tracking-[-0.01em] sm:text-5xl">
                 Dent, scrape or quote?
                 <br />
-                <span className="text-signal">Check before you claim.</span>
+                Check before you claim.
               </h1>
-              <p className="mt-4 max-w-md text-white/60">Two minutes to see what the insurer pays, what you pay, and which costs less, with every number explained.</p>
+              <p className="mt-4 max-w-md text-white/75">Two minutes to see what the insurer pays, what you pay, and which costs less, with every number explained.</p>
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link href="/decision" className="vs-btn-signal">Check a claim <ArrowRight className="h-4 w-4" /></Link>
                 <Link href="/xray" className="vs-btn-ghost-dark">X-ray a quote</Link>
@@ -119,7 +120,9 @@ export default function VehiclesPage() {
                 className="hidden lg:block"
               >
                 <CarSilhouette vehicle={heroCar} className="w-full drop-shadow-[0_30px_40px_rgba(0,0,0,0.45)]" />
-                <p className="mt-2 text-center font-mono text-xs text-white/40">{heroCar.make} {heroCar.model} · {BODY_LABEL[bodyTypeOf(heroCar)]}</p>
+                <p className="mt-4 flex justify-center">
+                  <NumberPlate value={heroCar.registration_number} commercial={!!heroCar.usage_type && heroCar.usage_type !== 'PERSONAL'} electric={isElectric(heroCar)} className="text-2xl" />
+                </p>
               </motion.div>
             )}
           </div>
@@ -133,7 +136,7 @@ export default function VehiclesPage() {
             { href: '/reports', icon: FileText, title: 'Vehicle passport', body: 'A verifiable history for resale' },
           ].map((a, i) => (
             <motion.div key={a.href} initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 + i * 0.06, duration: 0.5, ease: EASE }}>
-              <Link href={a.href} className="group flex h-full items-center gap-4 rounded-xl border border-ink-100 bg-white p-4 transition duration-300 hover:-translate-y-0.5 hover:border-ink-200 hover:shadow-[0_18px_36px_-24px_rgba(20,19,16,0.35)]">
+              <Link href={a.href} className="group flex h-full items-center gap-4 rounded-xl border border-ink-100 bg-white p-4 transition duration-300 hover:-translate-y-0.5 hover:border-ink-200 hover:shadow-[0_18px_36px_-24px_rgba(19,27,51,0.35)]">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink-950 text-signal"><a.icon className="h-5 w-5" /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold text-ink-950">{a.title}</span>
@@ -149,10 +152,10 @@ export default function VehiclesPage() {
         <section>
           <div className="mb-5 flex items-end justify-between gap-4">
             <div>
-              <h2 className="font-display text-3xl font-semibold tracking-tight text-ink-950">Your garage</h2>
+              <h2 className="font-display text-3xl font-bold tracking-tight text-ink-950">Your garage</h2>
               <p className="mt-1 text-sm text-ink-500">{vehicles.length} {vehicles.length === 1 ? 'vehicle' : 'vehicles'}{vehicles.some((v) => v.is_demo) ? ' · sample vehicles are marked Demo' : ''}</p>
             </div>
-            <Link href="/onboarding" className="vs-btn-secondary py-2.5"><Plus className="h-4 w-4" /> Add a car</Link>
+            <Link href="/onboarding" className="vs-btn-secondary shrink-0 whitespace-nowrap py-2.5"><Plus className="h-4 w-4" /> Add a car</Link>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {vehicles.map((v, i) => {
@@ -164,7 +167,7 @@ export default function VehiclesPage() {
                   initial={reduce ? false : { opacity: 0, y: 24 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.05 * i, duration: 0.6, ease: EASE }}
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-ink-100 bg-white transition duration-500 hover:-translate-y-1 hover:shadow-[0_30px_60px_-30px_rgba(20,19,16,0.35)]"
+                  className="group flex flex-col overflow-hidden rounded-2xl border border-ink-100 bg-white transition duration-500 hover:-translate-y-1 hover:shadow-[0_30px_60px_-30px_rgba(19,27,51,0.35)]"
                 >
                   <div className="relative bg-paper px-6 pb-3 pt-8">
                     <div className="absolute left-4 top-4 flex gap-1.5">
@@ -177,19 +180,19 @@ export default function VehiclesPage() {
                   <div className="flex flex-1 flex-col p-5">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <h3 className="truncate font-display text-xl font-semibold tracking-tight text-ink-950">{v.make} {v.model}</h3>
+                        <h3 className="truncate font-display text-xl font-bold tracking-tight text-ink-950">{v.make} {v.model}</h3>
                         <p className="text-xs text-ink-500">{v.manufacture_year}{v.fuel_type ? ` · ${v.fuel_type}` : ''}</p>
                       </div>
-                      <NumberPlate value={v.registration_number} commercial={!!v.usage_type && v.usage_type !== 'PERSONAL'} />
+                      <NumberPlate value={v.registration_number} commercial={!!v.usage_type && v.usage_type !== 'PERSONAL'} electric={isElectric(v)} />
                     </div>
 
                     <dl className="mt-5 grid grid-cols-2 gap-3 text-sm">
                       <div>
-                        <dt className="text-[11px] uppercase tracking-wide text-ink-400">Cover (IDV)</dt>
+                        <dt className="text-xs text-ink-400">Cover (IDV)</dt>
                         <dd className="tabular mt-0.5 font-semibold text-ink-950">{v.idv ? rupees(v.idv) : 'Not added'}</dd>
                       </div>
                       <div>
-                        <dt className="text-[11px] uppercase tracking-wide text-ink-400">No-Claim Bonus</dt>
+                        <dt className="text-xs text-ink-400">No-Claim Bonus</dt>
                         <dd className="mt-0.5 font-semibold text-ink-950">{v.ncb_percentage != null ? `${v.ncb_percentage}%` : 'Not added'}</dd>
                         <div className="mt-1.5 flex gap-0.5" aria-hidden="true">
                           {NCB_STEPS.slice(1).map((_, k) => (
@@ -216,7 +219,7 @@ export default function VehiclesPage() {
             })}
             <Link href="/onboarding" className="group flex min-h-72 flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-ink-200 p-6 text-center transition hover:border-ink-950 hover:bg-white">
               <span className="flex h-14 w-14 items-center justify-center rounded-full bg-ink-950 text-signal transition duration-500 group-hover:rotate-90"><Plus className="h-6 w-6" /></span>
-              <span className="font-display text-xl font-semibold text-ink-950">Add a vehicle</span>
+              <span className="font-display text-xl font-bold text-ink-950">Add a vehicle</span>
               <span className="max-w-[16rem] text-sm text-ink-500">Registration and policy details take about a minute</span>
             </Link>
           </div>
@@ -225,7 +228,7 @@ export default function VehiclesPage() {
         {/* Saved claim records */}
         <section>
           <div className="mb-5">
-            <h2 className="font-display text-3xl font-semibold tracking-tight text-ink-950">Saved checks</h2>
+            <h2 className="font-display text-3xl font-bold tracking-tight text-ink-950">Saved checks</h2>
             <p className="mt-1 text-sm text-ink-500">Results you saved to your vehicles’ history. They are never sent to an insurer.</p>
           </div>
           {claimsError != null && <ApiErrorNotice error={claimsError} onRetry={fetchClaims} className="mb-3" />}
@@ -243,7 +246,7 @@ export default function VehiclesPage() {
                 <motion.li key={c.id} initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.04 }} className="border-b border-ink-50 last:border-0">
                   <Link href={`/verification?claimId=${encodeURIComponent(c.id)}`} className="group flex flex-col gap-2 px-5 py-4 transition hover:bg-paper sm:flex-row sm:items-center">
                     <div className="min-w-0 flex-1">
-                      <p className="font-medium text-ink-950">{vehicleName(c.vehicle_id)} <span className="font-mono text-xs text-ink-400">· {c.claim_number || c.id.slice(0, 8)}</span></p>
+                      <p className="font-medium text-ink-950">{vehicleName(c.vehicle_id)} <span className="tabular text-xs text-ink-400">· {c.claim_number || c.id.slice(0, 8)}</span></p>
                       <p className="text-xs text-ink-500">
                         {c.created_at ? new Date(c.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : ''} · Repair {rupees(c.estimated_repair_cost)}
                         {c.calculated_payout != null ? ` · Insurer might pay ${rupees(c.calculated_payout)}` : ''}
