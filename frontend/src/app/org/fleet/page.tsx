@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { DUR, EASE } from '@/lib/motion';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useReducedMotion } from '@/lib/useReducedMotion';
@@ -19,7 +20,6 @@ import { TOTAL_LOSS_RATIO } from '@/lib/repairOrSell';
 import { isElectric } from '@/lib/bodyType';
 import { NumberPlate } from '@/components/vehicle/NumberPlate';
 
-const EASE = [0.16, 1, 0.3, 1] as const;
 const MATERIALS: { value: IncidentMaterial; label: string }[] = [
   { value: 'mixed', label: 'Mixed / not sure' },
   { value: 'metal', label: 'Mostly metal' },
@@ -45,7 +45,7 @@ function Strategy({ plan, count, years, onYears }: { plan: FleetPlan; count: num
   const rows = [
     { key: 'claim', label: 'Claim every incident', value: plan.claimAllCost },
     { key: 'pay', label: 'Pay for everything', value: plan.payAllCost },
-    { key: 'plan', label: 'ClearClaim plan', value: plan.planCost },
+    { key: 'plan', label: 'Faisla plan', value: plan.planCost },
   ];
   const max = Math.max(...rows.map((r) => r.value), 1);
   const nextBest = Math.min(plan.claimAllCost, plan.payAllCost);
@@ -101,7 +101,7 @@ function Strategy({ plan, count, years, onYears }: { plan: FleetPlan; count: num
                     className={`h-full rounded-md ${mine ? 'bg-signal' : 'bg-white/25'}`}
                     initial={reduce ? false : { width: 0 }}
                     animate={{ width: `${(r.value / max) * 100}%` }}
-                    transition={{ duration: 0.9, ease: EASE }}
+                    transition={{ duration: DUR.slow, ease: EASE }}
                   />
                 </div>
               </div>
@@ -208,12 +208,12 @@ export default function FleetTriagePage() {
   return (
     <OrgShell
       title="Claim triage"
-      subtitle="Log this month’s incidents. ClearClaim finds the claim-or-pay plan with the lowest total cost, using the fact that No-Claim Bonus is lost once per vehicle."
+      subtitle="Log this month’s incidents. Faisla finds the claim-or-pay plan with the lowest total cost, using the fact that No-Claim Bonus is lost once per vehicle."
       actions={
         <>
           <input ref={fileRef} type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => e.target.files?.[0] && importCsv(e.target.files[0])} aria-label="Import incidents CSV" />
           <button type="button" onClick={() => fileRef.current?.click()} className="vs-btn-secondary py-2.5"><Upload className="h-4 w-4" /> Import CSV</button>
-          <button type="button" onClick={() => download('clearclaim-incidents-template.csv', 'registration,description,amount,material,days_off_road\nKA03AB2203,Rear bumper scrape,12000,plastic,1\n')} className="vs-btn-secondary py-2.5"><FileSpreadsheet className="h-4 w-4" /> Template</button>
+          <button type="button" onClick={() => download('faisla-incidents-template.csv', 'registration,description,amount,material,days_off_road\nKA03AB2203,Rear bumper scrape,12000,plastic,1\n')} className="vs-btn-secondary py-2.5"><FileSpreadsheet className="h-4 w-4" /> Template</button>
           <button type="button" onClick={() => add()} className="vs-btn-primary py-2.5"><Plus className="h-4 w-4" /> Add incident</button>
         </>
       }
@@ -268,7 +268,7 @@ export default function FleetTriagePage() {
                   initial={reduce ? false : { opacity: 0, y: 16 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
-                  transition={{ duration: 0.5, delay: gi * 0.04, ease: EASE }}
+                  transition={{ duration: DUR.base, delay: gi * 0.04, ease: EASE }}
                   className="overflow-hidden rounded-2xl border border-ink-100 bg-white"
                 >
                   <header className="flex flex-col gap-4 border-b border-ink-100 bg-paper p-5 sm:flex-row sm:items-center">
@@ -305,7 +305,7 @@ export default function FleetTriagePage() {
           <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-ink-500">Incidents stay on this device until you save them. Estimates use standard rules; insurers and surveyors decide actual settlements.</p>
             <div className="flex shrink-0 gap-2">
-              <button type="button" onClick={() => download('clearclaim-fleet-plan.csv', planToCsv(plan))} className="vs-btn-secondary py-2.5"><Download className="h-4 w-4" /> Export plan</button>
+              <button type="button" onClick={() => download('faisla-fleet-plan.csv', planToCsv(plan))} className="vs-btn-secondary py-2.5"><Download className="h-4 w-4" /> Export plan</button>
               <button type="button" onClick={saveClaims} disabled={saving || hasSample} title={hasSample ? 'Clear the sample incidents first' : undefined} className="vs-btn-primary py-2.5">
                 <Save className="h-4 w-4" /> {saving ? 'Saving…' : 'Save claims as records'}
               </button>

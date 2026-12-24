@@ -5,7 +5,7 @@ export default function DisclaimerPage() {
     <LegalPage
       title="What our numbers"
       accent="can and can’t tell you."
-      intro="ClearClaim is a decision-support tool. It is not an insurer, broker or corporate agent registered with IRDAI, and it gives no insurance or financial advice."
+      intro="Faisla is a decision-support tool. It is not an insurer, broker or corporate agent registered with IRDAI, and it gives no insurance or financial advice."
       updated="October 2026"
       sections={[
         {
@@ -30,8 +30,8 @@ export default function DisclaimerPage() {
         },
         {
           id: 'ledger',
-          title: 'What the ledger proves',
-          body: <p>An anchored fingerprint shows a saved record hasn’t changed since it was saved. It does not show that an accident, repair or inspection happened as described. The ledger used is a test network, and it may not be connected to the live service at a given time.</p>,
+          title: 'What a sealed record proves',
+          body: <p>A sealed fingerprint shows a saved record hasn’t changed since it was saved. It does not show that an accident, repair or inspection happened as described. The integrity log is run by Faisla, not by an independent party.</p>,
         },
       ]}
     />

@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { DUR } from '@/lib/motion';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, Loader2 } from 'lucide-react';
-import { AnimatedNumber } from '@/components/motion/AnimatedNumber';
+import { ArrowRight } from 'lucide-react';
 import { analyzeClaim, EngineResult, NCB_STEPS, rupees, verdictFor } from '@/lib/claimCheck';
 import { VerdictPlate } from '@/components/common/VerdictPlate';
 import { describeApiError } from '@/lib/api';
@@ -22,7 +22,7 @@ const EXAMPLE = { idv: 600000, deductible: 1000, premium: 14000 };
 
 /** Live, sign-in-free preview of the claim check, computed by the real engine. */
 export function QuickCheck() {
-  const [bill, setBill] = useState(25000);
+  const [bill, setBill] = useState(12000);
   const { status: authStatus } = useAuth();
   const checkHref = authStatus === 'authenticated' ? '/decision' : '/login?next=%2Fdecision';
   const [ncb, setNcb] = useState(35);
@@ -60,36 +60,28 @@ export function QuickCheck() {
 
   return (
     <div className="vs-surface relative p-6 sm:p-7">
-      <div className="flex items-center justify-between">
-        <p className="text-sm font-semibold text-ink-900">Try it: quick check</p>
-        <span className="flex items-center gap-1.5 text-xs text-ink-500">
-          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <span className="h-1.5 w-1.5 rounded-full bg-gain" />}
-          {busy ? 'Calculating' : 'Live result'}
-        </span>
-      </div>
-
-      <div className="mt-5 space-y-5">
+      <div className="space-y-6">
         <div>
           <div className="flex items-baseline justify-between">
-            <label htmlFor="qc-bill" className="text-xs font-medium text-ink-600">Repair bill</label>
-            <span className="tabular text-xl font-semibold text-ink-900">{rupees(bill)}</span>
+            <label htmlFor="qc-bill" className="text-sm font-medium text-ink-600">Repair bill</label>
+            <span className="tabular font-display text-3xl font-bold text-ink-950">{rupees(bill)}</span>
           </div>
-          <input id="qc-bill" type="range" min={3000} max={150000} step={1000} value={bill} onChange={(e) => setBill(Number(e.target.value))} className="mt-2 w-full accent-ink-950" />
+          <input id="qc-bill" type="range" min={3000} max={100000} step={1000} value={bill} onChange={(e) => setBill(Number(e.target.value))} className="mt-2 w-full accent-ink-950" />
         </div>
 
         <div className="grid grid-cols-2 gap-2">
           {[true, false].map((p) => (
-            <button key={String(p)} type="button" onClick={() => setPlastic(p)} aria-pressed={plastic === p} className={`rounded-xl border px-3 py-2 text-xs font-medium transition ${plastic === p ? 'border-ink-950 bg-ink-950 text-white' : 'border-ink-100 bg-white text-ink-700 hover:border-ink-300'}`}>
+            <button key={String(p)} type="button" onClick={() => setPlastic(p)} aria-pressed={plastic === p} className={`rounded-xl border px-3 py-2.5 text-sm font-semibold transition ${plastic === p ? 'border-ink-950 bg-ink-950 text-white' : 'border-ink-100 bg-white text-ink-700 hover:border-ink-300'}`}>
               {p ? 'Bumper / plastic part' : 'Door / metal panel'}
             </button>
           ))}
         </div>
 
         <div>
-          <p className="text-xs font-medium text-ink-600">Your No-Claim Bonus</p>
+          <p className="text-sm font-medium text-ink-600">Your No-Claim Bonus</p>
           <div className="mt-2 grid grid-cols-6 gap-1.5">
             {NCB_STEPS.map((n) => (
-              <button key={n} type="button" onClick={() => setNcb(n)} aria-pressed={ncb === n} className={`rounded-lg py-1.5 text-xs font-semibold transition ${ncb === n ? 'bg-ink-950 text-white' : 'bg-white text-ink-700 ring-1 ring-ink-100 hover:ring-ink-300'}`}>
+              <button key={n} type="button" onClick={() => setNcb(n)} aria-pressed={ncb === n} className={`rounded-lg py-2 text-sm font-semibold transition ${ncb === n ? 'bg-ink-950 text-white' : 'bg-white text-ink-700 ring-1 ring-ink-100 hover:ring-ink-300'}`}>
                 {n}%
               </button>
             ))}
@@ -97,10 +89,10 @@ export function QuickCheck() {
         </div>
 
         <div>
-          <p className="text-xs font-medium text-ink-600">Car age</p>
+          <p className="text-sm font-medium text-ink-600">Car age</p>
           <div className="mt-2 grid grid-cols-4 gap-1.5">
             {AGES.map((a) => (
-              <button key={a.label} type="button" onClick={() => setAge(a.years)} aria-pressed={age === a.years} className={`rounded-lg py-1.5 text-[11px] font-semibold transition ${age === a.years ? 'bg-ink-950 text-white' : 'bg-white text-ink-700 ring-1 ring-ink-100 hover:ring-ink-300'}`}>
+              <button key={a.label} type="button" onClick={() => setAge(a.years)} aria-pressed={age === a.years} className={`rounded-lg py-2 text-sm font-semibold transition ${age === a.years ? 'bg-ink-950 text-white' : 'bg-white text-ink-700 ring-1 ring-ink-100 hover:ring-ink-300'}`}>
                 {a.label}
               </button>
             ))}
@@ -108,43 +100,25 @@ export function QuickCheck() {
         </div>
       </div>
 
-      <div className="mt-6 rounded-2xl bg-white p-5 ring-1 ring-ink-100">
+      <div className={`mt-7 border-t border-ink-100 pt-6 transition-opacity ${busy && result ? 'opacity-60' : ''}`}>
         {error && !result ? (
-          <p className="text-sm text-ink-600">{error}. The live preview needs the ClearClaim server.</p>
+          <p className="text-ink-600">{error}. Try moving the slider again.</p>
         ) : result && verdict ? (
-          <>
-            <AnimatePresence mode="wait">
-              <motion.div key={verdict.tone} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.25 }} className="flex min-h-[84px] flex-col items-start gap-3">
-                <VerdictPlate tone={verdict.tone} className="text-2xl" />
-                <p className="text-sm font-medium text-ink-700">{verdict.headline}</p>
-              </motion.div>
-            </AnimatePresence>
-            <div className="mt-4 grid grid-cols-2 gap-4">
-              <div>
-                <p className="text-[11px] text-ink-500">Insurer might pay</p>
-                <AnimatedNumber value={result.estimated_payout} duration={0.5} className="text-xl font-semibold text-gain" />
-              </div>
-              <div>
-                <p className="text-[11px] text-ink-500">Claiming costs you</p>
-                <AnimatedNumber value={result.effective_claim_cost} duration={0.5} className="text-xl font-semibold text-ink-900" />
-                <p className="text-[10px] text-ink-400">incl. lost NCB</p>
-              </div>
-            </div>
-          </>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div key={verdict.tone} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: DUR.fast }} className="flex min-h-24 flex-col items-start gap-3">
+              <VerdictPlate tone={verdict.tone} className="text-3xl" />
+              <p className="text-ink-700">{verdict.headline}</p>
+            </motion.div>
+          </AnimatePresence>
         ) : (
-          <div className="space-y-3">
-            <div className="vs-shimmer h-5 w-2/3 rounded-lg" />
-            <div className="vs-shimmer h-8 w-full rounded-lg" />
-          </div>
+          <div className="vs-shimmer h-24 w-full rounded-lg" />
         )}
       </div>
 
-      <p className="mt-3 text-[11px] leading-relaxed text-ink-500">
-        Example assumptions: ₹1,000 deductible, ₹14,000 renewal premium, no zero-dep cover. The full check uses your own policy.
-      </p>
       <Link href={checkHref} className="vs-btn-primary mt-4 w-full">
-        Do the full check with my policy <ArrowRight className="h-4 w-4" />
+        Use my own policy <ArrowRight className="h-4 w-4" />
       </Link>
+      <p className="mt-3 text-sm text-ink-500">Assumes a ₹1,000 deductible, a ₹14,000 premium and no zero-dep cover.</p>
     </div>
   );
 }

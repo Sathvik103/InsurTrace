@@ -33,10 +33,10 @@ export const NODES: Node[] = [
     notes: ['No network request: results appear instantly and your figures stay on your device.', '305 test cases check that the browser and server engines give identical answers, to the paisa.'],
   },
   {
-    id: 'assistant', x: 30, y: 400, w: 230, h: 92, title: 'Assistant', sub: 'Guide search, in your browser', zone: 'device',
-    role: 'Answers questions from a reviewed guide of 26 entries, and explains your result using the numbers already on screen.',
-    tech: ['Keyword and synonym matching', 'No language model'],
-    notes: ['It can only say what is written in the guide, so it can’t invent policy rules.', 'When it doesn’t know, it says so.'],
+    id: 'assistant', x: 30, y: 400, w: 230, h: 92, title: 'Assistant', sub: 'Runs in your browser', zone: 'device',
+    role: 'Talks through claim or pay: takes a side, answers objections, runs what-ifs and drafts messages. Falls back to a reviewed guide of 26 entries.',
+    tech: ['Rules that read figures and intent from a sentence', 'The claim engine for every number', 'Optional: Claude through the API, off unless a key is set'],
+    notes: ['On the device it can only say what its rules and the guide contain, so it can’t invent policy rules.', 'With Claude switched on by the user, the model writes the words but must call the same engine for every figure.'],
   },
   {
     id: 'vercel', x: 365, y: 112, w: 230, h: 80, title: 'Vercel', sub: 'Pages and CDN', zone: 'edge',
@@ -45,7 +45,7 @@ export const NODES: Node[] = [
     notes: ['Sitemap, robots rules and share images are generated here.'],
   },
   {
-    id: 'api', x: 365, y: 210, w: 230, h: 112, title: 'ClearClaim API', sub: 'FastAPI · Render (Singapore)', zone: 'server',
+    id: 'api', x: 365, y: 210, w: 230, h: 112, title: 'Faisla API', sub: 'FastAPI · Render (Singapore)', zone: 'server',
     role: 'The only part that can read or write stored data. Checks who you are and what you may see on every request.',
     tech: ['Python 3.12', 'FastAPI', 'Pydantic 2', 'SlowAPI rate limits', 'GZip', 'Docker'],
     notes: [
@@ -69,20 +69,20 @@ export const NODES: Node[] = [
   {
     id: 'db', x: 700, y: 150, w: 230, h: 92, title: 'Postgres', sub: 'Supabase', zone: 'data',
     role: 'Stores accounts, organisations, vehicles, saved checks, sharing grants and the audit log.',
-    tech: ['PostgreSQL', '16 tables', 'SQL migrations in the repo'],
+    tech: ['PostgreSQL', '17 tables', 'SQL migrations in the repo', 'Append-only integrity log'],
     notes: ['Only the API holds the database key; the browser never talks to the database directly.'],
   },
   {
-    id: 'gateway', x: 700, y: 290, w: 230, h: 92, title: 'Fabric gateway', sub: 'Node.js · optional', zone: 'ledger',
-    role: 'A small service the API calls to write and read fingerprints on the ledger.',
+    id: 'gateway', x: 700, y: 290, w: 230, h: 92, title: 'Fabric gateway', sub: 'Optional, not in use live', zone: 'ledger',
+    role: 'For organisations that want an independent ledger: a small service the API calls to write and read fingerprints on Fabric.',
     tech: ['Node.js', 'Express', 'fabric-network SDK', 'API-key protected'],
     notes: ['In local development the API can drive the ledger directly through the Fabric command line instead.'],
   },
   {
-    id: 'fabric', x: 700, y: 430, w: 230, h: 92, title: 'Fabric network', sub: '2 peers · Raft orderer', zone: 'ledger',
-    role: 'Holds SHA-256 fingerprints of saved records, so later edits can be detected.',
+    id: 'fabric', x: 700, y: 430, w: 230, h: 92, title: 'Fabric network', sub: 'Optional, not in use live', zone: 'ledger',
+    role: 'Holds the same fingerprints as the integrity log, but on several organisations’ machines, so no single party can rewrite it.',
     tech: ['Hyperledger Fabric 2.5', 'Chaincode in JavaScript: RecordEvent, GetVehicleHistory, VerifyEvent'],
-    notes: ['A test network. It is not connected to the live site right now, so new records wait as “pending” until it is.', 'Only fingerprints go on the ledger, never names or contact details.'],
+    notes: ['A two-peer test network that runs locally. The live site uses the integrity log in Postgres instead.', 'Only fingerprints go on the ledger, never names or contact details.'],
   },
 ];
 
@@ -132,10 +132,10 @@ export const FLOWS: { id: string; label: string; steps: Step[] }[] = [
         calls: [['web', 'engine', 'calculate(quote, policy)'], ['engine', 'web', 'payout, your cost, bonus loss, verdict']],
       },
       {
-        text: 'Ask the assistant and it explains the result from the numbers already on screen, also on-device.',
+        text: 'Disagree, and the assistant argues it out using the same figures, also on-device.',
         nodes: ['web', 'assistant'],
         edges: ['web-assistant'],
-        calls: [['web', 'assistant', 'explain my result'], ['assistant', 'web', 'answer from the guide']],
+        calls: [['web', 'assistant', 'convince me to claim'], ['assistant', 'web', 'a case built on your numbers']],
       },
     ],
   },
@@ -143,7 +143,7 @@ export const FLOWS: { id: string; label: string; steps: Step[] }[] = [
     id: 'save',
     label: 'Save a record',
     steps: [
-      { text: 'You press “Save claim record”. The app sends the result to the API with your session token.', nodes: ['web', 'api'], edges: ['web-api'], calls: [['web', 'api', 'POST /claims + token']] },
+      { text: 'You press “Save it”. The app sends the result to the API with your session token.', nodes: ['web', 'api'], edges: ['web-api'], calls: [['web', 'api', 'POST /claims + token']] },
       {
         text: 'The API checks the token against Supabase’s public keys (cached) and loads your role from the database.',
         nodes: ['api', 'auth', 'db'],
@@ -157,16 +157,16 @@ export const FLOWS: { id: string; label: string; steps: Step[] }[] = [
         calls: [['api', 'db', 'check owner, insert claim'], ['api', 'api', 'SHA-256 fingerprint']],
       },
       {
-        text: 'The fingerprint is sent through the gateway to the Fabric network (RecordEvent).',
-        nodes: ['api', 'gateway', 'fabric'],
-        edges: ['api-gateway', 'gateway-fabric'],
-        calls: [['api', 'gateway', 'RecordEvent(fingerprint)'], ['gateway', 'fabric', 'submit transaction']],
+        text: 'The fingerprint is added to the integrity log. Each entry includes the hash of the one before it, and the database refuses edits and deletes.',
+        nodes: ['api', 'db'],
+        edges: ['api-db'],
+        calls: [['api', 'db', 'read last entry'], ['api', 'db', 'append hash(previous + fingerprint)']],
       },
       {
-        text: 'The ledger status is saved as committed, or pending if the ledger is offline. Retrying later is safe: it never anchors twice.',
+        text: 'The record is marked sealed, or pending if the log didn’t answer. Retrying later is safe: it is never sealed twice.',
         nodes: ['api', 'db', 'web'],
         edges: ['api-db', 'web-api'],
-        calls: [['fabric', 'gateway', 'committed or unavailable'], ['gateway', 'api', 'result'], ['api', 'db', 'status: committed / pending'], ['api', 'web', 'saved']],
+        calls: [['db', 'api', 'appended, or unavailable'], ['api', 'db', 'status: committed / pending'], ['api', 'web', 'saved']],
       },
     ],
   },
@@ -212,10 +212,10 @@ export const FLOWS: { id: string; label: string; steps: Step[] }[] = [
       { text: 'You ask to verify a saved record.', nodes: ['web', 'api'], edges: ['web-api'], calls: [['web', 'api', 'GET verify']] },
       { text: 'The API recomputes the fingerprint from the record as it is stored now.', nodes: ['api', 'db'], edges: ['api-db'], calls: [['api', 'db', 'load record'], ['api', 'api', 'recompute SHA-256']] },
       {
-        text: 'It reads the anchored fingerprint from the ledger (VerifyEvent) and compares the two: a match means unchanged since saving.',
-        nodes: ['api', 'gateway', 'fabric'],
-        edges: ['api-gateway', 'gateway-fabric'],
-        calls: [['api', 'gateway', 'VerifyEvent'], ['gateway', 'fabric', 'read anchored hash'], ['api', 'web', 'unchanged / changed']],
+        text: 'It walks the integrity log to check no link is broken, then compares the two fingerprints: a match means unchanged since saving.',
+        nodes: ['api', 'db', 'web'],
+        edges: ['api-db', 'web-api'],
+        calls: [['api', 'db', 'read the log'], ['api', 'api', 're-link every entry'], ['api', 'web', 'unchanged / changed']],
       },
     ],
   },
@@ -265,7 +265,7 @@ export const STACK: { group: string; items: { name: string; version?: string; wh
     items: [
       { name: 'Vercel', why: 'Builds and serves the website on every push to main.' },
       { name: 'Render', why: 'Runs the API in a Docker container in Singapore.' },
-      { name: 'pytest', why: '66 backend tests: access rules, ledger states, uploads, OCR handling, tokens.' },
+      { name: 'pytest', why: '83 backend tests: access rules, ledger states, uploads, OCR handling, tokens.' },
       { name: 'Golden tests', why: '305 cases keep the browser and server engines identical.' },
       { name: 'ESLint and TypeScript checks', why: 'Run before each release; not yet automated in CI.' },
     ],
@@ -279,7 +279,8 @@ export const TABLES: { name: string; holds: string; links: string[] }[] = [
   { name: 'ownership_history', holds: 'Who registered each vehicle', links: ['vehicles', 'profiles'] },
   { name: 'policies', holds: 'Policy number, IDV, deductible, dates', links: ['vehicles', 'organizations', 'claims'] },
   { name: 'claims', holds: 'Saved claim checks and their figures', links: ['vehicles', 'policies', 'ledger_references', 'documents'] },
-  { name: 'ledger_references', holds: 'Fingerprint, ledger status, transaction ID', links: ['claims'] },
+  { name: 'ledger_references', holds: 'Fingerprint, seal status, receipt', links: ['claims'] },
+  { name: 'integrity_log', holds: 'Append-only chain of fingerprints', links: ['claims'] },
   { name: 'consents', holds: 'Who may see which vehicle, until when', links: ['vehicles', 'organizations', 'profiles'] },
   { name: 'documents', holds: 'Metadata of read documents (not the file)', links: ['claims', 'vehicles'] },
   { name: 'audit_logs', holds: 'Grants, revocations and other changes', links: ['profiles'] },
@@ -292,9 +293,9 @@ export const TRADEOFFS = [
     cost: 'The same rules exist in TypeScript and Python. 305 shared test cases keep them identical.',
   },
   {
-    title: 'Fingerprints on a ledger, data in Postgres',
-    gain: 'Records stay private and quick to read; the ledger only proves they weren’t edited later.',
-    cost: 'A second system to run. It proves a record is unchanged, not that what it describes is true.',
+    title: 'A hash chain in Postgres, not a blockchain, on the live site',
+    gain: 'Works everywhere the app does, costs nothing extra, and any edit to a record or the log shows.',
+    cost: 'We run it, so someone with full database control could rebuild the whole chain. Only receipts kept outside, or Fabric across several organisations, would expose that.',
   },
   {
     title: 'Access checks in the API, not database row rules',
@@ -307,9 +308,9 @@ export const TRADEOFFS = [
     cost: 'Unusual layouts can hide a field, and OCR can misread digits, so the user always reviews the values.',
   },
   {
-    title: 'A guide-based assistant, no language model',
-    gain: 'Free, instant, and it can’t invent policy rules.',
-    cost: 'It only answers what the guide covers, and says so when it can’t.',
+    title: 'An assistant built on rules first, a language model second',
+    gain: 'Free, instant and private by default, and every figure comes from the engine.',
+    cost: 'The on-device one only follows what its rules expect. Claude understands more, but costs money per message and sends it to Anthropic, so it is opt-in.',
   },
   {
     title: 'Exact fleet optimisation, with a cap',
@@ -328,7 +329,7 @@ export const SCALE = [
   { area: 'Public pages', today: 'Pre-rendered and served from Vercel’s CDN.', next: 'Already global; new guide articles are generated at build time.' },
   { area: 'API', today: 'One stateless container on Render’s free tier. Tokens are verified locally, profiles cached for 60 seconds, status for 30.', next: 'Run several instances behind a load balancer on a paid plan so it never sleeps. Move the in-memory caches to a shared cache such as Redis.' },
   { area: 'Database', today: 'Lists load in a fixed number of queries (no query per row), with lookups by key.', next: 'Connection pooling, indexes tuned from real traffic, and a read replica for history pages.' },
-  { area: 'Ledger writes', today: 'Done while saving; if the ledger is down the record is kept as pending and can be retried safely.', next: 'Move anchoring to a background queue that batches fingerprints, and run peers for each participating organisation.' },
+  { area: 'Sealing records', today: 'Done while saving. Checking one record re-reads the whole log, which is fine for thousands of entries.', next: 'Save periodic checkpoints so a check only reads recent entries, and publish them somewhere we don’t control.' },
   { area: 'PDF reading', today: 'In the API process, one file at a time per request, 10 MB cap.', next: 'Move to a separate worker so large files never slow other requests; add scanned-page support.' },
   { area: 'Abuse', today: 'Per-client rate limits, size limits and strict input validation.', next: 'Add a web application firewall and per-account quotas.' },
 ];

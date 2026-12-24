@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { DUR, EASE } from '@/lib/motion';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
-import { EASE, Reveal } from '@/components/home/fx';
+import { Reveal } from '@/components/home/fx';
 import { EDGES, FLOWS, Node, NodeId, NODES, ZONE } from '@/content/system';
 import { SequenceDiagram } from './SequenceDiagram';
 
@@ -46,7 +47,7 @@ export function Architecture() {
       <div className="mx-auto max-w-6xl">
         <Reveal className="max-w-3xl">
           <h2 className="mt-3 font-display text-4xl font-bold leading-[1.02] tracking-[-0.01em] text-ink-950 sm:text-5xl">Ten parts, three places.</h2>
-          <p className="mt-4 text-lg text-ink-500">Some of ClearClaim runs on your device, some on our server, and some with managed services. Pick a journey to watch a request move through it, or click any part for details.</p>
+          <p className="mt-4 text-lg text-ink-500">Some of Faisla runs on your device, some on our server, and some with managed services. Pick a journey to watch a request move through it, or click any part for details.</p>
         </Reveal>
 
         {/* Flow picker and view switch */}
@@ -167,7 +168,7 @@ export function Architecture() {
           <div className="min-w-0 flex-1">
             <p className="tabular text-xs text-white/65">Step {step + 1} of {flow.steps.length}</p>
             <AnimatePresence mode="wait">
-              <motion.p key={`${flowId}-${step}`} initial={reduce ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} className="mt-1 leading-relaxed">
+              <motion.p key={`${flowId}-${step}`} initial={reduce ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: DUR.fast }} className="mt-1 leading-relaxed">
                 {current.text}
               </motion.p>
             </AnimatePresence>
@@ -186,7 +187,7 @@ export function Architecture() {
             initial={reduce ? false : { opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.3, ease: EASE }}
+            transition={{ duration: DUR.base, ease: EASE }}
             className="mt-4 grid gap-6 rounded-2xl border border-ink-100 bg-white p-6 md:grid-cols-[1fr_1fr_1.2fr]"
           >
             <div>

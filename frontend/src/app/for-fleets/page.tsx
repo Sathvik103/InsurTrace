@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 const STEPS = [
   { icon: Truck, title: 'Add your vehicles', body: 'Registration, IDV, NCB and renewal premium for each vehicle. Daily downtime cost is optional.' },
   { icon: FileSpreadsheet, title: 'Log incidents', body: 'Type them in or import a CSV from your maintenance log: vehicle, quote amount, material, days off road.' },
-  { icon: Layers, title: 'Get the cheapest plan', body: 'ClearClaim tests every claim/pay combination per vehicle and shows the plan with the lowest total cost.' },
+  { icon: Layers, title: 'Get the cheapest plan', body: 'Faisla tests every claim/pay combination per vehicle and shows the plan with the lowest total cost.' },
 ];
 
 const FEATURES = [
@@ -53,7 +53,7 @@ export default function ForFleetsPage() {
         <PageHero
           title="Stop guessing which damage"
           accent="to claim."
-          body="Claiming every dent quietly wipes out No-Claim Bonus on vehicle after vehicle. Claiming nothing leaves money on the table. ClearClaim decides incident by incident, for the whole fleet at once."
+          body="Claiming every dent quietly wipes out No-Claim Bonus on vehicle after vehicle. Claiming nothing leaves money on the table. Faisla decides incident by incident, for the whole fleet at once."
           actions={
             <>
               <Link href="/login?next=%2Forg%2Ffleet" className="vs-btn-signal">Open the fleet workspace <ArrowRight className="h-4 w-4" /></Link>
@@ -71,7 +71,7 @@ export default function ForFleetsPage() {
             <div className="mt-14 grid gap-4 md:grid-cols-3">
               {STEPS.map((s, i) => (
                 <Reveal key={s.title}>
-                  <div className="group h-full rounded-2xl bg-white p-8 ring-1 ring-ink-100 transition duration-500 hover:-translate-y-1 hover:shadow-[0_30px_60px_-30px_rgba(19,27,51,0.35)]">
+                  <div className="group h-full rounded-2xl bg-white p-8 ring-1 ring-ink-100 transition duration-300 hover:-translate-y-1 hover:shadow-[0_30px_60px_-30px_rgba(19,27,51,0.35)]">
                     <div className="flex items-center justify-between">
                       <span className="font-display text-6xl font-bold tracking-tight text-ink-950">{i + 1}</span>
                       <s.icon className="h-6 w-6 text-ink-400" />
@@ -89,7 +89,7 @@ export default function ForFleetsPage() {
           <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[0.8fr_1.2fr]">
             <Reveal>
               <h2 className="mt-5 font-display text-4xl font-bold leading-[1] tracking-[-0.01em] text-ink-950 sm:text-5xl">Fast enough for the daily stand-up.</h2>
-              <p className="mt-6 flex items-start gap-2 text-sm text-ink-500"><Share2 className="mt-0.5 h-4 w-4 shrink-0" /> ClearClaim is independent and never files claims. Your insurer and surveyor decide settlements.</p>
+              <p className="mt-6 flex items-start gap-2 text-sm text-ink-500"><Share2 className="mt-0.5 h-4 w-4 shrink-0" /> Faisla is independent and never files claims. Your insurer and surveyor decide settlements.</p>
             </Reveal>
             <ul className="border-t border-ink-100">
               {FEATURES.map((t) => (

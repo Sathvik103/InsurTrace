@@ -29,7 +29,7 @@ const CONTROLS = [
   },
   {
     title: 'Tamper-evident records',
-    body: 'Saved checks get a SHA-256 fingerprint. When a ledger is connected, the fingerprint is anchored on Hyperledger Fabric; re-checking later shows whether the record was edited. It proves the record is unchanged, not that the events in it happened.',
+    body: 'Saved checks get a SHA-256 fingerprint. The fingerprint goes into an append-only log where each entry is chained to the one before; re-checking later shows whether the record was edited. We run that log ourselves, so it is not an independent witness. It proves the record is unchanged, not that the events in it happened.',
   },
 ];
 

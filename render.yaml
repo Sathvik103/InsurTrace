@@ -1,4 +1,4 @@
-# Render Blueprint for the ClearClaim API (FastAPI).
+# Render Blueprint for the Faisla API (FastAPI).
 # Secrets marked sync:false are entered in the Render dashboard, never committed.
 services:
   - type: web
@@ -15,7 +15,7 @@ services:
         value: production
       - key: ALLOWED_ORIGINS
         value: https://insur-trace.vercel.app
-      # auto: ledger disabled until GATEWAY_URL + GATEWAY_API_KEY point at a reachable gateway
+      # auto: hash chain in Postgres (needs database/migrations/004), or Fabric once GATEWAY_URL is set
       - key: FABRIC_MODE
         value: auto
       - key: ENABLE_DEMO_AUTH
@@ -24,6 +24,9 @@ services:
         sync: false
       # Supabase -> Project Settings -> API Keys -> Secret key (sb_secret_...)
       - key: SUPABASE_SECRET_KEY
+        sync: false
+      # Optional: lets signed-in users switch the assistant to Claude
+      - key: ANTHROPIC_API_KEY
         sync: false
       - key: GATEWAY_URL
         sync: false

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { DUR } from '@/lib/motion';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Reveal } from '@/components/home/fx';
 import { SCALE } from '@/content/system';
@@ -27,7 +28,7 @@ export function Scalability() {
             <li key={s.area} className="grid gap-2 py-5 md:grid-cols-[200px_1fr]">
               <p className="font-display text-lg font-bold">{s.area}</p>
               <AnimatePresence mode="wait">
-                <motion.p key={mode} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="leading-relaxed text-white/70">
+                <motion.p key={mode} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: DUR.fast }} className="leading-relaxed text-white/70">
                   {mode === 'today' ? s.today : s.next}
                 </motion.p>
               </AnimatePresence>

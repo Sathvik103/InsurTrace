@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { DUR, EASE } from '@/lib/motion';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, Menu, X } from 'lucide-react';
-import { BrandMark } from '@/components/brand/Logo';
+import { BrandLogo } from '@/components/brand/Logo';
 import { useAuth } from '@/context/AuthContext';
 
 const LINKS = [
@@ -44,18 +45,15 @@ export function PublicNavbar({ tone = 'light' }: { tone?: 'light' | 'dark' }) {
       <motion.div
         initial={{ y: -24, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-        className={`pointer-events-auto mx-auto flex h-14 max-w-5xl items-center justify-between rounded-xl pl-4 pr-2 transition-[background-color,box-shadow,border-color] duration-500 ${
+        transition={{ duration: DUR.slow, ease: EASE }}
+        className={`pointer-events-auto mx-auto flex h-14 max-w-5xl items-center justify-between rounded-xl pl-4 pr-2 transition-[background-color,box-shadow,border-color] duration-300 ${
           dark
             ? 'border border-white/10 bg-white/[0.04] text-white backdrop-blur-md'
             : 'border border-ink-100/80 bg-white/75 text-ink-900 shadow-[0_8px_30px_-12px_rgba(19,27,51,0.25)] backdrop-blur-xl'
         }`}
       >
-        <Link href="/" className="flex items-center gap-2" aria-label="ClearClaim home">
-          <BrandMark size={28} />
-          <span className="font-display text-[17px] font-bold tracking-tight">
-            Clear<span className={dark ? 'text-signal' : 'text-forest-600'}>Claim</span>
-          </span>
+        <Link href="/" aria-label="Faisla home">
+          <BrandLogo size="sm" inverted={dark} />
         </Link>
 
         <nav className="hidden items-center lg:flex" aria-label="Main">
@@ -96,7 +94,7 @@ export function PublicNavbar({ tone = 'light' }: { tone?: 'light' | 'dark' }) {
             initial={{ opacity: 0, y: -8, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.98 }}
-            transition={{ duration: 0.25 }}
+            transition={{ duration: DUR.fast }}
             className="pointer-events-auto mx-auto mt-2 max-w-5xl overflow-hidden rounded-2xl border border-ink-100 bg-white p-3 shadow-2xl lg:hidden"
           >
             {LINKS.map((l, i) => (

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { Suspense, useEffect, useState } from 'react';
+import { DUR, EASE, SPRING } from '@/lib/motion';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
@@ -13,11 +14,10 @@ import { useSystemStatus } from '@/lib/useSystemStatus';
 import { rupees } from '@/lib/claimCheck';
 import { BODY_LABEL, bodyTypeOf, isElectric } from '@/lib/bodyType';
 import { ApiErrorNotice } from '@/components/common/ApiErrorNotice';
-import { BrandMark } from '@/components/brand/Logo';
+import { BrandMark, Wordmark } from '@/components/brand/Logo';
 import { CarSilhouette } from '@/components/vehicle/CarSilhouette';
 import { NumberPlate } from '@/components/vehicle/NumberPlate';
 
-const EASE = [0.16, 1, 0.3, 1] as const;
 
 interface TimelineEvent {
   date: string;
@@ -33,7 +33,7 @@ interface TimelineEvent {
 const PROVENANCE: Record<string, string> = {
   DEMO_RECORD: 'Demo',
   USER_PROVIDED_RECORD: 'Owner',
-  DATABASE_RECORD: 'ClearClaim',
+  DATABASE_RECORD: 'Faisla',
 };
 
 /** Stable, human-readable document number derived from the vehicle id. */
@@ -125,14 +125,14 @@ function Passport() {
       integrity: {
         records: (events || []).length,
         ledger_anchored_records: anchored,
-        note: 'Anchored records have a SHA-256 fingerprint committed to Hyperledger Fabric; this proves they are unchanged since anchoring, not that the underlying events occurred. Policy details are entered by the owner and are not insurer-verified.',
+        note: 'Anchored records have a SHA-256 fingerprint in an append-only log kept by Faisla; this shows they are unchanged since anchoring, not that the underlying events occurred. Policy details are entered by the owner and are not insurer-verified.',
       },
     };
     const blob = new Blob([JSON.stringify(passport, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `clearclaim-passport-${vehicle.registration_number}.json`;
+    a.download = `faisla-passport-${vehicle.registration_number}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -187,7 +187,7 @@ function Passport() {
           key={vehicle.id}
           initial={reduce ? false : { opacity: 0, y: 24, rotateX: 6 }}
           animate={{ opacity: 1, y: 0, rotateX: 0 }}
-          transition={{ duration: 0.7, ease: EASE }}
+          transition={{ duration: DUR.slow, ease: EASE }}
           style={{ transformPerspective: 1400 }}
           className="overflow-hidden rounded-2xl border border-ink-100 bg-white shadow-[0_40px_80px_-40px_rgba(19,27,51,0.35)] print:rounded-none print:border-0 print:shadow-none"
         >
@@ -196,7 +196,7 @@ function Passport() {
             <div className="relative flex items-center justify-between">
               <span className="flex items-center gap-2">
                 <BrandMark size={26} />
-                <span className="font-display font-bold">Clear<span className="text-signal print:text-ink-950">Claim</span></span>
+                <Wordmark className="text-lg" />
               </span>
               <span className="text-right tabular text-[11px] leading-relaxed text-white/75 print:text-ink-500">
                 No. {docNumber(vehicle.id)}
@@ -222,11 +222,11 @@ function Passport() {
               <motion.div
                 initial={reduce ? false : { scale: 1.6, rotate: -30, opacity: 0 }}
                 animate={{ scale: 1, rotate: -12, opacity: 1 }}
-                transition={{ delay: 0.5, type: 'spring', stiffness: 260, damping: 14 }}
+                transition={{ delay: 0.5, ...SPRING }}
                 className={`absolute right-6 top-20 hidden h-24 w-24 flex-col items-center justify-center rounded-full border-2 border-dashed text-center sm:flex ${anchored ? 'border-signal text-signal' : 'border-white/30 text-white/75'} print:border-ink-400 print:text-ink-500`}
               >
                 <span className="font-display text-2xl font-bold leading-none">{anchored}/{events.length}</span>
-                <span className="mt-1 text-xs">records<br />anchored</span>
+                <span className="mt-1 text-xs">records<br />sealed</span>
               </motion.div>
             )}
           </div>
@@ -237,7 +237,7 @@ function Passport() {
                 ['Year', String(vehicle.manufacture_year)],
                 ['Fuel', vehicle.fuel_type || 'Not recorded'],
                 ['Use', commercial ? 'Commercial' : 'Personal'],
-                ['On ClearClaim since', vehicle.created_at ? new Date(vehicle.created_at).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : 'Not recorded'],
+                ['On Faisla since', vehicle.created_at ? new Date(vehicle.created_at).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : 'Not recorded'],
               ].map(([k, v]) => (
                 <div key={k} className="border-l-2 border-ink-100 pl-3">
                   <dt className="text-xs text-ink-400">{k}</dt>
@@ -278,7 +278,7 @@ function Passport() {
                     className="absolute bottom-2 left-[7px] top-2 w-px origin-top bg-ink-200"
                     initial={reduce ? false : { scaleY: 0 }}
                     animate={{ scaleY: 1 }}
-                    transition={{ duration: 0.9, ease: EASE }}
+                    transition={{ duration: DUR.slow, ease: EASE }}
                   />
                   {events.map((e, i) => (
                     <motion.li key={i} initial={reduce ? false : { opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 + i * 0.07, ease: EASE }} className="relative">
@@ -291,7 +291,7 @@ function Passport() {
                         <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                           <span className="tabular text-xs text-ink-400">{e.date ? new Date(e.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : ''}</span>
                           <span className="rounded-md bg-ink-50 px-1.5 py-0.5 text-xs font-semibold text-ink-600">{PROVENANCE[e.provenance_type] || 'Record'}</span>
-                          {e.blockchain_verified && <span className="rounded-md bg-ink-950 px-1.5 py-0.5 text-xs font-semibold text-signal">Anchored</span>}
+                          {e.blockchain_verified && <span className="rounded-md bg-ink-950 px-1.5 py-0.5 text-xs font-semibold text-signal">Sealed</span>}
                         </div>
                       </div>
                     </motion.li>
@@ -301,8 +301,8 @@ function Passport() {
             </section>
 
             <p className="border-t border-ink-100 pt-5 text-xs leading-relaxed text-ink-500">
-              “Anchored” records have a SHA-256 fingerprint on a Hyperledger Fabric ledger, which shows they are unchanged since they were saved. It does not prove that events happened, and policy details are not verified with any insurer.
-              {ledgerStatus && ledgerStatus !== 'CONNECTED' ? ' The ledger is not connected to this deployment right now.' : ''} ClearClaim is not connected to VAHAN or insurer systems.
+              “Sealed” records are unchanged since they were saved. That does not prove the events happened, and policy details are not verified with any insurer.
+              {ledgerStatus && ledgerStatus !== 'CONNECTED' ? ' The integrity log isn’t answering right now.' : ''} Faisla is not connected to VAHAN or insurer systems.
             </p>
           </div>
         </motion.article>

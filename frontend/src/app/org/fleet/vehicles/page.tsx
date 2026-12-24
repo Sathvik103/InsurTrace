@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { DUR } from '@/lib/motion';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { useReducedMotion } from '@/lib/useReducedMotion';
@@ -56,7 +57,7 @@ export default function FleetVehiclesPage() {
       {fleet.length > 0 && (
         <div className="mb-5 flex items-center gap-4 rounded-2xl border border-ink-100 bg-white p-4">
           <div className="h-2 flex-1 overflow-hidden rounded-md bg-ink-50">
-            <motion.div className="h-full rounded-md bg-signal-600" initial={reduce ? false : { width: 0 }} animate={{ width: `${(ready / fleet.length) * 100}%` }} transition={{ duration: 0.8 }} />
+            <motion.div className="h-full rounded-md bg-signal-600" initial={reduce ? false : { width: 0 }} animate={{ width: `${(ready / fleet.length) * 100}%` }} transition={{ duration: DUR.slow }} />
           </div>
           <p className="shrink-0 text-sm text-ink-600"><span className="font-semibold text-ink-950">{ready} of {fleet.length}</span> ready for triage</p>
         </div>
@@ -72,7 +73,7 @@ export default function FleetVehiclesPage() {
               key={v.id}
               initial={reduce ? false : { opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.04, duration: 0.5 }}
+              transition={{ delay: i * 0.04, duration: DUR.base }}
               className="overflow-hidden rounded-2xl border border-ink-100 bg-white"
             >
               <div className="flex items-center gap-4 bg-paper p-5">

@@ -18,7 +18,7 @@ const TOPICS: { key: (typeof KNOWLEDGE)[number]['topic']; title: string }[] = [
   { key: 'basics', title: 'Policy basics' },
   { key: 'claims', title: 'Making a claim' },
   { key: 'privacy', title: 'Your data' },
-  { key: 'product', title: 'About ClearClaim' },
+  { key: 'product', title: 'About Faisla' },
 ];
 
 export default function LearnHub() {

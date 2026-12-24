@@ -44,7 +44,7 @@ export default function WorkshopEstimatesPage() {
       `Repair estimate${d.registration ? ` for ${d.registration}` : ''}${d.vehicle ? ` (${d.vehicle})` : ''}`,
       ...r.lines.filter((l) => l.cost > 0).map((l) => `- ${l.label || CATEGORY_LABEL[l.category]}: ${rupees(l.cost)} (insurer ~${rupees(l.insurerShare)}, you ~${rupees(l.depreciation)})`),
       `Total: ${rupees(r.total)}. If claimed, the insurer may pay about ${rupees(r.insurerPays)} and you about ${rupees(r.youPay)} (incl. ${rupees(r.deductible)} deductible).`,
-      'Estimate by ClearClaim using standard depreciation rules. The insurer and surveyor decide the final settlement.',
+      'Estimate by Faisla using standard depreciation rules. The insurer and surveyor decide the final settlement.',
     ].join('\n');
 
   return (
@@ -103,7 +103,7 @@ export default function WorkshopEstimatesPage() {
           <p>Total quote: <strong>{rupees(r.total)}</strong></p>
           <p>If claimed, insurer may pay about <strong>{rupees(r.insurerPays)}</strong>; you would pay about <strong>{rupees(r.youPay)}</strong> (including {rupees(r.deductible)} deductible).</p>
         </div>
-        <p className="mt-8 text-xs">Estimate prepared with ClearClaim using the standard depreciation schedule. It is not an insurer decision; the insurer and surveyor decide the final settlement. Claiming may also reduce your No-Claim Bonus.</p>
+        <p className="mt-8 text-xs">Estimate prepared with Faisla using the standard depreciation schedule. It is not an insurer decision; the insurer and surveyor decide the final settlement. Claiming may also reduce your No-Claim Bonus.</p>
       </article>
     </OrgShell>
   );

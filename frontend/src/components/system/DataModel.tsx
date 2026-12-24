@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { DUR } from '@/lib/motion';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Reveal } from '@/components/home/fx';
 import { TABLES } from '@/content/system';
@@ -36,7 +37,7 @@ export function DataModel() {
             })}
           </div>
           <AnimatePresence mode="wait">
-            <motion.div key={sel} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} className="rounded-xl border border-ink-100 bg-white p-6">
+            <motion.div key={sel} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ duration: DUR.fast }} className="rounded-xl border border-ink-100 bg-white p-6">
               <p className="font-mono text-sm font-semibold text-ink-950">{t.name}</p>
               <p className="mt-1 text-sm text-ink-500">{t.holds}</p>
               <p className="mt-5 text-xs font-semibold text-ink-400">Connected to</p>

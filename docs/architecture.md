@@ -9,12 +9,13 @@ walkthroughs, working diagrams, trade-offs). This file is the code map that goes
 |---|---|---|
 | Web app (Next.js 16, React 19) | Visitor's browser, served by Vercel | `frontend/src/app`, `frontend/src/components` |
 | Claim engine (TypeScript) | Visitor's browser | `frontend/src/lib/engine.ts` |
-| Assistant (guide search, no LLM) | Visitor's browser | `frontend/src/lib/assistantEngine.ts`, `frontend/src/content/assistantKnowledge.ts` |
+| Assistant (rules + engine; optional Claude) | Visitor's browser | `frontend/src/lib/claimTalk.ts`, `frontend/src/lib/assistantEngine.ts`, `backend/services/claim_assistant.py` |
 | API (FastAPI, Python 3.12) | Render, Docker, Singapore | `backend/main.py`, `backend/routers` |
 | Claim engine (Python, reference copy) | API | `backend/services/financial_engine` |
 | Document reader (pdfplumber + Tesseract OCR) | API | `backend/services/document_processing` |
 | Database and sign-in | Supabase (Postgres, Auth) | `database/schema.sql`, `database/migrations` |
-| Ledger gateway (Node.js, optional) | Any host the API can reach | `backend/blockchain/gateway` |
+| Integrity log (hash chain) | In the app database | `backend/services/hash_chain.py` |
+| Fabric gateway (Node.js, optional) | Any host the API can reach | `backend/blockchain/gateway` |
 | Ledger (Hyperledger Fabric 2.5) | Local test network today | `backend/blockchain/chaincode` |
 
 ## Frontend map (`frontend/src`)
@@ -58,7 +59,8 @@ services/
   access.py              who may see which vehicle or claim
   financial_engine/      the reference claim engine
   document_processing/   PDF text, OCR, and the field-finding rules
-  fabric_*.py, blockchain_service.py   talking to the ledger
+  hash_chain.py, fabric_*.py, blockchain_service.py   the integrity log and Fabric
+  claim_assistant.py       optional Claude layer for the assistant
 database/mock_store.py   in-memory demo data used when Supabase isn't configured
 tests/                   pytest suite (ledger tests are opt-in: FABRIC_TESTS=1)
 scripts/                 generators for the engine test cases and sample PDFs
@@ -66,7 +68,7 @@ scripts/                 generators for the engine test cases and sample PDFs
 
 ## Rules the code keeps
 
-- **ClearClaim never decides claims.** Results are estimates; the insurer and surveyor decide.
+- **Faisla never decides claims.** Results are estimates; the insurer and surveyor decide.
 - **No invented data.** Sample data is labelled as sample; ledger states are never faked
   (development rows are marked `MOCK`); no AI scores are produced.
 - **Access is checked on the server** for every request (`services/access.py`). Other people's

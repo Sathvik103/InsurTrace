@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { DUR, EASE, SPRING } from '@/lib/motion';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { toast } from 'sonner';
@@ -10,7 +11,6 @@ import { useVehicle } from '@/context/VehicleContext';
 import { apiFetch, describeApiError } from '@/lib/api';
 import { ApiErrorNotice } from '@/components/common/ApiErrorNotice';
 
-const EASE = [0.16, 1, 0.3, 1] as const;
 
 interface ConsentItem {
   id: string;
@@ -162,7 +162,7 @@ export default function DataPrivacyPage() {
             <div className="inline-flex rounded-2xl bg-ink-50 p-1">
               {DURATIONS.map((d) => (
                 <button key={d} type="button" onClick={() => setDays(d)} aria-pressed={days === d} className="relative rounded-xl px-5 py-2 text-sm font-semibold text-ink-700">
-                  {days === d && <motion.span layoutId="duration" className="absolute inset-0 rounded-xl bg-white shadow-sm" transition={{ type: 'spring', stiffness: 500, damping: 35 }} />}
+                  {days === d && <motion.span layoutId="duration" className="absolute inset-0 rounded-xl bg-white shadow-sm" transition={{ ...SPRING }} />}
                   <span className="relative">{d} days</span>
                 </button>
               ))}
@@ -200,7 +200,7 @@ export default function DataPrivacyPage() {
                   const left = Math.max(0, Math.ceil((new Date(c.valid_until).getTime() - now) / 86400000));
                   const expired = left === 0;
                   return (
-                    <motion.li key={c.id} layout initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 40, height: 0 }} transition={{ duration: 0.35, ease: EASE, delay: i * 0.04 }} className="vs-surface p-5">
+                    <motion.li key={c.id} layout initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 40, height: 0 }} transition={{ duration: DUR.base, ease: EASE, delay: i * 0.04 }} className="vs-surface p-5">
                       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-forest-50 text-forest-700"><Eye className="h-5 w-5" /></span>
                         <div className="min-w-0 flex-1">
@@ -208,7 +208,7 @@ export default function DataPrivacyPage() {
                           <p className="truncate text-sm text-ink-500">Can view {vehicleName(c.vehicle_id)}</p>
                           <div className="mt-2 flex items-center gap-3">
                             <div className="h-1.5 flex-1 overflow-hidden rounded-md bg-ink-100">
-                              <motion.div className={`h-full rounded-md ${expired ? 'bg-ink-300' : left < 7 ? 'bg-loss' : 'bg-forest-500'}`} initial={{ width: 0 }} animate={{ width: `${Math.min(100, (left / total) * 100)}%` }} transition={{ duration: 0.9, ease: EASE }} />
+                              <motion.div className={`h-full rounded-md ${expired ? 'bg-ink-300' : left < 7 ? 'bg-loss' : 'bg-forest-500'}`} initial={{ width: 0 }} animate={{ width: `${Math.min(100, (left / total) * 100)}%` }} transition={{ duration: DUR.slow, ease: EASE }} />
                             </div>
                             <span className="shrink-0 text-xs text-ink-500">{expired ? 'Expired' : `${left} days left · until ${fmtDate(c.valid_until)}`}</span>
                           </div>
@@ -233,7 +233,7 @@ export default function DataPrivacyPage() {
 
         <section className="vs-surface grid gap-5 p-6 sm:grid-cols-3">
           {[
-            { Icon: Eye, title: 'What they see', body: 'The car’s ClearClaim history: policy details on file, saved claim checks and their ledger status.' },
+            { Icon: Eye, title: 'What they see', body: 'The car’s Faisla history: policy details on file, saved claim checks and whether they are sealed.' },
             { Icon: ShieldCheck, title: 'What they can’t do', body: 'Change your records, see your other cars, or keep access after it expires or you revoke it.' },
             { Icon: Check, title: 'Every change is logged', body: 'Granting and revoking are recorded in an audit log, following DPDP-aligned consent principles.' },
           ].map((x) => (

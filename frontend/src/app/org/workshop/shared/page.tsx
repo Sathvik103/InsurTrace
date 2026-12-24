@@ -14,7 +14,7 @@ export default function SharedWithUsPage() {
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-ink-100 bg-white p-12 text-center">
           <Lock className="h-8 w-8 text-ink-300" />
           <p className="font-semibold text-ink-900">Nothing shared yet</p>
-          <p className="max-w-md text-sm text-ink-500">Ask your customer to open ClearClaim → Data & privacy and choose your workshop. Their car appears here instantly.</p>
+          <p className="max-w-md text-sm text-ink-500">Ask your customer to open Faisla → Data & privacy and choose your workshop. Their car appears here instantly.</p>
         </div>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

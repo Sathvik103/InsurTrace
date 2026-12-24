@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { SPRING } from '@/lib/motion';
 import { motion } from 'framer-motion';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { Check } from 'lucide-react';
@@ -91,7 +92,7 @@ export function CarDiagram({ selected, onToggle, type = 'sedan' }: { selected: S
             title={part.label}
             initial={reduce ? false : { scale: 0, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            transition={{ delay: 0.1 + i * 0.04, type: 'spring', stiffness: 500, damping: 26 }}
+            transition={{ delay: 0.1 + i * 0.04, ...SPRING }}
             whileHover={{ scale: 1.15 }}
             whileTap={{ scale: 0.9 }}
           >

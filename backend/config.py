@@ -40,7 +40,7 @@ class Settings(BaseSettings):
     allowed_origins: str = ""
 
     # Ledger connectivity
-    fabric_mode: Literal["auto", "gateway", "local_wsl", "disabled"] = "auto"
+    fabric_mode: Literal["auto", "gateway", "local_wsl", "hash_chain", "disabled"] = "auto"
     gateway_url: Optional[str] = None
     gateway_api_key: Optional[str] = None
     fabric_base_dir: Optional[str] = None
@@ -50,6 +50,11 @@ class Settings(BaseSettings):
     # First WSL call may cold-boot the VM, which takes several seconds.
     fabric_probe_timeout_seconds: float = 12.0
     allow_mock_blockchain: bool = False
+
+    # AI assistant (optional). Without a key the assistant answers on the user's device.
+    anthropic_api_key: Optional[str] = Field(default=None, repr=False)
+    assistant_model: str = "claude-opus-5-6"
+    rate_limit_assistant: str = "12/minute;150/day"
 
     # Abuse protection
     rate_limit_default: str = "120/minute"

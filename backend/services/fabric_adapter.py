@@ -1,14 +1,15 @@
 """
 Fabric Adapter Boundary
 
-Decouples ClearClaim business logic from how the Hyperledger Fabric network is
+Decouples Faisla business logic from how the Hyperledger Fabric network is
 reached. Selected by FABRIC_MODE:
 
 - local_wsl : peer CLI against the local test network (WSL2/Docker or native Linux)
-- gateway   : authenticated HTTPS calls to the ClearClaim Fabric gateway service
+- gateway   : authenticated HTTPS calls to the Faisla Fabric gateway service
+- hash_chain: append-only hash chain in the app database (services/hash_chain.py)
 - disabled  : no ledger connectivity configured (reported honestly, never faked)
-- auto      : gateway if GATEWAY_URL is set, else local peer CLI if a container
-              runtime exists on this host, else disabled
+- auto      : gateway if GATEWAY_URL is set, else hash_chain, so records are
+              always sealed without a Fabric network to run
 """
 
 import abc
@@ -209,17 +210,18 @@ def build_fabric_adapter() -> FabricAdapter:
     if mode == "auto":
         if s.gateway_url:
             mode = "gateway"
-        elif FabricClient().runtime_available() and not s.is_production:
-            mode = "local_wsl"
         else:
-            mode = "disabled"
-
+            mode = "hash_chain"
     if mode == "gateway":
         if not s.gateway_url:
             return DisabledFabricAdapter("FABRIC_MODE=gateway but GATEWAY_URL is not set.")
         return GatewayFabricAdapter(s.gateway_url, s.gateway_api_key, s.fabric_timeout_seconds)
     if mode == "local_wsl":
         return LocalWSLFabricAdapter()
+    if mode == "hash_chain":
+        from services.hash_chain import HashChainAdapter
+
+        return HashChainAdapter()
     return DisabledFabricAdapter()
 
 

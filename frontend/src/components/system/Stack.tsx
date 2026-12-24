@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { DUR } from '@/lib/motion';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Reveal } from '@/components/home/fx';
 import { STACK } from '@/content/system';
@@ -28,7 +29,7 @@ export function Stack() {
           </div>
         </Reveal>
         <AnimatePresence mode="wait">
-          <motion.ul key={group} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} className="grid gap-3 sm:grid-cols-2">
+          <motion.ul key={group} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: DUR.fast }} className="grid gap-3 sm:grid-cols-2">
             {items.map((it, i) => (
               <motion.li key={it.name} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }} className="rounded-xl border border-ink-100 p-5">
                 <p className="flex items-baseline justify-between gap-3">

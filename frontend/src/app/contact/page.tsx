@@ -29,7 +29,7 @@ export default function ContactPage() {
   // No form backend: this prepares an email in the visitor's own mail app.
   const send = (e: React.FormEvent) => {
     e.preventDefault();
-    const subject = `[ClearClaim] ${topic}${name ? ` from ${name}` : ''}`;
+    const subject = `[Faisla] ${topic}${name ? ` from ${name}` : ''}`;
     window.location.href = `mailto:${BRAND.contactEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
   };
 
@@ -37,7 +37,7 @@ export default function ContactPage() {
     <div className="min-h-screen bg-white">
       <PublicNavbar tone="dark" />
       <main>
-        <PageHero compact title="Talk to a person," accent="not a ticket queue." body="Questions about a result, using ClearClaim for a fleet or workshop, or something that looks wrong. Every message is read." />
+        <PageHero compact title="Talk to a person," accent="not a ticket queue." body="Questions about a result, using Faisla for a fleet or workshop, or something that looks wrong. Every message is read." />
 
         <section className="mx-auto grid max-w-6xl gap-8 px-5 py-20 lg:grid-cols-[0.8fr_1.2fr]">
           <div className="space-y-4">

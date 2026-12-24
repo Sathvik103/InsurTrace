@@ -15,6 +15,8 @@ class TableQueryBuilder:
         self.selected_fields = "*"
         self.filters = []
         self.limit_val: Optional[int] = None
+        self.order_by: Optional[tuple] = None
+        self.range_val: Optional[tuple] = None
         self.operation = "SELECT"
         self.update_payload: Optional[Dict[str, Any]] = None
         self.insert_payload: Optional[Any] = None
@@ -33,6 +35,15 @@ class TableQueryBuilder:
 
     def limit(self, count: int):
         self.limit_val = count
+        return self
+
+    def order(self, field: str, desc: bool = False):
+        self.order_by = (field, desc)
+        return self
+
+    def range(self, start: int, end: int):
+        """Inclusive on both ends, like PostgREST."""
+        self.range_val = (start, end)
         return self
 
     def insert(self, data: Any):
@@ -82,6 +93,11 @@ class TableQueryBuilder:
 
         if self.operation == "SELECT":
             matched = [dict(item) for item in table if self._matches_filters(item)]
+            if self.order_by:
+                field, desc = self.order_by
+                matched.sort(key=lambda r: r.get(field), reverse=desc)
+            if self.range_val:
+                matched = matched[self.range_val[0]:self.range_val[1] + 1]
             enriched = self._enrich_relations(matched)
             if self.limit_val is not None:
                 enriched = enriched[:self.limit_val]
@@ -184,7 +200,7 @@ class MockDatabaseStore:
         })
 
         self.tables["organizations"] = [
-            {"id": "00000000-0000-0000-0000-000000000001", "name": "ClearClaim Consortium Governance", "type": "ADMIN"},
+            {"id": "00000000-0000-0000-0000-000000000001", "name": "Faisla Consortium Governance", "type": "ADMIN"},
             {"id": "00000000-0000-0000-0000-000000000002", "name": "Demo Policyholders Group", "type": "POLICYHOLDER"},
             {"id": "00000000-0000-0000-0000-000000000003", "name": "Quality Auto Care Workshop", "type": "GARAGE"},
             {"id": "00000000-0000-0000-0000-000000000004", "name": "Demo General Insurance Ltd", "type": "INSURER"},

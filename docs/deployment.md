@@ -5,7 +5,7 @@
 | Website (`frontend/`) | Vercel, https://insur-trace.vercel.app | every push to `main` |
 | API (`backend/`) | Render, Docker, Singapore, https://verisure-api-ucca.onrender.com | every push to `main` |
 | Database and sign-in | Supabase | SQL in `database/` |
-| Ledger | Not connected in production (records wait as *pending*) | see [ledger.md](ledger.md) |
+| Integrity log | Hash chain in the same Postgres database (apply `database/migrations/004_integrity_log.sql` once) | see [ledger.md](ledger.md) |
 
 ## API on Render
 
@@ -20,8 +20,9 @@ Settings (Render → Environment). Secrets are never committed.
 | `ALLOWED_ORIGINS` | Exactly the website origin(s), comma-separated. `*` is refused in production |
 | `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | The Supabase project. Leave both empty to run the in-memory demo sandbox |
 | `ENABLE_DEMO_AUTH` | Allows the demo accounts. Demo tokens are always refused once a real Supabase project is connected in production |
-| `FABRIC_MODE` | `auto` (default), `gateway`, `local_wsl` or `disabled` |
-| `GATEWAY_URL`, `GATEWAY_API_KEY` | A reachable ledger gateway over `https://`. Leave empty until there is one |
+| `FABRIC_MODE` | `auto` (default), `hash_chain`, `gateway`, `local_wsl` or `disabled` |
+| `ANTHROPIC_API_KEY` | Optional. Lets signed-in users switch the assistant to Claude. `ASSISTANT_MODEL` and `RATE_LIMIT_ASSISTANT` tune it |
+| `GATEWAY_URL`, `GATEWAY_API_KEY` | A reachable Fabric gateway over `https://`. Leave empty until there is one |
 
 If a push to `main` doesn't start a deploy (Render's link to the GitHub repository can stop firing),
 use **Manual Deploy** on the service in the Render dashboard, or reconnect the repository in the
@@ -50,17 +51,18 @@ on restart.
 
 ## Database on Supabase
 
-Run `database/schema.sql`, then the files in `database/migrations` in order. All three are applied
-to the live project:
+Run `database/schema.sql`, then the files in `database/migrations` in order. 1 to 3 are
+applied to the live project; 4 must be applied before records can be sealed there:
 
 1. `001_secure_signup_role.sql`: sign-up can never choose an insurer, surveyor or admin role
 2. `002_align_schema_with_api.sql`: columns the API uses; demo organisations
 3. `003_org_signup_and_premium.sql`: fleet and workshop sign-up; renewal premium per vehicle
+4. `004_integrity_log.sql`: the append-only log that seals saved records
 
 ## Running locally
 
 ```bash
-# API (http://localhost:8000), demo sandbox, no ledger
+# API (http://localhost:8000), demo sandbox
 cd backend
 python -m venv venv && venv/Scripts/pip install -r requirements-dev.txt   # Windows
 venv/Scripts/uvicorn main:app --reload

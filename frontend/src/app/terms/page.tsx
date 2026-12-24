@@ -6,12 +6,12 @@ export default function TermsPage() {
     <LegalPage
       title="The terms,"
       accent="in plain words."
-      intro="By using ClearClaim you agree to these terms. They are short on purpose."
+      intro="By using Faisla you agree to these terms. They are short on purpose."
       updated="October 2026"
       sections={[
         {
           id: 'service',
-          title: 'What ClearClaim is',
+          title: 'What Faisla is',
           body: <p>A tool that estimates what an insurer might pay on a car repair, what you would pay, and which option costs less. It also reads policy and estimate PDFs, keeps a history of your vehicles, and lets you share records. It does not sell insurance, file claims or decide them.</p>,
         },
         {
@@ -26,19 +26,19 @@ export default function TermsPage() {
             <ul>
               <li>Enter information that is true to the best of your knowledge.</li>
               <li>Upload only documents you are allowed to share.</li>
-              <li>Don’t use ClearClaim to support a false or inflated claim, or to access records that aren’t yours.</li>
+              <li>Don’t use Faisla to support a false or inflated claim, or to access records that aren’t yours.</li>
             </ul>
           ),
         },
         {
           id: 'records',
-          title: 'Saved records and the ledger',
-          body: <p>A ledger fingerprint shows that a saved record has not changed since it was saved. It does not prove that what the record describes actually happened. You can still correct or delete your records; the old fingerprint then simply stops matching.</p>,
+          title: 'Saved records and seals',
+          body: <p>A sealed fingerprint shows that a saved record has not changed since it was saved. It does not prove that what the record describes actually happened. You can still correct or delete your records; the old fingerprint then simply stops matching.</p>,
         },
         {
           id: 'availability',
           title: 'Availability',
-          body: <p>ClearClaim is provided as it is. We work to keep it running and accurate, but the server can be slow to wake up and features can change. We may suspend accounts that misuse the service.</p>,
+          body: <p>Faisla is provided as it is. We work to keep it running and accurate, but the server can be slow to wake up and features can change. We may suspend accounts that misuse the service.</p>,
         },
         {
           id: 'contact',

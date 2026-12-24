@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { DUR } from '@/lib/motion';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Play } from 'lucide-react';
 import { Reveal } from '@/components/home/fx';
@@ -11,7 +12,7 @@ import { FlowGraph, GraphEdge, GraphNode } from './FlowGraph';
 
 const TABS = [
   { id: 'calc', label: 'How a result is worked out' },
-  { id: 'ledger', label: 'Saving to the ledger' },
+  { id: 'ledger', label: 'Sealing a record' },
   { id: 'reading', label: 'Reading a document' },
 ] as const;
 type Tab = (typeof TABS)[number]['id'];
@@ -34,7 +35,7 @@ export function WorkingDiagrams() {
           ))}
         </div>
         <AnimatePresence mode="wait">
-          <motion.div key={tab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} className="mt-5">
+          <motion.div key={tab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: DUR.fast }} className="mt-5">
             {tab === 'calc' && <CalcPipeline />}
             {tab === 'ledger' && <LedgerStates />}
             {tab === 'reading' && <ReadingPipeline />}
@@ -203,9 +204,9 @@ function ScenarioButtons({ items, active, onPlay }: { items: [string, string][];
 /* ---------------------------------------------------------------- ledger states */
 const L_NODES: GraphNode[] = [
   { id: 'saved', x: 90, y: 150, label: 'Saved', sub: 'record in Postgres' },
-  { id: 'pending', x: 300, y: 55, label: 'Pending', sub: 'ledger offline' },
-  { id: 'failed', x: 300, y: 245, label: 'Failed', sub: 'ledger rejected it' },
-  { id: 'committed', x: 500, y: 150, label: 'Committed', sub: 'fingerprint on ledger' },
+  { id: 'pending', x: 300, y: 55, label: 'Pending', sub: 'log offline' },
+  { id: 'failed', x: 300, y: 245, label: 'Failed', sub: 'log rejected it' },
+  { id: 'committed', x: 500, y: 150, label: 'Sealed', sub: 'fingerprint in the log' },
   { id: 'unchanged', x: 720, y: 75, label: 'Unchanged', sub: 'hashes match' },
   { id: 'changed', x: 720, y: 225, label: 'Changed', sub: 'hashes differ' },
 ];
@@ -219,12 +220,12 @@ const L_EDGES: GraphEdge[] = [
   { from: 'committed', to: 'changed', label: 'verify after edit' },
 ];
 const L_INFO: Record<string, string> = {
-  saved: 'The claim is stored first and its SHA-256 fingerprint computed, so the record is safe whatever the ledger does next.',
-  pending: 'The ledger could not be reached. The record is kept with status pending and can be retried at any time.',
-  failed: 'The ledger answered but did not accept the transaction. The error is stored and the record can be retried.',
-  committed: 'The fingerprint is on the ledger with a transaction ID. Retrying again does nothing: a record is never anchored twice.',
-  unchanged: 'Recomputing the fingerprint from the stored record gives the same value as the ledger: nothing has been edited.',
-  changed: 'The stored record no longer matches its anchored fingerprint, so someone changed it after it was saved.',
+  saved: 'The claim is stored first and its SHA-256 fingerprint computed, so the record is safe whatever the log does next.',
+  pending: 'The integrity log could not be reached. The record is kept with status pending and can be retried at any time.',
+  failed: 'The log answered but did not accept the entry. The error is stored and the record can be retried.',
+  committed: 'The fingerprint is in the log and you get a receipt. Retrying again does nothing: a record is never sealed twice.',
+  unchanged: 'Recomputing the fingerprint from the stored record gives the same value as the log: nothing has been edited.',
+  changed: 'The stored record no longer matches its sealed fingerprint, so someone changed it after it was saved.',
 };
 const L_PATHS: Record<string, string[]> = {
   online: ['saved', 'committed', 'unchanged'],
@@ -240,7 +241,7 @@ function LedgerStates() {
   return (
     <div className="space-y-4 rounded-2xl border border-ink-100 p-5 lg:p-7">
       <ScenarioButtons
-        items={[['online', 'Ledger online'], ['offline', 'Offline, then retry'], ['rejected', 'Rejected, then retry'], ['edited', 'Record edited later']]}
+        items={[['online', 'Log online'], ['offline', 'Offline, then retry'], ['rejected', 'Rejected, then retry'], ['edited', 'Record edited later']]}
         active={s.scenario}
         onPlay={s.play}
       />

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { DUR } from '@/lib/motion';
 import { motion } from 'framer-motion';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { NODES, NodeId, Step } from '@/content/system';
@@ -66,7 +67,7 @@ export function SequenceDiagram({ steps, step }: { steps: Step[]; step: number }
           return (
             <g key={i}>
               {now && !reduce ? (
-                <motion.line x1={x1} y1={y} x2={x2 - dir * 4} y2={y} stroke={color} strokeWidth={2} markerEnd="url(#arrow-on)" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.6 }} />
+                <motion.line x1={x1} y1={y} x2={x2 - dir * 4} y2={y} stroke={color} strokeWidth={2} markerEnd="url(#arrow-on)" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: DUR.base }} />
               ) : (
                 <line x1={x1} y1={y} x2={x2 - dir * 4} y2={y} stroke={color} strokeWidth={now ? 2 : 1.3} markerEnd={`url(#arrow-${now ? 'on' : 'off'})`} />
               )}

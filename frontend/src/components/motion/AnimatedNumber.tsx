@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
+import { DUR, EASE } from '@/lib/motion';
 import { animate, useInView } from 'framer-motion';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 
@@ -13,7 +14,7 @@ export function AnimatedNumber({
   value,
   prefix = '₹',
   suffix = '',
-  duration = 0.9,
+  duration = DUR.slow,
   className = '',
   format = defaultFormat,
 }: {
@@ -41,7 +42,7 @@ export function AnimatedNumber({
     }
     const controls = animate(from.current, value, {
       duration,
-      ease: [0.16, 1, 0.3, 1],
+      ease: EASE,
       onUpdate: (v) => {
         from.current = v; // an interrupted count resumes from what is on screen
         node.textContent = `${v < 0 ? '−' : ''}${prefix}${format(Math.abs(v))}${suffix}`;

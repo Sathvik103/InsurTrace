@@ -33,7 +33,7 @@ async def restore_claim(claim_id: str, original_cost: float, profile: dict = Dep
 
 @router.get("/verify-claim/{claim_id}")
 async def verify_claim(claim_id: str, profile: dict = Depends(get_current_profile)):
-    """Recomputes the claim's fingerprint and compares it with the Fabric ledger record."""
+    """Recomputes the claim's fingerprint and compares it with the one in the ledger."""
     rows = supabase.table("claims").select("*").eq("id", claim_id).execute().data
     if not rows:
         raise HTTPException(status_code=404, detail="Claim not found")
@@ -78,6 +78,14 @@ async def verify_claim(claim_id: str, profile: dict = Depends(get_current_profil
             "ledger_hash": result.get("expected_hash"),
             "transaction_id": ref["blockchain_tx_id"],
             "reason": "The record was modified after it was anchored.",
+        }
+    if status == "CHAIN_BROKEN":
+        return {
+            "status": "LOG_ALTERED",
+            "network_mode": network_mode,
+            "message": result.get("error"),
+            "database_hash": current_hash,
+            "transaction_id": ref["blockchain_tx_id"],
         }
     # Ledger unreachable or record not found: never reported as a tamper finding.
     return {
