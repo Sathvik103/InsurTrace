@@ -13,7 +13,7 @@ import { DataModel } from '@/components/system/DataModel';
 import { Tradeoffs } from '@/components/system/Tradeoffs';
 import { Scalability } from '@/components/system/Scalability';
 
-/** /system: how ClearClaim is built. Data in content/system.ts, sections in components/system. */
+/** /system: how Faisla is built. Data in content/system.ts, sections in components/system. */
 export default function SystemPage() {
   return (
     <div className="min-h-screen bg-white">
@@ -21,7 +21,7 @@ export default function SystemPage() {
       <main>
         <PageHero
           compact
-          title="How ClearClaim"
+          title="How Faisla"
           accent="works inside."
           body="The parts, how a request moves between them, the tools we used, the trade-offs we made and how it would grow. Everything here describes the system as it runs today."
           actions={

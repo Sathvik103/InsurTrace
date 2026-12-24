@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { SPRING } from '@/lib/motion';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertTriangle, CheckCircle2, Clock, FileText, RefreshCw, Search, ShieldCheck, X } from 'lucide-react';
@@ -43,13 +44,13 @@ const words = (s?: string) => (s ? s.toLowerCase().replace(/_/g, ' ').replace(/^
 
 function LedgerPill({ status, mode }: { status?: string; mode?: string | null }) {
   if (status === 'COMMITTED' && mode === 'MOCK')
-    return <span className="inline-flex w-fit items-center gap-1.5 rounded-md bg-ink-50 px-2.5 py-1 text-xs font-semibold text-ink-600">Sample · no ledger</span>;
+    return <span className="inline-flex w-fit items-center gap-1.5 rounded-md bg-ink-50 px-2.5 py-1 text-xs font-semibold text-ink-600">Sample</span>;
   const ok = status === 'COMMITTED';
   const failed = status === 'FAILED';
   return (
     <span className={`inline-flex w-fit items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold ${ok ? 'bg-gain-soft text-gain' : failed ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-800'}`}>
       {ok ? <ShieldCheck className="h-3.5 w-3.5" /> : failed ? <AlertTriangle className="h-3.5 w-3.5" /> : <Clock className="h-3.5 w-3.5" />}
-      {ok ? 'Anchored' : failed ? 'Anchoring failed' : 'Not anchored yet'}
+      {ok ? 'Sealed' : failed ? 'Sealing failed' : 'Not sealed yet'}
     </span>
   );
 }
@@ -101,7 +102,7 @@ export default function ReviewPage() {
   return (
     <OrgShell
       title="Shared records"
-      subtitle="Claim records that vehicle owners shared with your organisation, or on vehicles your organisation insures. ClearClaim does not decide claims: figures are rule-based estimates for your own review."
+      subtitle="Claim records that vehicle owners shared with your organisation, or on vehicles your organisation insures. Faisla does not decide claims: figures are rule-based estimates for your own review."
       actions={
         <button type="button" onClick={load} className="inline-flex items-center gap-2 rounded-xl border border-ink-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50">
           <RefreshCw className="h-4 w-4" /> Refresh
@@ -113,8 +114,8 @@ export default function ReviewPage() {
       <div className="mb-4 grid grid-cols-3 gap-3">
         {[
           { label: 'Records', value: rows?.length ?? '...' },
-          { label: 'Anchored on ledger', value: rows ? anchored : '...' },
-          { label: 'Not anchored', value: rows ? rows.length - anchored : '...' },
+          { label: 'Sealed', value: rows ? anchored : '...' },
+          { label: 'Not sealed', value: rows ? rows.length - anchored : '...' },
         ].map((s) => (
           <div key={s.label} className="rounded-2xl border border-ink-100 bg-white p-4">
             <p className="text-xs font-medium text-ink-500">{s.label}</p>
@@ -167,7 +168,7 @@ export default function ReviewPage() {
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
-              transition={{ type: 'spring', stiffness: 380, damping: 40 }}
+              transition={{ ...SPRING }}
               className="fixed inset-y-0 right-0 z-50 w-full max-w-lg overflow-y-auto bg-white shadow-2xl"
             >
               <div className="sticky top-0 flex items-center justify-between border-b border-ink-100 bg-white px-5 py-4">
@@ -229,10 +230,10 @@ function DossierBody({ d }: { d: Dossier }) {
             {unchanged ? 'The record matches the fingerprint taken when it was saved.' : 'The record has changed since its fingerprint was taken. Ask the owner why before relying on it.'}
           </p>
         ) : (
-          <p className="mt-3 text-sm text-ink-500">No fingerprint was anchored for this record, so changes since saving cannot be ruled out.</p>
+          <p className="mt-3 text-sm text-ink-500">This record was never sealed, so changes since saving cannot be ruled out.</p>
         )}
-        {ledger.network_mode === 'MOCK' && <p className="mt-2 text-xs text-ink-500">Sample record: its fingerprint is kept by ClearClaim only, not on a ledger.</p>}
-        {ledger.blockchain_tx_id && <p className="mt-2 break-all font-mono text-[11px] text-ink-400">Transaction {ledger.blockchain_tx_id}</p>}
+        {ledger.network_mode === 'MOCK' && <p className="mt-2 text-xs text-ink-500">Sample record, so it is not in the real log.</p>}
+        {ledger.blockchain_tx_id && <p className="mt-2 break-all font-mono text-[11px] text-ink-400">Receipt {ledger.blockchain_tx_id}</p>}
         <Link href={`/verification?claimId=${encodeURIComponent(claim.id)}`} className="mt-3 inline-flex text-sm font-medium text-forest-700 hover:underline">Open full verification</Link>
       </section>
 

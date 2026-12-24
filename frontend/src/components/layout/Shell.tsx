@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { DUR, EASE, SPRING } from '@/lib/motion';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -12,6 +13,7 @@ import {
   FileSearch,
   FileText,
   LayoutGrid,
+  MessagesSquare,
   LogOut,
   Plus,
   Scale,
@@ -27,6 +29,7 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { useVehicle, Vehicle } from '@/context/VehicleContext';
 import { BrandLogo } from '@/components/brand/Logo';
+import { useAssistant } from '@/context/AssistantContext';
 import { AttentionCenter } from '@/components/common/AttentionCenter';
 import { CommandPalette } from '@/components/common/CommandPalette';
 
@@ -39,11 +42,11 @@ type NavItem = { label: string; href: string; icon: typeof Car; match?: (p: stri
 export const PRIMARY_NAV: NavItem[] = [
   { label: 'My cars', href: '/vehicles', icon: Car, match: (p) => p === '/vehicles' || (p.startsWith('/vehicles/') && p !== '/vehicles/new') },
   { label: 'Check a claim', href: '/decision', icon: Scale, match: (p) => p === '/decision' },
-  { label: 'Documents', href: '/decision/extract', icon: FileSearch },
-  { label: 'Verify a record', href: '/verification', icon: ShieldCheck },
 ];
 
 export const MORE_NAV: NavItem[] = [
+  { label: 'Read a document', href: '/decision/extract', icon: FileSearch },
+  { label: 'Verify a record', href: '/verification', icon: ShieldCheck },
   { label: 'Vehicle passport', href: '/reports', icon: FileText },
   { label: 'Data & privacy', href: '/decision/consent', icon: Lock },
   { label: 'Review workspace', href: '/org/review', icon: Building2, roles: ['insurer', 'surveyor', 'admin'] },
@@ -72,7 +75,7 @@ const menuMotion = {
   initial: { opacity: 0, y: -6, scale: 0.98 },
   animate: { opacity: 1, y: 0, scale: 1 },
   exit: { opacity: 0, y: -6, scale: 0.98 },
-  transition: { duration: 0.18, ease: [0.16, 1, 0.3, 1] as const },
+  transition: { duration: DUR.fast, ease: EASE },
 };
 
 export default function Shell({ children }: ShellProps) {
@@ -81,6 +84,7 @@ export default function Shell({ children }: ShellProps) {
   const { user, role, signOut, isDemo, activePersona, status, initialized } = useAuth();
   const { vehicles, selectedVehicle, setSelectedVehicleId, isDemoActive } = useVehicle();
 
+  const { open: openAssistant } = useAssistant();
   const [cmdOpen, setCmdOpen] = useState(false);
   const [mobileMore, setMobileMore] = useState(false);
 
@@ -133,7 +137,7 @@ export default function Shell({ children }: ShellProps) {
 
       <header className="sticky top-0 z-40 px-3 pt-3">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 rounded-xl border border-ink-100/80 bg-white/80 pl-4 pr-2 shadow-[0_8px_30px_-14px_rgba(19,27,51,0.25)] backdrop-blur-xl">
-          <Link href="/vehicles" className="mr-2 shrink-0" aria-label="ClearClaim home">
+          <Link href="/vehicles" className="mr-2 shrink-0" aria-label="Faisla home">
             <BrandLogo size="sm" />
           </Link>
 
@@ -148,25 +152,21 @@ export default function Shell({ children }: ShellProps) {
                   className={`relative whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors xl:px-3.5 ${active ? 'text-white' : 'text-ink-600 hover:text-ink-900'}`}
                 >
                   {active && (
-                    <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-md bg-ink-950" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />
+                    <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-md bg-ink-950" transition={{ ...SPRING }} />
                   )}
                   <span className="relative">{item.label}</span>
                 </Link>
               );
             })}
+            <button type="button" onClick={() => openAssistant()} className="whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium text-ink-600 transition-colors hover:text-ink-900 xl:px-3.5">
+              Talk it through
+            </button>
             <MoreMenu items={more} pathname={pathname} />
           </nav>
 
           <div className="ml-auto flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setCmdOpen(true)}
-              className="hidden items-center gap-2 rounded-md border border-ink-100 bg-white px-3 py-2 text-sm text-ink-500 transition hover:border-ink-200 md:flex"
-              aria-label="Search (Ctrl+K)"
-            >
+            <button type="button" onClick={() => setCmdOpen(true)} className="hidden rounded-md p-2.5 text-ink-500 transition-colors hover:bg-ink-50 hover:text-ink-900 md:block" aria-label="Search (Ctrl+K)">
               <Search className="h-4 w-4" />
-              <span className="hidden xl:inline">Search</span>
-              <kbd className="hidden rounded-md bg-ink-50 px-1.5 py-0.5 font-mono text-[10px] text-ink-500 xl:inline">⌘K</kbd>
             </button>
             <AttentionCenter />
             <VehicleSwitcher vehicles={vehicles} selected={selectedVehicle} onSelect={(v) => {
@@ -190,7 +190,7 @@ export default function Shell({ children }: ShellProps) {
         key={pathname}
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+        transition={{ duration: DUR.base, ease: EASE }}
         className="mx-auto w-full max-w-6xl flex-1 px-4 pb-32 pt-8 lg:pb-16"
       >
         {children}
@@ -198,18 +198,22 @@ export default function Shell({ children }: ShellProps) {
 
       {/* Mobile bottom navigation */}
       <nav className="fixed inset-x-3 bottom-3 z-50 mb-[env(safe-area-inset-bottom)] rounded-xl bg-ink-950 p-1.5 shadow-[0_18px_40px_-12px_rgba(19,27,51,0.6)] lg:hidden" aria-label="Main">
-        <div className="mx-auto grid max-w-md grid-cols-5">
+        <div className="mx-auto grid max-w-md grid-cols-4">
           {PRIMARY_NAV.map((item) => {
             const active = isActive(item, pathname);
             return (
-              <Link key={item.href} href={item.href} aria-current={active ? 'page' : undefined} className="relative flex flex-col items-center gap-0.5 rounded-md py-2 text-[10px] font-medium">
-                {active && <motion.span layoutId="tab-pill" className="absolute inset-0 rounded-md bg-white/10" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
+              <Link key={item.href} href={item.href} aria-current={active ? 'page' : undefined} className="relative flex flex-col items-center gap-0.5 rounded-md py-2 text-xs font-medium">
+                {active && <motion.span layoutId="tab-pill" className="absolute inset-0 rounded-md bg-white/10" transition={{ ...SPRING }} />}
                 <item.icon className={`relative h-5 w-5 ${active ? 'text-signal' : 'text-white/75'}`} />
-                <span className={`relative ${active ? 'text-white' : 'text-white/75'}`}>{item.label.replace('Verify a record', 'Verify').replace('Check a claim', 'Check')}</span>
+                <span className={`relative ${active ? 'text-white' : 'text-white/75'}`}>{item.label.replace('Check a claim', 'Check')}</span>
               </Link>
             );
           })}
-          <button type="button" onClick={() => setMobileMore((v) => !v)} className="flex flex-col items-center gap-0.5 rounded-md py-2 text-[10px] font-medium text-white/75" aria-expanded={mobileMore}>
+          <button type="button" onClick={() => openAssistant()} className="flex flex-col items-center gap-0.5 rounded-md py-2 text-xs font-medium text-white/75">
+            <MessagesSquare className="h-5 w-5" />
+            Talk
+          </button>
+          <button type="button" onClick={() => setMobileMore((v) => !v)} className="flex flex-col items-center gap-0.5 rounded-md py-2 text-xs font-medium text-white/75" aria-expanded={mobileMore}>
             <LayoutGrid className="h-5 w-5" />
             More
           </button>
@@ -225,7 +229,7 @@ export default function Shell({ children }: ShellProps) {
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 24 }}
-              transition={{ type: 'spring', stiffness: 420, damping: 36 }}
+              transition={{ ...SPRING }}
             >
               {[...more, { label: 'Settings', href: '/settings', icon: Settings }].map((i) => (
                 <Link key={i.href} href={i.href} onClick={() => setMobileMore(false)} className="flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium text-ink-800 hover:bg-ink-50">

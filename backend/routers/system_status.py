@@ -75,7 +75,7 @@ async def get_system_status(response: Response):
 
 async def _build_status():
     """
-    Operational status of ClearClaim components. Distinguishes genuinely connected
+    Operational status of Faisla components. Distinguishes genuinely connected
     infrastructure from demo, data-limited and not-integrated capabilities.
     """
     settings = get_settings()
@@ -94,7 +94,7 @@ async def _build_status():
                 "badge_variant": BADGE.get(state["status"], "degraded"), "details": state["details"], **extra}
 
     return {
-        "platform": "ClearClaim",
+        "platform": "Faisla",
         "version": "2.1.0",
         "environment": settings.environment,
         "data_mode": settings.data_mode,
@@ -106,7 +106,8 @@ async def _build_status():
                                      rule_version=FIN_RULE_VERSION),
             "hyperledger_fabric": {
                 "name": "Record Integrity Ledger",
-                "type": "Hyperledger Fabric (private development network)",
+                "type": ("Append-only hash chain (Postgres)" if fabric.get("mode") == "hash_chain"
+                         else "Hyperledger Fabric (private development network)"),
                 "status": fabric_status,
                 "badge_variant": BADGE.get(fabric_status, "degraded"),
                 "mode": fabric.get("mode"),

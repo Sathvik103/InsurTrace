@@ -19,8 +19,8 @@ settings = get_settings()
 settings.validate_for_startup()
 
 app = FastAPI(
-    title="ClearClaim API",
-    description="Backend API for ClearClaim - Insurance Intelligence & Verification",
+    title="Faisla API",
+    description="Backend API for Faisla - Insurance Intelligence & Verification",
     docs_url=None if settings.is_production else "/docs",
     redoc_url=None,
     openapi_url=None if settings.is_production else "/openapi.json",
@@ -82,7 +82,7 @@ app.add_middleware(
 @limiter.exempt
 async def root():
     """Friendly landing response instead of a 404 for the bare API URL."""
-    return {"service": "ClearClaim API", "status": "ok", "health": "/health", "status_page": "/api/v1/system/status"}
+    return {"service": "Faisla API", "status": "ok", "health": "/health", "status_page": "/api/v1/system/status"}
 
 
 @app.get("/health")
@@ -131,10 +131,11 @@ from routers.documents import router as documents_router  # noqa: E402
 from routers.consent import router as consent_router  # noqa: E402
 from routers.profiles import router as profiles_router  # noqa: E402
 from routers.system_status import router as system_status_router  # noqa: E402
+from routers.assistant import router as assistant_router  # noqa: E402
 from routers.organizations import router as organizations_router  # noqa: E402
 
 for r in (financial_router, vehicles_router, claims_router, admin_router, documents_router,
-          consent_router, profiles_router, system_status_router, organizations_router):
+          consent_router, profiles_router, system_status_router, organizations_router, assistant_router):
     app.include_router(r, prefix="/api/v1")
 
 

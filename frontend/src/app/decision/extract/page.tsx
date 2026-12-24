@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useRef, useState } from 'react';
+import { DUR, EASE, SPRING } from '@/lib/motion';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useReducedMotion } from '@/lib/useReducedMotion';
@@ -15,7 +16,6 @@ import { useVehicle } from '@/context/VehicleContext';
 import { XRay } from '@/components/xray/XRay';
 import { XCategory } from '@/lib/xray';
 
-const EASE = [0.16, 1, 0.3, 1] as const;
 type DocType = 'POLICY' | 'ESTIMATE';
 
 interface ExtractedField {
@@ -194,12 +194,12 @@ export default function DocumentsPage() {
             <br />
             Check the numbers.
           </h1>
-          <p className="relative mt-4 max-w-lg text-white/75">ClearClaim picks out the figures that matter from a policy or a workshop estimate. You review every one before it is used.</p>
+          <p className="relative mt-4 max-w-lg text-white/75">Faisla picks out the figures that matter from a policy or a workshop estimate. You review every one before it is used.</p>
         </header>
 
         <AnimatePresence mode="wait">
           {!result && !loading && (
-            <motion.section key="upload" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.4, ease: EASE }} className="space-y-6 rounded-2xl border border-ink-100 bg-white p-6 sm:p-8">
+            <motion.section key="upload" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: DUR.base, ease: EASE }} className="space-y-6 rounded-2xl border border-ink-100 bg-white p-6 sm:p-8">
               <div className="grid gap-3 sm:grid-cols-2">
                 {([
                   ['ESTIMATE', 'Workshop estimate', 'The repair quote with parts and labour', Wrench],
@@ -234,7 +234,7 @@ export default function DocumentsPage() {
                 }}
                 className={`relative flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed px-6 py-12 text-center transition duration-300 ${dragging ? 'border-signal-600 bg-signal/10' : 'border-ink-200 bg-paper'}`}
               >
-                <motion.span animate={dragging ? { y: -8, rotate: -4, scale: 1.08 } : { y: 0, rotate: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 20 }} className={`flex h-16 w-16 items-center justify-center rounded-full transition-colors ${dragging ? 'bg-signal text-ink-950' : 'bg-ink-950 text-signal'}`}>
+                <motion.span animate={dragging ? { y: -8, rotate: -4, scale: 1.08 } : { y: 0, rotate: 0, scale: 1 }} transition={{ ...SPRING }} className={`flex h-16 w-16 items-center justify-center rounded-full transition-colors ${dragging ? 'bg-signal text-ink-950' : 'bg-ink-950 text-signal'}`}>
                   <FileUp className="h-6 w-6" />
                 </motion.span>
                 <p className="font-display text-xl font-bold text-ink-950">{dragging ? 'Let go to read it' : 'Drop a PDF or photo here'}</p>
@@ -246,7 +246,7 @@ export default function DocumentsPage() {
               {error != null && <ApiErrorNotice error={error} onRetry={file ? () => run(file, docType, isSample) : undefined} />}
 
               <div className="flex flex-col gap-3 border-t border-ink-100 pt-5 text-sm sm:flex-row sm:items-center sm:justify-between">
-                <p className="flex items-center gap-2 text-ink-500"><Lock className="h-4 w-4" /> Read on the ClearClaim server and not stored.</p>
+                <p className="flex items-center gap-2 text-ink-500"><Lock className="h-4 w-4" /> Read on the Faisla server and not stored.</p>
                 <button type="button" onClick={trySample} className="font-semibold text-forest-700 hover:underline">
                   No document handy? Try a sample {docType === 'POLICY' ? 'policy' : 'estimate'} →
                 </button>
@@ -268,7 +268,7 @@ export default function DocumentsPage() {
                 <ul className="mt-5 space-y-2 text-sm">
                   {(docType === 'POLICY' ? ['IDV', 'No-Claim Bonus', 'Deductible', 'Policy dates'] : ['Parts and materials', 'Labour and paint', 'Totals and GST']).map((f, i) => (
                     <motion.li key={f} initial={{ opacity: 0.25 }} animate={{ opacity: 1 }} transition={{ delay: 0.25 + i * 0.22 }} className="flex items-center justify-center gap-2 text-white/80 sm:justify-start">
-                      <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.3 + i * 0.22, type: 'spring', stiffness: 500, damping: 20 }} className="h-1.5 w-1.5 rounded-full bg-signal" />
+                      <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.3 + i * 0.22, ...SPRING }} className="h-1.5 w-1.5 rounded-full bg-signal" />
                       Looking for {f === 'IDV' ? 'IDV' : f.toLowerCase().replace('no-claim bonus', 'No-Claim Bonus')}
                     </motion.li>
                   ))}
@@ -278,7 +278,7 @@ export default function DocumentsPage() {
           )}
 
           {result && !loading && (
-            <motion.section key="review" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: EASE }} className="space-y-5">
+            <motion.section key="review" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: DUR.base, ease: EASE }} className="space-y-5">
               <div className="flex flex-col gap-3 rounded-xl border border-ink-100 bg-white p-5 sm:flex-row sm:items-center">
                 <span className="flex h-11 w-11 items-center justify-center rounded-full bg-ink-950 text-signal"><FileCheck2 className="h-5 w-5" /></span>
                 <div className="min-w-0 flex-1">
@@ -417,7 +417,7 @@ function MiniDoc({ kind, active }: { kind: DocType; active: boolean }) {
   const hi = active ? 'bg-signal' : 'bg-signal-600/60';
   const lo = active ? 'bg-white/20' : 'bg-ink-100';
   return (
-    <span className={`relative h-16 w-12 shrink-0 overflow-hidden rounded-md p-1.5 transition-transform duration-500 group-hover:-rotate-3 ${active ? 'bg-white/10' : 'bg-paper'}`}>
+    <span className={`relative h-16 w-12 shrink-0 overflow-hidden rounded-md p-1.5 transition-transform duration-300 group-hover:-rotate-3 ${active ? 'bg-white/10' : 'bg-paper'}`}>
       {kind === 'POLICY'
         ? [0, 1, 2, 3, 4, 5].map((i) => <span key={i} className={`mb-1 block h-1 rounded-md ${i === 2 || i === 3 ? hi : lo}`} style={{ width: i % 2 ? '70%' : '100%' }} />)
         : [0, 1, 2, 3, 4, 5].map((i) => (

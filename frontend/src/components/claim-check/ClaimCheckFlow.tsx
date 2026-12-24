@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { DUR, EASE, SPRING } from '@/lib/motion';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -19,7 +20,6 @@ import { CarSilhouette } from '@/components/vehicle/CarSilhouette';
 import { BODY_LABEL, bodyTypeOf } from '@/lib/bodyType';
 
 const STEPS = ['Your car', 'What’s damaged', 'Your policy', 'Your answer'] as const;
-const EASE = [0.16, 1, 0.3, 1] as const;
 const CURRENT_YEAR = new Date().getFullYear();
 const OLDEST_YEAR = 1980; // matches the API's vehicle validation
 
@@ -194,8 +194,8 @@ export function ClaimCheckFlow() {
   };
 
   const assistantData = useMemo(
-    () => (result ? { kind: 'claim-result' as const, result, policy, vehicleName: car ? `${car.make} ${car.model}` : undefined } : null),
-    [result, policy, car]
+    () => (result ? { kind: 'claim-result' as const, result, policy, items, vehicleName: car ? `${car.make} ${car.model}` : undefined } : null),
+    [result, policy, items, car]
   );
   useAssistantPageContext(assistantData);
 
@@ -209,13 +209,13 @@ export function ClaimCheckFlow() {
     <div className="mx-auto w-full max-w-3xl">
       {/* Header + progress */}
       <div className="mb-8 space-y-5">
-        <div className="space-y-3">
-          <p className={`text-sm font-semibold ${fromDocument ? 'text-amber-700' : 'text-forest-700'}`}>
-            {fromDocument ? 'Filled in from your document: check each value' : 'Claim check · about 2 minutes'}
-          </p>
-          <h1 className="font-display text-4xl font-bold leading-[0.95] tracking-[-0.01em] text-ink-950 sm:text-5xl">Claim it, or pay it yourself?</h1>
-          <p className="max-w-xl text-base text-ink-500">Answer a few simple questions. We’ll show what your insurer might pay, what you’d pay, and which option costs you less.</p>
-        </div>
+        {step < 3 && (
+          <div>
+            <h1 className="font-display text-4xl font-bold leading-[0.95] tracking-[-0.01em] text-ink-950 sm:text-5xl">Claim it, or pay it yourself?</h1>
+            {fromDocument && <p className="mt-3 text-sm font-semibold text-signal-700">Filled in from your document. Check each value.</p>}
+          </div>
+        )}
+        {step === 3 && <h1 className="sr-only">Your answer</h1>}
         <ol className="flex items-center gap-2" aria-label="Progress">
           {STEPS.map((label, i) => (
             <li key={label} className="flex flex-1 items-center gap-2 last:flex-none">
@@ -227,7 +227,7 @@ export function ClaimCheckFlow() {
                 className="group flex items-center gap-2"
               >
                 <span
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-display text-base font-bold transition-all duration-500 ${
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-display text-base font-bold transition-all duration-300 ${
                     i < step ? 'bg-ink-950 text-signal' : i === step ? 'bg-signal text-ink-950 ring-4 ring-signal/30' : 'bg-ink-50 text-ink-300'
                   }`}
                 >
@@ -237,7 +237,7 @@ export function ClaimCheckFlow() {
               </button>
               {i < STEPS.length - 1 && (
                 <span className="relative h-px flex-1 bg-ink-100">
-                  <motion.span className="absolute inset-y-0 left-0 bg-ink-950" initial={false} animate={{ width: i < step ? '100%' : '0%' }} transition={{ duration: 0.6, ease: EASE }} />
+                  <motion.span className="absolute inset-y-0 left-0 bg-ink-950" initial={false} animate={{ width: i < step ? '100%' : '0%' }} transition={{ duration: DUR.base, ease: EASE }} />
                 </span>
               )}
             </li>
@@ -254,7 +254,7 @@ export function ClaimCheckFlow() {
           initial="enter"
           animate="center"
           exit="exit"
-          transition={{ duration: 0.4, ease: EASE }}
+          transition={{ duration: DUR.base, ease: EASE }}
         >
           {step === 0 && (
             <StepCard title="Which car was damaged?" subtitle="We use its age to work out depreciation on parts.">
@@ -333,7 +333,7 @@ export function ClaimCheckFlow() {
               <div className="mb-6 inline-flex rounded-2xl bg-ink-50 p-1">
                 {(['parts', 'total'] as const).map((m) => (
                   <button key={m} type="button" onClick={() => setMode(m)} className="relative rounded-xl px-4 py-2 text-sm font-medium text-ink-700">
-                    {mode === m && <motion.span layoutId="mode-pill" className="absolute inset-0 rounded-xl bg-white shadow-sm" transition={{ type: 'spring', stiffness: 500, damping: 35 }} />}
+                    {mode === m && <motion.span layoutId="mode-pill" className="absolute inset-0 rounded-xl bg-white shadow-sm" transition={{ ...SPRING }} />}
                     <span className="relative">{m === 'parts' ? 'Part by part' : 'I only know the total'}</span>
                   </button>
                 ))}
@@ -374,7 +374,7 @@ export function ClaimCheckFlow() {
                           initial={{ opacity: 0, height: 0 }}
                           animate={{ opacity: 1, height: 'auto' }}
                           exit={{ opacity: 0, height: 0 }}
-                          transition={{ duration: 0.3, ease: EASE }}
+                          transition={{ duration: DUR.base, ease: EASE }}
                           className="overflow-hidden"
                         >
                           <div className="flex items-center gap-3 rounded-2xl border border-ink-100 bg-white p-3">
@@ -476,7 +476,7 @@ export function ClaimCheckFlow() {
           )}
 
           {step === 3 && (
-            <div className="space-y-6">
+            <div className="space-y-4">
               {loading && <Working car={car} />}
               {error != null && !loading && <ApiErrorNotice error={error} onRetry={runEngine} />}
               {result && !loading && (

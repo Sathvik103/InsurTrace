@@ -38,8 +38,13 @@ export default function PrivacyPage() {
         },
         {
           id: 'ledger',
-          title: 'Fingerprints on the ledger',
-          body: <p>When a ledger is connected, a saved claim check is turned into a SHA-256 fingerprint and only that fingerprint is written to the ledger. Names, phone numbers and addresses are never written there. A fingerprint can’t be turned back into the record.</p>,
+          title: 'Fingerprints in the integrity log',
+          body: <p>A saved claim check is turned into a SHA-256 fingerprint, and the fingerprint, record ID and time are added to an append-only log. Names, phone numbers and addresses are never written there. A fingerprint can’t be turned back into the record.</p>,
+        },
+        {
+          id: 'assistant',
+          title: 'The assistant',
+          body: <p>By default the assistant runs in your browser and nothing you type leaves it. If Claude AI is offered and you switch to it, your recent messages and the claim figures you gave are sent through our server to Anthropic, which writes the reply. We don’t add your name, registration or policy number, and we don’t store the conversation. You can switch back at any time.</p>,
         },
         {
           id: 'where',

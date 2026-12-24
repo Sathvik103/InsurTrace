@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
+import { DUR, EASE } from '@/lib/motion';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Plus } from 'lucide-react';
-import { EASE, Reveal } from '@/components/home/fx';
+import { Reveal } from '@/components/home/fx';
 import { TRADEOFFS } from '@/content/system';
 
 export function Tradeoffs() {
@@ -26,7 +27,7 @@ export function Tradeoffs() {
                 </button>
                 <AnimatePresence initial={false}>
                   {isOpen && (
-                    <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: EASE }} className="overflow-hidden">
+                    <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: DUR.base, ease: EASE }} className="overflow-hidden">
                       <div className="grid gap-3 pb-6 sm:grid-cols-2">
                         <div className="rounded-xl bg-gain-soft p-4">
                           <p className="text-xs font-semibold text-gain">What it buys</p>

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { DUR, EASE, SPRING } from '@/lib/motion';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useReducedMotion } from '@/lib/useReducedMotion';
@@ -12,7 +13,6 @@ import { BODY_LABEL, bodyTypeOf, isElectric } from '@/lib/bodyType';
 import { CarSilhouette } from './CarSilhouette';
 import { PolicyAutofill, PolicyValues } from '@/components/documents/PolicyAutofill';
 
-const EASE = [0.16, 1, 0.3, 1] as const;
 const MAKES = ['Maruti Suzuki', 'Hyundai', 'Tata', 'Mahindra', 'Kia', 'Toyota', 'Honda', 'MG', 'Skoda', 'Volkswagen', 'Renault', 'Nissan'];
 const FUELS = ['Petrol', 'Diesel', 'CNG', 'Electric', 'Hybrid'];
 const YEAR = new Date().getFullYear();
@@ -108,7 +108,7 @@ export function AddCarFlow() {
           <div className="grid grid-cols-2 gap-2">
             {[0, 1].map((i) => (
               <div key={i} className="h-1.5 overflow-hidden rounded-md bg-ink-100">
-                <motion.div className="h-full rounded-md bg-ink-950" initial={false} animate={{ width: step >= i ? '100%' : '0%' }} transition={{ duration: 0.5, ease: EASE }} />
+                <motion.div className="h-full rounded-md bg-ink-950" initial={false} animate={{ width: step >= i ? '100%' : '0%' }} transition={{ duration: DUR.base, ease: EASE }} />
               </div>
             ))}
           </div>
@@ -116,13 +116,13 @@ export function AddCarFlow() {
       )}
 
       <AnimatePresence mode="wait" custom={dir}>
-        <motion.div key={step} custom={dir} variants={variants} initial="enter" animate="center" exit="exit" transition={{ duration: 0.4, ease: EASE }}>
+        <motion.div key={step} custom={dir} variants={variants} initial="enter" animate="center" exit="exit" transition={{ duration: DUR.base, ease: EASE }}>
           {step === 0 && (
             <section className="vs-surface space-y-6 p-6 sm:p-8">
               {/* Live preview: the drawing follows the model typed below */}
               <div className="rounded-xl bg-paper px-6 pb-2 pt-4">
                 <AnimatePresence mode="wait">
-                  <motion.div key={previewType} initial={reduce ? false : { opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 24 }} transition={{ duration: 0.4, ease: EASE }}>
+                  <motion.div key={previewType} initial={reduce ? false : { opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 24 }} transition={{ duration: DUR.base, ease: EASE }}>
                     <CarSilhouette type={previewType} vehicle={{ id: reg || 'new', make, model }} className="mx-auto h-28 w-full max-w-md" />
                   </motion.div>
                 </AnimatePresence>
@@ -167,7 +167,7 @@ export function AddCarFlow() {
                 <div className="mt-2 inline-flex flex-wrap rounded-2xl bg-ink-50 p-1">
                   {FUELS.map((f) => (
                     <button key={f} type="button" onClick={() => setFuel(f)} className="relative rounded-xl px-3.5 py-1.5 text-sm font-medium text-ink-700">
-                      {fuel === f && <motion.span layoutId="fuel" className="absolute inset-0 rounded-xl bg-white shadow-sm" transition={{ type: 'spring', stiffness: 500, damping: 35 }} />}
+                      {fuel === f && <motion.span layoutId="fuel" className="absolute inset-0 rounded-xl bg-white shadow-sm" transition={{ ...SPRING }} />}
                       <span className="relative">{f}</span>
                     </button>
                   ))}
@@ -253,10 +253,10 @@ export function AddCarFlow() {
           {step === 2 && saved && (
             <section className="vs-surface flex flex-col items-center gap-6 p-10 text-center">
               <div className="relative w-full max-w-sm">
-                <motion.div initial={reduce ? false : { x: -120, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ duration: 1, ease: EASE }}>
+                <motion.div initial={reduce ? false : { x: -120, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ duration: DUR.slow, ease: EASE }}>
                   <CarSilhouette vehicle={saved} className="w-full" />
                 </motion.div>
-                <motion.span initial={reduce ? false : { scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.8, type: 'spring', stiffness: 360, damping: 16 }} className="absolute -right-2 -top-2 flex h-11 w-11 items-center justify-center rounded-full bg-signal text-ink-950 shadow-lg">
+                <motion.span initial={reduce ? false : { scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.8, ...SPRING }} className="absolute -right-2 -top-2 flex h-11 w-11 items-center justify-center rounded-full bg-signal text-ink-950 shadow-lg">
                   <Check className="h-5 w-5" strokeWidth={3} />
                 </motion.span>
               </div>

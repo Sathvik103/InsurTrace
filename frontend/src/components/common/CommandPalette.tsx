@@ -41,7 +41,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
     { label: 'Check a Claim Decision', href: '/decision', icon: Scale, category: 'Actions' },
     { label: 'Add a New Vehicle', href: '/onboarding', icon: Car, category: 'Actions' },
     { label: 'Upload / Review Document', href: '/decision/extract', icon: FileText, category: 'Actions' },
-    { label: 'Verify Record Integrity (Ledger)', href: '/verification', icon: ShieldCheck, category: 'Actions' },
+    { label: 'Check a saved record', href: '/verification', icon: ShieldCheck, category: 'Actions' },
     { label: 'Fleet workspace', href: '/org/fleet', icon: Truck, category: 'Actions' },
     { label: 'Vehicle Reports & Export', href: '/reports', category: 'Actions', icon: FileText },
     { label: 'System Status & Health', href: '/settings', category: 'System', icon: ShieldCheck },

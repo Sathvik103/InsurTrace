@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useEffect } from 'react';
+import { SPRING } from '@/lib/motion';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Car, ClipboardList, FileText, Inbox, LayoutDashboard, LogOut, Settings, Share2, ShieldCheck, Truck, Wrench } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { BrandMark } from '@/components/brand/Logo';
+import { BrandLogo, BrandMark } from '@/components/brand/Logo';
 
 type Item = { href: string; label: string; icon: typeof Car };
 
@@ -84,14 +85,13 @@ export function OrgShell({ children, title, subtitle, actions }: { children: Rea
       {/* Sidebar */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 print:!hidden flex-col bg-ink-950 text-ink-200 lg:flex">
         <Link href={items[0].href} className="flex items-center gap-2.5 px-6 py-5">
-          <BrandMark size={30} />
-          <span className="font-display text-[17px] font-bold text-white">Clear<span className="text-signal">Claim</span></span>
+          <BrandLogo size="sm" inverted />
         </Link>
         <p className="px-6 pb-2 text-xs font-semibold text-white/75">{KIND_LABEL[kind]} workspace</p>
         <nav className="flex-1 space-y-1 px-3" aria-label="Workspace">
           {items.map((i) => (
             <Link key={i.href} href={i.href} aria-current={active(i.href) ? 'page' : undefined} className={`relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${active(i.href) ? 'text-white' : 'hover:bg-white/5 hover:text-white'}`}>
-              {active(i.href) && <motion.span layoutId="org-nav" className="absolute inset-0 rounded-xl bg-white/10" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
+              {active(i.href) && <motion.span layoutId="org-nav" className="absolute inset-0 rounded-xl bg-white/10" transition={{ ...SPRING }} />}
               <i.icon className="relative h-4 w-4" />
               <span className="relative">{i.label}</span>
             </Link>

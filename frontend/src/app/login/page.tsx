@@ -1,6 +1,7 @@
 'use client';
 
 import React, { Suspense, useEffect, useState } from 'react';
+import { DUR, EASE, SPRING } from '@/lib/motion';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -11,7 +12,6 @@ import { useAuth, DEMO_PERSONAS, Persona } from '@/context/AuthContext';
 import { apiFetch, describeApiError } from '@/lib/api';
 import { BrandLogo } from '@/components/brand/Logo';
 
-const EASE = [0.16, 1, 0.3, 1] as const;
 
 const ROLE_ROUTES: Record<string, string> = {
   POLICYHOLDER: '/vehicles',
@@ -118,19 +118,19 @@ function LoginContent() {
           <h2 className="max-w-md text-4xl font-semibold leading-tight tracking-tight">Understand your car insurance before you make a call.</h2>
           <ul className="space-y-3 text-ink-100">
             {['See what your insurer might pay', 'Know if claiming costs you more than it saves', 'Keep a tamper-evident history of your car'].map((t, i) => (
-              <motion.li key={t} initial={reduce ? false : { opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 + i * 0.1, ease: EASE, duration: 0.6 }} className="flex items-center gap-3">
+              <motion.li key={t} initial={reduce ? false : { opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 + i * 0.1, ease: EASE, duration: DUR.base }} className="flex items-center gap-3">
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10"><ShieldCheck className="h-3.5 w-3.5 text-forest-300" /></span>
                 {t}
               </motion.li>
             ))}
           </ul>
         </div>
-        <p className="relative text-xs text-ink-300">ClearClaim is independent. It is not an insurer and never files or decides claims.</p>
+        <p className="relative text-xs text-ink-300">Faisla is independent. It is not an insurer and never files or decides claims.</p>
       </aside>
 
       {/* Form */}
       <main className="flex items-center justify-center px-4 py-12 sm:px-8">
-        <motion.div initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: EASE }} className="w-full max-w-md space-y-8">
+        <motion.div initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: DUR.base, ease: EASE }} className="w-full max-w-md space-y-8">
           <div className="space-y-3 lg:hidden"><Link href="/"><BrandLogo size="md" /></Link></div>
           <div className="space-y-2">
             <h1 className="text-3xl font-semibold tracking-tight text-ink-900">{mode === 'signin' ? 'Welcome back' : 'Create your account'}</h1>
@@ -140,7 +140,7 @@ function LoginContent() {
           <div className="inline-flex w-full rounded-2xl bg-ink-50 p-1">
             {(['signin', 'signup'] as const).map((m) => (
               <button key={m} type="button" onClick={() => { setMode(m); setError(null); }} className="relative flex-1 rounded-xl py-2.5 text-sm font-semibold text-ink-700">
-                {mode === m && <motion.span layoutId="auth-tab" className="absolute inset-0 rounded-xl bg-white shadow-sm" transition={{ type: 'spring', stiffness: 500, damping: 35 }} />}
+                {mode === m && <motion.span layoutId="auth-tab" className="absolute inset-0 rounded-xl bg-white shadow-sm" transition={{ ...SPRING }} />}
                 <span className="relative">{m === 'signin' ? 'Sign in' : 'Create account'}</span>
               </button>
             ))}
@@ -205,7 +205,7 @@ function LoginContent() {
                 <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-forest-50 text-forest-700"><Car className="h-5 w-5" /></span>
                 <span className="flex-1">
                   <span className="block font-semibold text-ink-900">Explore with sample data</span>
-                  <span className="block text-sm text-ink-500">Try ClearClaim as a car owner with fictional cars and policies</span>
+                  <span className="block text-sm text-ink-500">Try Faisla as a car owner with fictional cars and policies</span>
                 </span>
                 <ArrowRight className="h-4 w-4 text-ink-300 transition group-hover:translate-x-0.5 group-hover:text-ink-700" />
               </button>

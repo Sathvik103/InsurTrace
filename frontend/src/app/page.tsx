@@ -1,215 +1,30 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { DUR, EASE, STAGGER } from '@/lib/motion';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
-import { useReducedMotion } from '@/lib/useReducedMotion';
-import { ArrowUpRight, Car, Fingerprint, MessageCircleQuestion, Plus, Scale, Truck, Wrench } from 'lucide-react';
+import { ArrowRight, Car, MessagesSquare, Plus, Scale, Wrench } from 'lucide-react';
 import { PublicNavbar } from '@/components/public/PublicNavbar';
 import { PublicFooter } from '@/components/public/PublicFooter';
 import { QuickCheck } from '@/components/home/QuickCheck';
 import { Hero } from '@/components/home/Hero';
-import { CountUp, EASE, Reveal, SplitWords } from '@/components/home/fx';
+import { Reveal } from '@/components/home/fx';
 import { useAssistant } from '@/context/AssistantContext';
 import { useAuth } from '@/context/AuthContext';
 import { KNOWLEDGE } from '@/content/assistantKnowledge';
-import { NCB_STEPS, rupees } from '@/lib/claimCheck';
-import { calculateDecision, RULE_VERSION } from '@/lib/engine';
-
-/* ---------------------------------------------------------------- worked example */
-// A fictional example run through the real engine, so every figure below is exact.
-const EXAMPLE = calculateDecision({
-  vehicle: { age_years: 3 },
-  policy: { idv: 600000, deductible: 1000, ncb_percentage: 35, zero_depreciation_addon: false, rule_version: RULE_VERSION },
-  repair_items: [{ category: 'plastic', cost: 12000 }],
-  estimated_base_premium_next_year: 18000,
-});
-
-function Example() {
-  const claimNow = EXAMPLE.immediate_out_of_pocket;
-  const bonus = EXAMPLE.future_ncb_impact;
-  const claimTotal = EXAMPLE.effective_claim_cost;
-  const payTotal = EXAMPLE.self_pay_cost;
-  const max = Math.max(claimTotal, payTotal);
-  return (
-    <section className="bg-paper px-5 py-20 lg:py-28">
-      <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
-        <Reveal>
-          <h2 className="mt-4 font-display text-4xl font-bold leading-[1] tracking-[-0.01em] text-ink-950 sm:text-5xl">A ₹12,000 bumper can cost more to claim.</h2>
-          <p className="mt-5 max-w-md text-lg leading-relaxed text-ink-500">
-            Insurers deduct 50% on plastic parts, you pay the deductible, and the claim resets your No-Claim Bonus at renewal. Add it up and paying the workshop yourself is often cheaper.
-          </p>
-          <p className="mt-4 text-sm text-ink-400">Example: 3-year-old car, 35% No-Claim Bonus, ₹18,000 renewal premium.</p>
-        </Reveal>
-        <Reveal>
-          <div className="rounded-2xl bg-white p-7 ring-1 ring-ink-100 sm:p-9">
-            {[
-              { label: 'If you claim', total: claimTotal, lines: [['You pay the workshop', claimNow], ['Bonus lost at renewal', bonus]] as [string, number][], win: claimTotal < payTotal },
-              { label: 'If you pay yourself', total: payTotal, lines: [['Full repair bill', payTotal]] as [string, number][], win: payTotal <= claimTotal },
-            ].map((o) => (
-              <div key={o.label} className="border-b border-ink-100 py-6 first:pt-0 last:border-0 last:pb-0">
-                <div className="flex items-baseline justify-between gap-4">
-                  <p className="font-medium text-ink-700">{o.label}</p>
-                  <p className={`tabular font-display text-3xl font-bold tracking-tight ${o.win ? 'text-ink-950' : 'text-ink-400'}`}>{rupees(o.total)}</p>
-                </div>
-                <div className="mt-3 h-2.5 overflow-hidden rounded-md bg-ink-50">
-                  <motion.div className={`h-full rounded-md ${o.win ? 'bg-signal-600' : 'bg-ink-300'}`} initial={{ width: 0 }} whileInView={{ width: `${(o.total / max) * 100}%` }} viewport={{ once: true }} transition={{ duration: 0.9, ease: EASE }} />
-                </div>
-                <dl className="mt-3 space-y-1 text-sm">
-                  {o.lines.map(([k, v]) => (
-                    <div key={k} className="flex justify-between text-ink-500">
-                      <dt>{k}</dt>
-                      <dd className="tabular">{rupees(v)}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-            ))}
-            <p className="mt-6 rounded-2xl bg-ink-950 px-4 py-3 text-sm text-white">
-              Paying yourself saves about <span className="font-semibold text-signal">{rupees(Math.abs(claimTotal - payTotal))}</span> here. Your own numbers may say the opposite, which is why we check.
-            </p>
-          </div>
-        </Reveal>
-      </div>
-    </section>
-  );
-}
-/* ---------------------------------------------------------------- steps */
-const STEPS = [
-  { icon: Car, title: 'Pick your car', body: 'A saved car, or just the year it was made. Age decides how much insurers knock off metal parts.' },
-  { icon: Wrench, title: 'Tap what’s damaged', body: 'Point at the bumper, door or windshield on a diagram and type the workshop’s quote. Or upload the PDF.' },
-  { icon: Scale, title: 'Get a straight answer', body: 'What the insurer pays, what you pay, the bonus you’d lose, and which choice costs less over three years.' },
-];
-
-function Steps() {
-  return (
-    <section id="how-it-works" className="scroll-mt-24 bg-white px-5 py-20 lg:py-28">
-      <div className="mx-auto grid max-w-6xl gap-14 lg:grid-cols-[0.9fr_1.1fr]">
-        <div className="lg:sticky lg:top-32 lg:self-start">
-          <h2 className="mt-5 font-display text-5xl font-bold leading-[0.95] tracking-[-0.01em] text-ink-950 sm:text-6xl">
-            <SplitWords text="Three taps." inView />
-            <br />
-            <SplitWords text="One answer." inView delay={0.15} />
-          </h2>
-          <p className="mt-6 max-w-sm text-lg text-ink-500">No insurance vocabulary needed. Unsure about a word? The assistant explains it in one line.</p>
-        </div>
-        <div className="relative pl-10 sm:pl-14">
-          <div className="vs-lane absolute bottom-4 left-[14px] top-4 w-1 sm:left-[18px]" />
-          <div className="space-y-16 sm:space-y-24">
-            {STEPS.map((s, i) => (
-              <Reveal key={s.title} className="relative">
-                <span className="absolute -left-10 top-1 flex h-8 w-8 items-center justify-center rounded-full bg-ink-950 font-display text-lg font-bold text-signal ring-8 ring-white sm:-left-14 sm:h-10 sm:w-10">
-                  {i + 1}
-                </span>
-                <s.icon className="h-7 w-7 text-forest-600" />
-                <h3 className="mt-4 font-display text-3xl font-bold tracking-tight text-ink-950 sm:text-4xl">{s.title}</h3>
-                <p className="mt-3 max-w-md text-lg leading-relaxed text-ink-500">{s.body}</p>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ---------------------------------------------------------------- bento */
-function NcbLadder() {
-  const reduce = useReducedMotion();
-  const steps = NCB_STEPS.slice(1); // 20 … 50
-  return (
-    <div className="flex h-40 items-end gap-2">
-      {steps.map((s, i) => (
-        <motion.div
-          key={s}
-          className="relative flex-1 rounded-t-lg bg-ink-950"
-          initial={reduce ? false : { height: 0 }}
-          whileInView={{ height: `${(s / 50) * 100}%` }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.9, delay: 0.1 * i, ease: EASE }}
-        >
-          <span className="absolute -top-6 left-1/2 -translate-x-1/2 text-sm font-semibold text-ink-500">{s}%</span>
-        </motion.div>
-      ))}
-      <motion.div
-        className="relative flex-1 rounded-t-lg bg-loss"
-        initial={reduce ? false : { height: '100%' }}
-        whileInView={{ height: '4%' }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.8, delay: 1.2, ease: [0.7, 0, 0.84, 0] }}
-      >
-        <span className="absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap text-sm font-semibold text-loss">0%</span>
-      </motion.div>
-    </div>
-  );
-}
-
-function Bento() {
-  return (
-    <section className="bg-paper px-5 py-20 lg:py-28">
-      <div className="mx-auto max-w-6xl">
-        <Reveal className="max-w-3xl">
-          <h2 className="mt-5 font-display text-4xl font-bold leading-[1] tracking-[-0.01em] text-ink-950 sm:text-6xl">The numbers insurers use. Finally out loud.</h2>
-        </Reveal>
-        <div className="mt-14 grid gap-4 md:grid-cols-6">
-          <Reveal className="md:col-span-4">
-            <div className="h-full rounded-2xl bg-white p-7 ring-1 ring-ink-100 sm:p-9">
-              <div className="flex items-start justify-between gap-6">
-                <div>
-                  <h3 className="font-display text-2xl font-bold tracking-tight text-ink-950">Your No-Claim Bonus, climbing for years</h3>
-                  <p className="mt-2 max-w-md text-ink-500">Each claim-free year raises the discount. One claim drops it to zero. ClearClaim prices that loss in rupees.</p>
-                </div>
-                <span className="hidden shrink-0 rounded-md bg-loss/10 px-3 py-1 text-xs font-semibold text-loss sm:inline">after a claim</span>
-              </div>
-              <div className="mt-10"><NcbLadder /></div>
-            </div>
-          </Reveal>
-          <Reveal className="md:col-span-2">
-            <div className="flex h-full flex-col justify-between rounded-2xl bg-ink-950 p-7 text-white sm:p-9">
-              <p className="text-xs text-white/65">Plastic bumper, ₹10,000 quote</p>
-              <div>
-                <p className="font-display text-6xl font-bold tracking-tight text-signal">
-                  <CountUp value={5000} />
-                </p>
-                <p className="mt-2 text-white/75">is yours to pay. Plastic parts lose 50% on replacement.</p>
-              </div>
-            </div>
-          </Reveal>
-          <Reveal className="md:col-span-3">
-            <div className="h-full rounded-2xl bg-signal p-7 text-ink-950 sm:p-9">
-              <Scale className="h-7 w-7" />
-              <h3 className="mt-6 font-display text-3xl font-bold tracking-tight">A verdict, with the working shown</h3>
-              <p className="mt-2 text-ink-800">Claim, pay yourself, or too close to call, and every rule behind it. Fixed rules, not AI guesses: same inputs, same answer.</p>
-            </div>
-          </Reveal>
-          <Reveal className="md:col-span-3">
-            <div className="h-full overflow-hidden rounded-2xl bg-white p-7 ring-1 ring-ink-100 sm:p-9">
-              <Fingerprint className="h-7 w-7 text-forest-600" />
-              <h3 className="mt-6 font-display text-3xl font-bold tracking-tight text-ink-950">A record you can prove later</h3>
-              <p className="mt-2 text-ink-500">Saved checks get a fingerprint. If anyone edits the record afterwards, the mismatch shows.</p>
-              <p className="mt-6 truncate rounded-xl bg-ink-50 px-3 py-2 font-mono text-xs text-ink-500">sha256 9f2c4e1a7b…d03e8c55</p>
-            </div>
-          </Reveal>
-        </div>
-      </div>
-    </section>
-  );
-}
+import { converse, Talk } from '@/lib/claimTalk';
 
 /* ---------------------------------------------------------------- try it */
 function TryIt() {
   return (
-    <section className="relative overflow-hidden bg-ink-950 px-5 py-28 text-white lg:py-36">
-      <div className="relative mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-[0.9fr_1.1fr]">
+    <section className="bg-paper px-5 py-20 lg:py-28">
+      <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[0.9fr_1.1fr]">
         <Reveal>
-          <h2 className="mt-5 font-display text-5xl font-bold leading-[0.95] tracking-[-0.01em] sm:text-6xl">
-            Your quote.
-            <br />
-            Your answer.
-          </h2>
-          <p className="mt-6 max-w-md text-lg text-white/75">Enter what the workshop quoted. Everything runs in your browser; nothing is sent anywhere.</p>
+          <h2 className="font-display text-4xl font-bold leading-[1] tracking-[-0.01em] text-ink-950 sm:text-6xl">A ₹12,000 bumper can cost more to claim.</h2>
+          <p className="mt-5 max-w-md text-lg leading-relaxed text-ink-600">You only get part of the bill back, and your No-Claim Bonus resets to zero. Move the slider and watch the answer change.</p>
         </Reveal>
-        <Reveal>
+        <Reveal delay={STAGGER}>
           <QuickCheck />
         </Reveal>
       </div>
@@ -217,110 +32,109 @@ function TryIt() {
   );
 }
 
-/* ---------------------------------------------------------------- orgs */
-function Orgs() {
-  const items = [
-    { href: '/for-fleets', icon: Truck, skin: 'bg-signal text-ink-950', soft: 'text-ink-900', title: 'Run a fleet?', body: 'Log every incident. Get the claim-or-pay plan with the lowest total cost. The bonus is lost once per vehicle, so triage bundles claims to match.' },
-    { href: '/for-workshops', icon: Wrench, skin: 'bg-ink-950 text-white', soft: 'text-white/75', title: 'Run a workshop?', body: 'Build the estimate and show the customer, line by line, what their insurer will likely cover. No surprises at handover.' },
-  ];
+/* ---------------------------------------------------------------- steps */
+const STEPS = [
+  { icon: Car, title: 'Pick your car', body: 'A saved one, or just the year it was made.' },
+  { icon: Wrench, title: 'Tap what’s damaged', body: 'Point at the part and type the workshop’s quote. Or upload it.' },
+  { icon: Scale, title: 'Get a straight answer', body: 'Claim it or pay it yourself, and what each one costs you.' },
+];
+
+function Steps() {
   return (
-    <section className="bg-white px-5 py-20 lg:py-28">
+    <section id="how-it-works" className="scroll-mt-24 bg-white px-5 py-20 lg:py-28">
       <div className="mx-auto max-w-6xl">
-        <Reveal className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-          <h2 className="max-w-2xl font-display text-4xl font-bold leading-[1] tracking-[-0.01em] text-ink-950 sm:text-6xl">Built for the people who handle the most claims.</h2>
-          <p className="max-w-xs text-ink-500">Separate workspaces for fleets and workshops, designed around how each actually works.</p>
-        </Reveal>
-        <div className="mt-14 grid gap-4 md:grid-cols-2">
-          {items.map((o) => (
-            <Reveal key={o.href}>
-              <div className={`group h-full rounded-2xl ${o.skin}`}>
-                <Link href={o.href} className="relative flex h-full min-h-[340px] flex-col justify-between p-8 sm:p-10">
-                  <div className="flex items-center justify-between">
-                    <o.icon className="h-9 w-9" />
-                    <span className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-current transition-transform duration-300 group-hover:rotate-45">
-                      <ArrowUpRight className="h-5 w-5" />
-                    </span>
-                  </div>
-                  <div>
-                    <h3 className="mt-5 font-display text-4xl font-bold tracking-tight">{o.title}</h3>
-                    <p className={`mt-3 max-w-md leading-relaxed ${o.soft}`}>{o.body}</p>
-                  </div>
-                </Link>
-              </div>
-            </Reveal>
+        <h2 className="font-display text-4xl font-bold leading-[1] tracking-[-0.01em] text-ink-950 sm:text-6xl">Three taps. One answer.</h2>
+        <ol className="mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
+          {STEPS.map((s, i) => (
+            <li key={s.title}>
+              <Reveal delay={i * STAGGER * 2}>
+                <s.icon className="h-8 w-8 text-ink-950" strokeWidth={1.75} aria-hidden="true" />
+                <h3 className="mt-5 font-display text-2xl font-bold text-ink-950">{s.title}</h3>
+                <p className="mt-2 max-w-sm leading-relaxed text-ink-500">{s.body}</p>
+              </Reveal>
+            </li>
           ))}
-        </div>
+        </ol>
       </div>
     </section>
   );
 }
 
-/* ---------------------------------------------------------------- honesty */
-function StrikeItem({ text, delay }: { text: string; delay: number }) {
-  const reduce = useReducedMotion();
-  // A background stroke on an inline span follows the text across wrapped lines.
+/* ---------------------------------------------------------------- argue */
+// A fictional case. The replies are the assistant's real ones, not written for this page.
+const CASE: Talk = { used: [], facts: { bill: 12000, material: 'plastic', ncb: 35, age: 3, premium: 18000 } };
+const OBJECTIONS = ['I’ve paid premiums for years', 'The workshop told me to claim', 'I can’t afford it right now', 'I’ll just switch insurer'];
+
+function Argue() {
+  const { open } = useAssistant();
+  const [said, setSaid] = useState(OBJECTIONS[0]);
+  const reply = useMemo(() => converse(said, CASE, { kind: 'none' }).reply.paragraphs, [said]);
   return (
-    <li className="py-1">
-      <motion.span
-        className="bg-no-repeat text-ink-400"
-        style={{ backgroundImage: 'linear-gradient(#c2321f, #c2321f)', backgroundPosition: '0 58%' }}
-        initial={reduce ? { backgroundSize: '100% 2px' } : { backgroundSize: '0% 2px' }}
-        whileInView={{ backgroundSize: '100% 2px' }}
-        viewport={{ once: true, margin: '-60px' }}
-        transition={{ duration: 0.7, delay, ease: EASE }}
-      >
-        {text}
-      </motion.span>
-    </li>
+    <section className="bg-ink-950 px-5 py-20 text-white lg:py-28">
+      <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[0.9fr_1.1fr]">
+        <Reveal>
+          <h2 className="font-display text-4xl font-bold leading-[1] tracking-[-0.01em] sm:text-6xl">Think we’re wrong? Argue.</h2>
+          <p className="mt-5 max-w-md text-lg leading-relaxed text-white/75">It takes a side, hears you out, and changes its mind when you have a good reason. It will also write the message to your insurer or workshop.</p>
+          <button type="button" onClick={() => open()} className="vs-btn-signal mt-8">
+            <MessagesSquare className="h-5 w-5" aria-hidden="true" /> Start talking
+          </button>
+        </Reveal>
+        <Reveal delay={STAGGER}>
+          <p className="text-white/75">You have a ₹12,000 bumper. We say pay it yourself. You say:</p>
+          <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Pick what you would say">
+            {OBJECTIONS.map((o) => (
+              <button key={o} type="button" aria-pressed={said === o} onClick={() => setSaid(o)} className={`rounded-lg border px-4 py-2.5 text-left text-[15px] font-semibold transition-colors ${said === o ? 'border-signal bg-signal text-ink-950' : 'border-white/25 text-white hover:border-white/60'}`}>
+                {o}
+              </button>
+            ))}
+          </div>
+          <div className="mt-8 min-h-56 sm:min-h-44" aria-live="polite">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div key={said} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: DUR.fast } }} transition={{ duration: DUR.base, ease: EASE }} className="space-y-3 text-xl leading-relaxed">
+                {reply.map((t) => <p key={t}>{t}</p>)}
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </Reveal>
+      </div>
+    </section>
   );
 }
 
-function Honesty() {
+/* ---------------------------------------------------------------- business */
+function Business() {
+  const rows = [
+    { href: '/for-fleets', title: 'Run a fleet?', body: 'Get the cheapest claim-or-pay plan across every vehicle.' },
+    { href: '/for-workshops', title: 'Run a workshop?', body: 'Show customers what their insurer will likely cover, before the work starts.' },
+  ];
   return (
-    <section className="bg-paper px-5 py-20 lg:py-28">
-      <div className="mx-auto max-w-6xl">
-        <Reveal>
-          <h2 className="mt-5 max-w-3xl font-display text-4xl font-bold leading-[1] tracking-[-0.01em] text-ink-950 sm:text-6xl">On your side of the table. Not the insurer’s.</h2>
-        </Reveal>
-        <div className="mt-16 grid gap-14 md:grid-cols-2">
-          <Reveal>
-            <p className="text-lg font-semibold text-gain">ClearClaim is</p>
-            <ul className="mt-6 space-y-4 font-display text-2xl font-medium tracking-tight sm:text-3xl">
-              {['An independent calculator', 'A tamper-evident record of your car', 'Clear about what’s estimated', 'Built on your consent'].map((t) => (
-                <li key={t}>{t}</li>
-              ))}
-            </ul>
-          </Reveal>
-          <Reveal>
-            <p className="text-lg font-semibold text-loss">ClearClaim is not</p>
-            <ul className="mt-6 space-y-4 font-display text-2xl font-medium tracking-tight sm:text-3xl">
-              {['Your insurer, or a broker', 'Approving or rejecting claims', 'Guessing with AI fraud scores', 'A guarantee of the payout'].map((t, i) => (
-                <StrikeItem key={t} text={t} delay={0.3 + i * 0.15} />
-              ))}
-            </ul>
-          </Reveal>
-        </div>
+    <section className="bg-paper px-5 py-16">
+      <div className="mx-auto grid max-w-6xl gap-4 md:grid-cols-2">
+        {rows.map((o) => (
+          <Link key={o.href} href={o.href} className="group flex items-center justify-between gap-6 rounded-xl bg-white p-6 transition-colors hover:bg-signal sm:p-8">
+            <span>
+              <span className="block font-display text-2xl font-bold text-ink-950">{o.title}</span>
+              <span className="mt-1 block text-ink-600 group-hover:text-ink-900">{o.body}</span>
+            </span>
+            <ArrowRight className="h-6 w-6 shrink-0 text-ink-950 transition-transform duration-300 ease-out-expo group-hover:translate-x-1" aria-hidden="true" />
+          </Link>
+        ))}
       </div>
     </section>
   );
 }
 
 /* ---------------------------------------------------------------- faq */
-const FAQ_IDS = ['claim-or-pay', 'ncb', 'idv', 'not-final', 'ledger', 'privacy'];
+const FAQ_IDS = ['ncb', 'not-final', 'privacy', 'ledger'];
 
 function Faq() {
-  const { open } = useAssistant();
-  const [openFaq, setOpenFaq] = useState<string | null>('claim-or-pay');
+  const [openFaq, setOpenFaq] = useState<string | null>(null);
   const faqs = FAQ_IDS.map((id) => KNOWLEDGE.find((k) => k.id === id)!).filter(Boolean);
   return (
     <section id="questions" className="scroll-mt-24 bg-white px-5 py-20 lg:py-28">
       <div className="mx-auto grid max-w-6xl gap-14 lg:grid-cols-[0.8fr_1.2fr]">
         <Reveal>
-          <h2 className="mt-5 font-display text-4xl font-bold leading-[1] tracking-[-0.01em] text-ink-950 sm:text-5xl">Car insurance, minus the jargon.</h2>
-          <p className="mt-5 text-ink-500">The assistant answers from the same reviewed guide, and says so when it doesn’t know.</p>
-          <button type="button" onClick={() => open()} className="vs-btn-secondary mt-8">
-            <MessageCircleQuestion className="h-4 w-4" /> Ask the assistant
-          </button>
+          <h2 className="font-display text-4xl font-bold leading-[1] tracking-[-0.01em] text-ink-950 sm:text-5xl">Fair questions.</h2>
         </Reveal>
         <div className="border-t border-ink-100">
           {faqs.map((f) => {
@@ -329,13 +143,13 @@ function Faq() {
               <div key={f.id} className="border-b border-ink-100">
                 <button type="button" onClick={() => setOpenFaq(isOpen ? null : f.id)} aria-expanded={isOpen} className="group flex w-full items-center justify-between gap-6 py-6 text-left">
                   <span className="font-display text-xl font-medium tracking-tight text-ink-950 transition group-hover:translate-x-1 sm:text-2xl">{f.question}</span>
-                  <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all duration-500 ${isOpen ? 'rotate-45 bg-ink-950 text-signal' : 'bg-ink-50 text-ink-700 group-hover:bg-ink-100'}`}>
+                  <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all duration-300 ${isOpen ? 'rotate-45 bg-ink-950 text-signal' : 'bg-ink-50 text-ink-700 group-hover:bg-ink-100'}`}>
                     <Plus className="h-5 w-5" />
                   </span>
                 </button>
                 <AnimatePresence initial={false}>
                   {isOpen && (
-                    <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.45, ease: EASE }} className="overflow-hidden">
+                    <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: DUR.base, ease: EASE }} className="overflow-hidden">
                       <div className="max-w-2xl space-y-3 pb-7 text-[16px] leading-relaxed text-ink-600">
                         {f.answer.map((p, i) => <p key={i} className="whitespace-pre-line">{p}</p>)}
                       </div>
@@ -358,16 +172,15 @@ function FinalCta({ checkHref }: { checkHref: string }) {
       <div className="relative overflow-hidden rounded-2xl bg-signal px-6 py-24 text-center text-ink-950 sm:py-32">
         <div className="relative">
           <h2 className="mx-auto max-w-5xl font-display text-[clamp(3rem,10vw,8rem)] font-bold leading-[0.9] tracking-[-0.01em]">
-            <SplitWords text="Know before" inView />
+            Know before
             <br />
-            <SplitWords text="you claim." inView delay={0.15} />
+            you claim.
           </h2>
-          <p className="mx-auto mt-8 max-w-md text-balance text-lg text-ink-900">Free. Two minutes. No insurer ever sees it unless you share it.</p>
+          <p className="mx-auto mt-8 max-w-md text-balance text-lg text-ink-900">Free, and it takes two minutes.</p>
           <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <Link href={checkHref} className="vs-btn-primary px-7 py-4 text-base">
                 Check my claim
               </Link>
-            <Link href="/onboarding" className="vs-btn-secondary border-transparent px-7 py-4 text-base">Add my car</Link>
           </div>
         </div>
       </div>
@@ -383,12 +196,10 @@ export default function HomePage() {
       <PublicNavbar tone="dark" />
       <main>
         <Hero checkHref={checkHref} />
-        <Example />
-        <Steps />
         <TryIt />
-        <Bento />
-        <Orgs />
-        <Honesty />
+        <Steps />
+        <Argue />
+        <Business />
         <Faq />
         <FinalCta checkHref={checkHref} />
       </main>

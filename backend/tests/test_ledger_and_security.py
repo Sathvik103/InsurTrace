@@ -312,7 +312,7 @@ def test_secret_key_env_alias(monkeypatch):
 
 
 def test_root_endpoint():
-    assert client.get("/").json()["service"] == "ClearClaim API"
+    assert client.get("/").json()["service"] == "Faisla API"
     assert client.head("/").status_code == 200
 
 

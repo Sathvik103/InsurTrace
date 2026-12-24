@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'Terms of use',
-  description: 'The terms for using ClearClaim.',
+  description: 'The terms for using Faisla.',
   alternates: { canonical: '/terms' },
 };
 

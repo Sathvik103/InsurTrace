@@ -4,31 +4,29 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowRight, ArrowUp, Check, Copy, MessagesSquare, RotateCcw, X } from 'lucide-react';
 import { useReducedMotion } from '@/lib/useReducedMotion';
-import { ArrowUp, BookOpen, Calculator, MessageCircleQuestion, Activity, X, RotateCcw } from 'lucide-react';
+import { DUR, EASE, SPRING, STAGGER } from '@/lib/motion';
 import { useAssistant } from '@/context/AssistantContext';
-import { answer, AssistantAnswer, needsStatus, StatusSnapshot } from '@/lib/assistantEngine';
-import { LAST_REVIEWED, STARTER_QUESTIONS } from '@/content/assistantKnowledge';
+import { useAuth } from '@/context/AuthContext';
+import { needsStatus, StatusSnapshot } from '@/lib/assistantEngine';
+import { converse, EMPTY_TALK, Figures, Reply, Talk, toSituation } from '@/lib/claimTalk';
+import { overallRecommendation, rupees } from '@/lib/claimCheck';
 import { apiFetch } from '@/lib/api';
 import type { SystemStatus } from '@/lib/useSystemStatus';
-import { BrandMark } from '@/components/brand/Logo';
 import { KEYS } from '@/lib/storage';
 
 interface Message {
   id: number;
   role: 'user' | 'assistant';
   text?: string;
-  answer?: AssistantAnswer;
+  answer?: Reply;
 }
+type Thread = { messages: Message[]; talk: Talk };
+type Engine = 'device' | 'claude';
 
-const STORAGE_KEY = KEYS.assistantThread;
-
-const SOURCE_LABEL: Record<AssistantAnswer['source'], { label: string; Icon: typeof BookOpen }> = {
-  guide: { label: `ClearClaim insurance guide · reviewed ${LAST_REVIEWED}`, Icon: BookOpen },
-  'your-result': { label: 'Calculated from your result on this page', Icon: Calculator },
-  'system-status': { label: 'Live system status', Icon: Activity },
-  none: { label: 'No matching guide entry', Icon: MessageCircleQuestion },
-};
+/** Pages inside the app shell have their own Ask button, so the floating one stays away. */
+const HAS_OWN_BUTTON = /^\/(vehicles|decision|verification|reports|settings|onboarding)(\/|$)/;
 
 async function loadStatus(): Promise<StatusSnapshot> {
   try {
@@ -44,50 +42,95 @@ async function loadStatus(): Promise<StatusSnapshot> {
   }
 }
 
+function restoreThread(): Thread {
+  const empty = { messages: [], talk: EMPTY_TALK };
+  if (typeof window === 'undefined') return empty;
+  try {
+    const t = JSON.parse(sessionStorage.getItem(KEYS.assistantThread) || 'null') as Thread | null;
+    return t && Array.isArray(t.messages) && t.talk ? t : empty;
+  } catch {
+    return empty;
+  }
+}
+
+/** Asks Claude through our API. Sends the recent turns and the figures, never names or number plates. */
+async function askClaude(messages: Message[], talk: Talk): Promise<Reply> {
+  const turns = messages.slice(-15).map((m) => ({ role: m.role, text: (m.text ?? m.answer?.paragraphs.join('\n\n') ?? '').slice(0, 3000) })).filter((t) => t.text);
+  while (turns[0]?.role === 'assistant') turns.shift();
+  const res = await apiFetch<{ text: string; figures: Record<string, number> | null }>('/api/v1/assistant/chat', { method: 'POST', body: { turns, situation: toSituation(talk.facts) }, timeoutMs: 60000 });
+  return {
+    paragraphs: res.text.split(/\n{2,}/),
+    source: 'your-result',
+    figures: res.figures ? { claim: res.figures.you_pay_workshop_if_claiming + res.figures.bonus_lost_over_3_years, pay: res.figures.paying_yourself_costs, over: '3 years' } : undefined,
+  };
+}
+
 export function AssistantWidget() {
-  const pathname = usePathname(); // these pages have an action button to clear on phones
+  const pathname = usePathname();
   const { isOpen, open, close, context, consumePendingQuestion, pendingQuestion } = useAssistant();
+  const { status: authStatus } = useAuth();
   const reduce = useReducedMotion();
-  const [messages, setMessages] = useState<Message[]>(() => {
-    // Restore this tab's conversation (the panel is closed on first render, so no hydration mismatch).
-    if (typeof window === 'undefined') return [];
-    try {
-      return JSON.parse(sessionStorage.getItem(STORAGE_KEY) || '[]') as Message[];
-    } catch {
-      return [];
-    }
-  });
+  const [thread, setThread] = useState<Thread>(restoreThread);
   const [input, setInput] = useState('');
   const [thinking, setThinking] = useState(false);
+  const [claudeReady, setClaudeReady] = useState(false);
+  const [engine, setEngine] = useState<Engine>(() => (typeof window !== 'undefined' && localStorage.getItem(KEYS.assistantEngine) === 'claude' ? 'claude' : 'device'));
+  const { messages } = thread;
   const idRef = useRef(messages.reduce((m, x) => Math.max(m, x.id), 0) + 1);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const signedIn = authStatus === 'authenticated';
+  const useClaude = engine === 'claude' && claudeReady && signedIn;
 
   useEffect(() => {
     try {
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(messages.slice(-40)));
+      sessionStorage.setItem(KEYS.assistantThread, JSON.stringify({ messages: messages.slice(-40), talk: thread.talk }));
     } catch {}
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
-  }, [messages, thinking, reduce]);
+  }, [messages, thread.talk, thinking, reduce]);
+
+  useEffect(() => {
+    if (!isOpen || !signedIn) return;
+    apiFetch<{ model_enabled: boolean }>('/api/v1/assistant/status', { anonymous: true, timeoutMs: 20000 })
+      .then((s) => setClaudeReady(s.model_enabled))
+      .catch(() => setClaudeReady(false));
+  }, [isOpen, signedIn]);
+
+  const chooseEngine = (e: Engine) => {
+    setEngine(e);
+    try {
+      localStorage.setItem(KEYS.assistantEngine, e);
+    } catch {}
+  };
 
   const ask = useCallback(
     async (question: string) => {
       const q = question.trim();
       if (!q || thinking) return;
       setInput('');
-      setMessages((m) => [...m, { id: idRef.current++, role: 'user', text: q }]);
+      const mine: Message = { id: idRef.current++, role: 'user', text: q };
+      setThread((t) => ({ ...t, messages: [...t.messages, mine] }));
       setThinking(true);
       const status = needsStatus(q) ? await loadStatus() : undefined;
-      // A short pause so the reply reads as a response rather than a flash.
-      await new Promise((r) => setTimeout(r, reduce ? 0 : 380));
-      const reply = answer(q, context, status);
-      setMessages((m) => [...m, { id: idRef.current++, role: 'assistant', answer: reply }]);
+      // The device always follows the conversation, so it can take over at any point.
+      const local = converse(q, thread.talk, context, status);
+      let reply = local.reply;
+      if (useClaude) {
+        try {
+          reply = await askClaude([...thread.messages, mine], local.talk);
+        } catch {
+          reply = { ...local.reply, paragraphs: [...local.reply.paragraphs, '(Claude didn’t answer, so this came from the on-device assistant.)'] };
+        }
+      } else {
+        await new Promise((r) => setTimeout(r, reduce ? 0 : 420)); // long enough to read as a reply
+      }
+      setThread((t) => ({ messages: [...t.messages, { id: idRef.current++, role: 'assistant', answer: reply }], talk: local.talk }));
       setThinking(false);
     },
-    [context, thinking, reduce]
+    [context, thinking, reduce, thread, useClaude]
   );
 
-  // Questions sent from elsewhere in the app ("Ask about this").
+  // Questions sent from elsewhere in the app.
   useEffect(() => {
     if (isOpen && pendingQuestion) {
       const q = consumePendingQuestion();
@@ -106,31 +149,30 @@ export function AssistantWidget() {
     };
   }, [isOpen, close]);
 
-  const hasResult = context.kind === 'claim-result';
-  const starters = hasResult ? ['Explain my result', ...STARTER_QUESTIONS.slice(1)] : STARTER_QUESTIONS;
+  const rec = context.kind === 'claim-result' ? overallRecommendation(context.result) : null;
+  const opening = rec === 'CLAIM' ? 'I’d claim this one. Change my mind.' : rec === 'SELF-PAY' ? 'I’d pay this one yourself. Change my mind.' : rec ? 'This one’s close. Let’s talk it through.' : 'What happened to the car?';
+  const starters = rec
+    ? [rec === 'CLAIM' ? 'Argue the other side' : 'Convince me to claim', 'I can’t afford it right now', 'At what bill should I claim?', rec === 'CLAIM' ? 'Draft a message to my insurer' : 'Draft a message to the workshop']
+    : ['I have a repair quote', 'I just had an accident', 'The other driver hit me', 'The workshop told me to claim'];
+  const lastId = messages[messages.length - 1]?.id;
 
   return (
     <>
       <AnimatePresence>
-        {!isOpen && (
+        {!isOpen && !HAS_OWN_BUTTON.test(pathname) && (
           <motion.button
             key="launcher"
             type="button"
             onClick={() => open()}
-            initial={{ opacity: 0, scale: 0.8, y: 12 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.8, y: 12 }}
-            whileHover={{ y: -2 }}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 12, transition: { duration: DUR.fast } }}
             whileTap={{ scale: 0.96 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-            className={`fixed ${['/decision', '/onboarding'].includes(pathname) ? 'bottom-[164px]' : 'bottom-[92px]'} right-4 z-[60] print:hidden lg:bottom-6 lg:right-6 flex items-center gap-2.5 rounded-md bg-ink-950 p-3 text-sm sm:py-3 sm:pl-3.5 sm:pr-5 font-semibold text-white shadow-[0_12px_32px_-8px_rgba(19,27,51,0.6)]`}
-            aria-label="Open the ClearClaim Assistant"
+            transition={SPRING}
+            className="fixed bottom-4 right-4 z-[60] flex h-13 w-13 items-center justify-center rounded-xl bg-ink-950 text-signal shadow-[0_10px_28px_-8px_rgba(19,27,51,0.55)] ring-1 ring-white/15 transition-colors hover:bg-ink-800 lg:bottom-6 lg:right-6 print:hidden"
+            aria-label="Talk to the assistant"
           >
-            <span className="relative flex h-7 w-7 items-center justify-center rounded-full bg-white/10">
-              <MessageCircleQuestion className="h-4 w-4 text-signal" aria-hidden="true" />
-              {hasResult && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-signal ring-2 ring-ink-950" />}
-            </span>
-            <span className="hidden sm:inline">{hasResult ? 'Explain my result' : 'Ask ClearClaim'}</span>
+            <MessagesSquare className="h-6 w-6" aria-hidden="true" />
           </motion.button>
         )}
       </AnimatePresence>
@@ -138,123 +180,74 @@ export function AssistantWidget() {
       <AnimatePresence>
         {isOpen && (
           <>
-            <motion.div
-              key="scrim"
-              className="fixed inset-0 z-[60] bg-ink-950/20 backdrop-blur-[2px] md:hidden"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={close}
-            />
+            <motion.div key="scrim" className="fixed inset-0 z-[60] bg-ink-900/40 md:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: DUR.fast }} onClick={close} />
             <motion.section
               key="panel"
               role="dialog"
-              aria-label="ClearClaim Assistant"
+              aria-label="Assistant"
               aria-modal="false"
-              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={reduce ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.96 }}
-              transition={{ type: 'spring', stiffness: 380, damping: 34 }}
-              style={{ transformOrigin: 'bottom right' }}
-              className="fixed inset-x-0 bottom-0 z-[61] flex h-[88dvh] flex-col overflow-hidden rounded-t-[28px] border border-ink-100 bg-white shadow-[0_24px_64px_-16px_rgba(19,27,51,0.35)] md:inset-x-auto md:bottom-6 md:right-6 md:h-[min(640px,calc(100dvh-48px))] md:w-[400px] md:rounded-2xl"
+              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 32 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, y: 32, transition: { duration: DUR.fast, ease: EASE } }}
+              transition={SPRING}
+              className="fixed inset-x-0 bottom-0 z-[61] flex h-[90dvh] flex-col overflow-hidden rounded-t-2xl bg-white shadow-[0_24px_64px_-16px_rgba(19,27,51,0.45)] ring-1 ring-ink-100 md:inset-x-auto md:bottom-6 md:right-6 md:h-[min(700px,calc(100dvh-48px))] md:w-[420px] md:rounded-2xl"
             >
-              {/* Header */}
-              <header className="relative flex items-center gap-3 border-b border-ink-100 bg-ink-50 px-5 py-4">
-                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white shadow-sm ring-1 ring-ink-100">
-                  <BrandMark size={24} />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <h2 className="text-[15px] font-semibold text-ink-900">ClearClaim Assistant</h2>
-                  <p className="truncate text-xs text-ink-500">Plain-language help · not your insurer</p>
-                </div>
+              <header className="flex items-center gap-1 bg-ink-950 py-3 pl-5 pr-3 text-white">
+                <h2 className="flex-1 font-display text-xl font-bold">Talk it through</h2>
                 {messages.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setMessages([])}
-                    className="rounded-md p-2 text-ink-400 transition hover:bg-ink-100 hover:text-ink-700"
-                    aria-label="Start a new conversation"
-                  >
+                  <button type="button" onClick={() => setThread({ messages: [], talk: EMPTY_TALK })} className="rounded-md p-2.5 text-white/75 transition-colors hover:bg-white/10 hover:text-white" aria-label="Start a new conversation">
                     <RotateCcw className="h-4 w-4" />
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={close}
-                  className="rounded-md p-2 text-ink-400 transition hover:bg-ink-100 hover:text-ink-700"
-                  aria-label="Close assistant"
-                >
+                <button type="button" onClick={close} className="rounded-md p-2.5 text-white/75 transition-colors hover:bg-white/10 hover:text-white" aria-label="Close">
                   <X className="h-5 w-5" />
                 </button>
               </header>
 
-              {/* Messages */}
-              <div ref={listRef} className="flex-1 space-y-4 overflow-y-auto px-5 py-5" aria-live="polite">
+              {claudeReady && signedIn && <EnginePicker engine={engine} onChoose={chooseEngine} />}
+
+              <div ref={listRef} className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 py-6" aria-live="polite">
                 {messages.length === 0 && (
-                  <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="space-y-5">
-                    <div className="space-y-2">
-                      <p className="text-2xl font-semibold tracking-tight text-ink-900">Hi, how can I help?</p>
-                      <p className="text-sm leading-relaxed text-ink-600">
-                        {hasResult
-                          ? 'I can walk you through the result on your screen, line by line, or explain any insurance term.'
-                          : 'Ask about claims, No-Claim Bonus, IDV, deductibles, or how ClearClaim works. I answer from ClearClaim’s insurance guide and never guess.'}
-                      </p>
-                    </div>
-                    <div className="flex flex-col gap-2">
+                  <div>
+                    <p className="font-display text-3xl font-bold leading-tight text-ink-950">{opening}</p>
+                    <p className="mt-2 text-ink-500">{rec ? 'Push back, ask what-ifs, or have me argue the other side.' : 'Tell me in your own words. I’ll take a side, and you can argue with it.'}</p>
+                    <div className="mt-6 flex flex-col items-start gap-2">
                       {starters.map((q, i) => (
-                        <motion.button
-                          key={q}
-                          type="button"
-                          onClick={() => ask(q)}
-                          initial={{ opacity: 0, x: -8 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          transition={{ delay: 0.15 + i * 0.05 }}
-                          className={`group flex items-center justify-between rounded-2xl border px-4 py-3 text-left text-sm font-medium transition ${
-                            i === 0 && hasResult
-                              ? 'border-forest-200 bg-forest-50 text-forest-800 hover:border-forest-300'
-                              : 'border-ink-100 bg-white text-ink-800 hover:border-ink-200 hover:bg-ink-50'
-                          }`}
-                        >
-                          {q}
-                          <ArrowUp className="h-4 w-4 rotate-45 text-ink-300 transition group-hover:text-ink-600" />
-                        </motion.button>
+                        <motion.div key={q} initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 + i * STAGGER, duration: DUR.base, ease: EASE }}>
+                          <Suggestion text={q} onClick={() => ask(q)} />
+                        </motion.div>
                       ))}
                     </div>
-                  </motion.div>
+                  </div>
                 )}
 
                 {messages.map((m) =>
                   m.role === 'user' ? (
-                    <motion.div key={m.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex justify-end">
-                      <p className="max-w-[85%] rounded-2xl rounded-br-lg bg-ink-950 px-4 py-2.5 text-sm text-white">{m.text}</p>
-                    </motion.div>
+                    <motion.p key={m.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: DUR.base, ease: EASE }} className="ml-auto w-fit max-w-[85%] whitespace-pre-line rounded-xl rounded-br-sm bg-ink-950 px-4 py-2.5 text-[15px] text-white">
+                      {m.text}
+                    </motion.p>
                   ) : (
-                    <AssistantBubble key={m.id} reply={m.answer!} onAsk={ask} onNavigate={close} />
+                    <AssistantTurn key={m.id} reply={m.answer!} latest={m.id === lastId} onAsk={ask} onNavigate={close} />
                   )
                 )}
 
                 {thinking && (
-                  <div className="flex items-center gap-1.5 px-1" aria-label="Assistant is answering">
+                  <div className="flex h-6 items-center gap-1.5" role="status" aria-label="Writing an answer">
                     {[0, 1, 2].map((i) => (
-                      <motion.span
-                        key={i}
-                        className="h-2 w-2 rounded-full bg-ink-300"
-                        animate={{ y: [0, -4, 0], opacity: [0.5, 1, 0.5] }}
-                        transition={{ duration: 0.9, repeat: Infinity, delay: i * 0.15 }}
-                      />
+                      <motion.span key={i} className="h-2 w-2 rounded-full bg-ink-300" animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 1, repeat: Infinity, delay: i * 0.15 }} />
                     ))}
                   </div>
                 )}
               </div>
 
-              {/* Composer */}
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
                   ask(input);
                 }}
-                className="border-t border-ink-100 bg-white p-3"
+                className="border-t border-ink-100 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
               >
-                <div className="flex items-end gap-2 rounded-2xl border border-ink-200 bg-ink-50/40 p-1.5 pl-4 transition focus-within:border-forest-400 focus-within:bg-white focus-within:ring-4 focus-within:ring-forest-500/10">
+                <div className="flex items-end gap-2 rounded-xl border border-ink-200 p-1.5 pl-4 transition-colors focus-within:border-ink-950">
                   <textarea
                     ref={inputRef}
                     value={input}
@@ -266,23 +259,15 @@ export function AssistantWidget() {
                       }
                     }}
                     rows={1}
-                    maxLength={300}
-                    placeholder="Ask a question…"
-                    aria-label="Your question"
-                    className="max-h-28 min-h-[40px] flex-1 resize-none bg-transparent py-2.5 text-sm text-ink-900 placeholder:text-ink-400 focus:outline-none"
+                    maxLength={600}
+                    placeholder={messages.length ? 'Reply' : 'My bumper is cracked, they quoted ₹12,000'}
+                    aria-label="Your message"
+                    className="field-sizing-content max-h-28 min-h-10 flex-1 resize-none bg-transparent py-2 text-base text-ink-900 placeholder:text-ink-400 focus:outline-none"
                   />
-                  <button
-                    type="submit"
-                    disabled={!input.trim() || thinking}
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink-950 text-white transition hover:bg-ink-800 disabled:bg-ink-200"
-                    aria-label="Send"
-                  >
-                    <ArrowUp className="h-4 w-4" />
+                  <button type="submit" disabled={!input.trim() || thinking} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-ink-950 text-white transition-colors hover:bg-ink-800 disabled:bg-ink-100 disabled:text-ink-400" aria-label="Send">
+                    <ArrowUp className="h-5 w-5" />
                   </button>
                 </div>
-                <p className="px-2 pt-2 text-center text-[11px] text-ink-400">
-                  General guidance only. Your policy wording and insurer decide your claim.
-                </p>
               </form>
             </motion.section>
           </>
@@ -292,55 +277,89 @@ export function AssistantWidget() {
   );
 }
 
-function AssistantBubble({ reply, onAsk, onNavigate }: { reply: AssistantAnswer; onAsk: (q: string) => void; onNavigate: () => void }) {
-  const { label, Icon } = SOURCE_LABEL[reply.source];
+function EnginePicker({ engine, onChoose }: { engine: Engine; onChoose: (e: Engine) => void }) {
   return (
-    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 30 }} className="space-y-2.5">
-      <div className="max-w-[92%] space-y-2.5 rounded-2xl rounded-bl-lg border border-ink-100 bg-white px-4 py-3.5 text-sm leading-relaxed text-ink-800 shadow-[0_1px_2px_rgba(19,27,51,0.04)]">
-        {reply.paragraphs.map((p, i) => (
-          <motion.p
-            key={i}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.08 * i }}
-            className="whitespace-pre-line"
-          >
-            {p}
-          </motion.p>
+    <div className="border-b border-ink-100 px-5 py-3">
+      <div className="flex rounded-lg bg-ink-50 p-1" role="radiogroup" aria-label="Who answers">
+        {([['device', 'On this device'], ['claude', 'Claude AI']] as const).map(([k, label]) => (
+          <button key={k} type="button" role="radio" aria-checked={engine === k} onClick={() => onChoose(k)} className={`relative flex-1 rounded-md px-3 py-1.5 text-sm font-semibold transition-colors ${engine === k ? 'text-ink-950' : 'text-ink-500 hover:text-ink-900'}`}>
+            {engine === k && <motion.span layoutId="assistant-engine" transition={SPRING} className="absolute inset-0 rounded-md bg-white shadow-sm" />}
+            <span className="relative">{label}</span>
+          </button>
         ))}
-        {reply.links && reply.links.length > 0 && (
-          <div className="flex flex-wrap gap-2 pt-1">
-            {reply.links.map((l) => (
-              <Link
-                key={l.href}
-                href={l.href}
-                onClick={onNavigate}
-                className="inline-flex items-center gap-1 rounded-md bg-ink-950 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-ink-800"
-              >
-                {l.label} →
-              </Link>
-            ))}
-          </div>
-        )}
-        <p className="flex items-center gap-1.5 border-t border-ink-50 pt-2 text-[11px] text-ink-400">
-          <Icon className="h-3 w-3" aria-hidden="true" />
-          {label}
-        </p>
       </div>
-      {reply.followUps && reply.followUps.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {reply.followUps.map((q) => (
-            <button
-              key={q}
-              type="button"
-              onClick={() => onAsk(q)}
-              className="rounded-md border border-ink-100 bg-white px-3 py-1.5 text-xs font-medium text-ink-700 transition hover:border-forest-300 hover:bg-forest-50 hover:text-forest-800"
-            >
-              {q}
-            </button>
-          ))}
+      <p className="mt-2 text-sm text-ink-500">
+        {engine === 'claude' ? 'Your messages and claim figures go to Anthropic to write the answer. Your name and number plate are not added.' : 'Private: nothing you type leaves this browser.'}
+      </p>
+    </div>
+  );
+}
+
+function Suggestion({ text, onClick }: { text: string; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="rounded-lg border border-ink-200 bg-white px-3.5 py-2 text-left text-sm font-medium text-ink-800 transition-colors hover:border-ink-950 active:bg-ink-50">
+      {text}
+    </button>
+  );
+}
+
+function AssistantTurn({ reply, latest, onAsk, onNavigate }: { reply: Reply; latest: boolean; onAsk: (q: string) => void; onNavigate: () => void }) {
+  return (
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: DUR.base, ease: EASE }} className="space-y-3">
+      <div className="max-w-[94%] space-y-2.5 text-[15px] leading-relaxed text-ink-900">
+        {reply.paragraphs.map((p, i) => <p key={i} className="whitespace-pre-line">{p}</p>)}
+      </div>
+      {reply.figures && <FiguresBar figures={reply.figures} />}
+      {reply.draft && <Draft text={reply.draft} />}
+      {reply.links?.map((l) => (
+        <Link key={l.href} href={l.href} onClick={onNavigate} className="flex w-fit items-center gap-1.5 text-sm font-semibold text-ink-950 underline-offset-4 hover:underline">
+          {l.label} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
+      ))}
+      {latest && !!reply.followUps?.length && (
+        <div className="flex flex-wrap gap-2 pt-1">
+          {reply.followUps.map((q) => <Suggestion key={q} text={q} onClick={() => onAsk(q)} />)}
         </div>
       )}
     </motion.div>
+  );
+}
+
+function FiguresBar({ figures: f }: { figures: Figures }) {
+  const max = Math.max(f.claim, f.pay, 1);
+  return (
+    <figure className="rounded-lg bg-paper p-4">
+      {[{ label: 'Claim', v: f.claim, win: f.claim < f.pay }, { label: 'Pay yourself', v: f.pay, win: f.pay <= f.claim }].map((o, i) => (
+        <div key={o.label} className={i ? 'mt-3' : ''}>
+          <div className="flex justify-between text-sm">
+            <span className="text-ink-600">{o.label}</span>
+            <span className={`tabular font-semibold ${o.win ? 'text-ink-950' : 'text-ink-500'}`}>{rupees(o.v)}</span>
+          </div>
+          <div className="mt-1 h-1.5 overflow-hidden rounded-sm bg-ink-100">
+            <motion.div className={`h-full rounded-sm ${o.win ? 'bg-ink-950' : 'bg-ink-300'}`} style={{ originX: 0 }} initial={{ scaleX: 0 }} animate={{ scaleX: o.v / max }} transition={{ duration: DUR.slow, delay: i * STAGGER, ease: EASE }} />
+          </div>
+        </div>
+      ))}
+      <figcaption className="mt-3 text-xs text-ink-500">Estimated total cost to you over {f.over}</figcaption>
+    </figure>
+  );
+}
+
+function Draft({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {}
+  };
+  return (
+    <div className="rounded-lg bg-paper p-4">
+      <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-ink-800">{text}</pre>
+      <button type="button" onClick={copy} className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-ink-950 underline-offset-4 hover:underline">
+        {copied ? <Check className="h-4 w-4 text-gain" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />} {copied ? 'Copied' : 'Copy'}
+      </button>
+    </div>
   );
 }

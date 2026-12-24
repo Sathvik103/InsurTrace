@@ -1,7 +1,7 @@
 """
 Ledger service: commits and verifies record fingerprints through the configured
-Fabric adapter. Every result is tagged with network_mode REAL_FABRIC, MOCK or
-UNAVAILABLE. MOCK is only possible outside production with ALLOW_MOCK_BLOCKCHAIN=true.
+adapter. Every result is tagged with network_mode REAL_FABRIC, HASH_CHAIN (the
+app's own append-only log), MOCK or UNAVAILABLE. MOCK is only possible outside production with ALLOW_MOCK_BLOCKCHAIN=true.
 """
 
 import asyncio
@@ -22,6 +22,10 @@ def _mock_allowed() -> bool:
     return s.allow_mock_blockchain and not s.is_production
 
 
+def _mode(result: Dict[str, Any]) -> str:
+    return "HASH_CHAIN" if result.get("network_mode") == "HASH_CHAIN" else "REAL_FABRIC"
+
+
 async def commit_event_to_ledger(vehicle_id: str, event_type: str, entity_id: str, local_hash: str,
                                  timestamp: Optional[str] = None) -> Dict[str, Any]:
     adapter = get_fabric_adapter()
@@ -35,7 +39,7 @@ async def commit_event_to_ledger(vehicle_id: str, event_type: str, entity_id: st
     if result.get("success"):
         return {
             "success": True,
-            "network_mode": "REAL_FABRIC",
+            "network_mode": _mode(result),
             "transaction_id": result.get("transaction_id"),
             "timestamp": result.get("timestamp", timestamp),
             "source": adapter.mode,
@@ -70,16 +74,19 @@ async def verify_event_from_ledger(vehicle_id: str, timestamp: str, entity_id: s
         ledger_hash = res.get("localDataHash")
         return {
             "status": "VERIFIED" if ledger_hash == current_hash else "INTEGRITY_MISMATCH",
-            "network_mode": "REAL_FABRIC",
+            "network_mode": _mode(res),
             "expected_hash": ledger_hash,
             "actual_hash": current_hash,
             "ledger_record": res.get("record"),
             "source": adapter.mode,
         }
 
-    if res.get("network_mode") == "REAL_FABRIC":
-        return {"status": "NOT_FOUND", "network_mode": "REAL_FABRIC",
-                "error": res.get("error", "Event not found on Fabric ledger"), "source": adapter.mode}
+    if res.get("chain_broken"):
+        return {"status": "CHAIN_BROKEN", "network_mode": _mode(res), "error": res.get("error"), "source": adapter.mode}
+
+    if res.get("network_mode") in ("REAL_FABRIC", "HASH_CHAIN"):
+        return {"status": "NOT_FOUND", "network_mode": res["network_mode"],
+                "error": res.get("error", "Event not found on the ledger"), "source": adapter.mode}
 
     if _mock_allowed():
         return {"status": "MOCK_VERIFIED", "network_mode": "MOCK", "expected_hash": current_hash,

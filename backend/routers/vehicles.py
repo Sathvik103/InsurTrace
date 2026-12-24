@@ -113,7 +113,7 @@ def _day(value: Any, default: str = "") -> str:
 async def get_vehicle_timeline(vehicle_id: str, profile: dict = Depends(get_current_profile)):
     """
     Chronological history for the vehicle. Each event states where it came from;
-    `blockchain_verified` is true only for records whose fingerprint is COMMITTED on Fabric.
+    `blockchain_verified` is true only for records whose fingerprint is COMMITTED on a ledger (Fabric or the integrity log).
     """
     require_vehicle_access(profile, vehicle_id)
     v_rows = supabase.table("vehicles").select("*").eq("id", vehicle_id).execute().data
@@ -126,7 +126,7 @@ async def get_vehicle_timeline(vehicle_id: str, profile: dict = Depends(get_curr
     events.append({
         "date": _day(vehicle.get("created_at")),
         "event_type": "REGISTRATION",
-        "title": "Vehicle added to ClearClaim",
+        "title": "Vehicle added to Faisla",
         "description": f"{vehicle['make']} {vehicle['model']} ({vehicle['manufacture_year']}), registration {vehicle['registration_number']}",
         "provenance_type": "DEMO_RECORD" if demo else "USER_PROVIDED_RECORD",
         "actor": "Owner",
@@ -139,10 +139,10 @@ async def get_vehicle_timeline(vehicle_id: str, profile: dict = Depends(get_curr
         events.append({
             "date": _day(o.get("start_date")),
             "event_type": "OWNERSHIP",
-            "title": "Ownership recorded in ClearClaim",
+            "title": "Ownership recorded in Faisla",
             "description": f"Linked to {owner_name}",
             "provenance_type": "DEMO_RECORD" if demo else "DATABASE_RECORD",
-            "actor": "ClearClaim account",
+            "actor": "Faisla account",
             "blockchain_verified": False,
         })
 

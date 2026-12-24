@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { EASE, SPRING } from '@/lib/motion';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useReducedMotion } from '@/lib/useReducedMotion';
@@ -11,7 +12,6 @@ import { metalDepreciation } from '@/lib/engine';
 import { rupees } from '@/lib/claimCheck';
 import { TOTAL_LOSS_RATIO } from '@/lib/repairOrSell';
 
-const EASE = [0.16, 1, 0.3, 1] as const;
 const CATS = Object.keys(CATEGORY_LABEL) as XCategory[];
 const SHORT: Record<XCategory, string> = { metal: 'Metal', plastic: 'Plastic', glass: 'Glass', fiberglass: 'Fibre', labour: 'Labour', consumables: 'Consumable' };
 
@@ -159,7 +159,7 @@ export function XRay({
             <button type="button" role="switch" aria-checked={policy.zeroDep} onClick={() => onPolicyChange({ ...policy, zeroDep: !policy.zeroDep })} className="flex w-full items-center justify-between rounded-2xl border border-ink-100 px-4 py-2.5 text-sm font-medium text-ink-800">
               Zero-dep cover
               <span className={`relative h-6 w-11 rounded-full transition-colors ${policy.zeroDep ? 'bg-ink-950' : 'bg-ink-200'}`}>
-                <motion.span layout className={`absolute top-1 h-4 w-4 rounded-full ${policy.zeroDep ? 'right-1 bg-signal' : 'left-1 bg-white'}`} transition={{ type: 'spring', stiffness: 600, damping: 32 }} />
+                <motion.span layout className={`absolute top-1 h-4 w-4 rounded-full ${policy.zeroDep ? 'right-1 bg-signal' : 'left-1 bg-white'}`} transition={{ ...SPRING }} />
               </span>
             </button>
           </div>

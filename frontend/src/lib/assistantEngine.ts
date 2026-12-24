@@ -1,17 +1,14 @@
 /**
- * ClearClaim Assistant answer engine.
- *
- * Deterministic and local: answers come from the curated knowledge base, from
- * the result the user is currently viewing (already loaded in the browser, so
- * no extra data access), or from the live system status. Nothing is sent to a
- * third-party model, and nothing is made up: when no answer fits, it says so.
+ * The assistant's look-ups: the reviewed guide, the result on screen, and the
+ * live system status. The conversation itself is lib/claimTalk.ts. When nothing
+ * fits, it says so instead of guessing.
  */
 
-import { KNOWLEDGE, KnowledgeEntry, KnowledgeLink } from '@/content/assistantKnowledge';
-import { EngineResult, PolicyInputs, rupees, threeYearPremiumImpact, verdictFor } from '@/lib/claimCheck';
+import { KNOWLEDGE, type KnowledgeEntry, type KnowledgeLink } from '@/content/assistantKnowledge';
+import { type EngineResult, type PolicyInputs, type RepairLine, rupees, threeYearPremiumImpact, verdictFor } from '@/lib/claimCheck';
 
 export type AssistantContextData =
-  | { kind: 'claim-result'; result: EngineResult; policy: PolicyInputs; vehicleName?: string }
+  | { kind: 'claim-result'; result: EngineResult; policy: PolicyInputs; items: RepairLine[]; vehicleName?: string }
   | { kind: 'none' };
 
 export interface AssistantAnswer {
@@ -89,7 +86,7 @@ function explainStatus(s: StatusSnapshot): AssistantAnswer {
   if (!s.reachable) {
     return {
       paragraphs: [
-        'I can’t reach the ClearClaim server right now, so I can’t check the live status. If the server has been idle it can take up to a minute to wake up. Try again shortly.',
+        'I can’t reach the Faisla server right now, so I can’t check the live status. If the server has been idle it can take up to a minute to wake up. Try again shortly.',
       ],
       source: 'system-status',
       links: [{ label: 'System status', href: '/settings?tab=status' }],
@@ -97,14 +94,14 @@ function explainStatus(s: StatusSnapshot): AssistantAnswer {
   }
   const ledger =
     s.ledgerStatus === 'CONNECTED'
-      ? 'The integrity ledger is connected, so saved records are anchored straight away.'
-      : s.ledgerStatus === 'DEGRADED'
-        ? 'The integrity ledger is partly available. Some anchoring may be delayed.'
-        : 'The integrity ledger is not connected to this deployment right now. Records are still saved, and their fingerprints wait as “pending” until you retry.';
+      ? s.ledgerMode === 'hash_chain'
+        ? 'The integrity log is working, so saved records are sealed straight away.'
+        : 'The Hyperledger Fabric ledger is connected, so saved records are sealed straight away.'
+      : 'The integrity log isn’t answering right now. Records are still saved, and you can seal them later from Verify.';
   const data =
     s.dataMode === 'DEMO_SANDBOX'
       ? 'This deployment runs on the demo sandbox: records are fictional and reset when the server restarts.'
-      : 'Your records are stored in the ClearClaim database.';
+      : 'Your records are stored in the Faisla database.';
   return {
     paragraphs: [ledger, data, 'Your financial estimates do not depend on the ledger.'],
     source: 'system-status',
@@ -114,7 +111,7 @@ function explainStatus(s: StatusSnapshot): AssistantAnswer {
 
 export function answer(query: string, ctx: AssistantContextData, status?: StatusSnapshot): AssistantAnswer {
   const q = normalise(query);
-  if (!q) return { paragraphs: ['Ask me anything about your car insurance or ClearClaim.'], source: 'none' };
+  if (!q) return { paragraphs: ['Ask me anything about your car insurance or Faisla.'], source: 'none' };
 
   if (ctx.kind === 'claim-result' && RESULT_INTENT.test(q)) return explainResult(ctx);
   if (status && STATUS_INTENT.test(q)) return explainStatus(status);
@@ -141,9 +138,9 @@ export function answer(query: string, ctx: AssistantContextData, status?: Status
 
   return {
     paragraphs: [
-      'I don’t have a reliable answer to that, and I’d rather not guess. I can help with motor-insurance basics (IDV, NCB, deductibles, depreciation), claims, and how ClearClaim works. For anything specific to your policy wording, please check with your insurer.',
+      'I don’t have a reliable answer to that, and I’d rather not guess. I can help with motor-insurance basics (IDV, NCB, deductibles, depreciation), claims, and how Faisla works. For anything specific to your policy wording, please check with your insurer.',
     ],
-    followUps: (best ? [best, ...rest] : []).slice(0, 3).map((r) => r.entry.question).concat(best ? [] : ['What is ClearClaim and who is it for?']),
+    followUps: (best ? [best, ...rest] : []).slice(0, 3).map((r) => r.entry.question).concat(best ? [] : ['What is Faisla and who is it for?']),
     source: 'none',
   };
 }

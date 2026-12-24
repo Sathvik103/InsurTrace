@@ -37,7 +37,7 @@ export default function OrgRecordsPage() {
   };
 
   return (
-    <OrgShell title="Saved records" subtitle="Claim decisions you saved. They live in ClearClaim only and are never sent to an insurer.">
+    <OrgShell title="Saved records" subtitle="Claim decisions you saved. They live in Faisla only and are never sent to an insurer.">
       {error != null && <ApiErrorNotice error={error} />}
       <div className="overflow-hidden rounded-2xl border border-ink-100 bg-white">
         {rows === null ? (
@@ -60,7 +60,7 @@ export default function OrgRecordsPage() {
                     </div>
                     <span className={`inline-flex w-fit items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold ${anchored ? 'bg-gain-soft text-gain' : 'bg-amber-50 text-amber-800'}`}>
                       {anchored ? <ShieldCheck className="h-3.5 w-3.5" /> : <Clock className="h-3.5 w-3.5" />}
-                      {anchored ? 'Anchored' : r.ledger?.network_mode === 'MOCK' ? 'Sample · no ledger' : 'Anchoring pending'}
+                      {anchored ? 'Sealed' : r.ledger?.network_mode === 'MOCK' ? 'Sample' : 'Not sealed yet'}
                     </span>
                   </Link>
                 </li>

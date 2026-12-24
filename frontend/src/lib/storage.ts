@@ -1,5 +1,5 @@
 /**
- * Every key ClearClaim keeps in the browser, in one place.
+ * Every key the app keeps in the browser, in one place.
  * localStorage survives restarts; sessionStorage lasts for one tab.
  */
 export const KEYS = {
@@ -12,6 +12,7 @@ export const KEYS = {
   workshopDraft: 'cc_workshop_estimate', // local: workshop estimate draft
   extractHandoff: 'cc_extract_handoff', // session: reviewed PDF values on their way to the claim check
   assistantThread: 'cc_assistant_thread', // session
+  assistantEngine: 'cc_assistant_engine', // local: 'claude' when the user switched the assistant to it
   systemStatus: 'cc_system_status', // session: cached status for 60 s
 } as const;
 

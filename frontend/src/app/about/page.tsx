@@ -25,13 +25,13 @@ const PRINCIPLES = [
   {
     n: '04',
     title: 'Honest about limits',
-    body: 'ClearClaim is not an insurer, does not file or decide claims, and is not connected to insurer systems or VAHAN. Where something is an estimate or a sample, the screen says so.',
+    body: 'Faisla is not an insurer, does not file or decide claims, and is not connected to insurer systems or VAHAN. Where something is an estimate or a sample, the screen says so.',
   },
 ];
 
 const BUILT = [
   ['Calculations', 'A deterministic engine that runs in your browser and on our server. 305 test cases check that both give identical answers.'],
-  ['Saved records', 'Each saved check gets a SHA-256 fingerprint. When a ledger is connected, the fingerprint is anchored on a Hyperledger Fabric network, so later edits can be detected. The status page shows whether a ledger is connected right now.'],
+  ['Saved records', 'Each saved check gets a SHA-256 fingerprint. The fingerprint goes into an append-only integrity log where every entry is chained to the one before, so a later edit to a record, or to the log, can be detected.'],
   ['Reading PDFs', 'Text-based policy schedules and estimates are read with fixed rules. The file is processed and not kept. Photographed or scanned pages can’t be read yet.'],
   ['Hosting', 'Website on Vercel, server on Render (Singapore), database and sign-in on Supabase.'],
 ];
@@ -45,7 +45,7 @@ export default function AboutPage() {
           compact
           title="Know the numbers"
           accent="before you call anyone."
-          body="A small car insurance claim can quietly cost more than the repair, once you lose your No-Claim Bonus. ClearClaim exists so car owners, fleets and workshops in India can see that clearly, in plain language, before deciding."
+          body="A small car insurance claim can quietly cost more than the repair, once you lose your No-Claim Bonus. Faisla exists so car owners, fleets and workshops in India can see that clearly, in plain language, before deciding."
         />
 
         <section className="bg-paper px-5 py-24">

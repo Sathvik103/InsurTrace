@@ -62,7 +62,7 @@ def _ledger_row(claim_id: str) -> Optional[dict]:
 
 
 async def _anchor(ledger_row: dict, vehicle_id: str) -> dict:
-    """Attempts the Fabric commit for an existing ledger reference and persists the outcome."""
+    """Attempts the ledger commit for an existing ledger reference and persists the outcome."""
     from services.blockchain_service import commit_event_to_ledger
 
     result = await commit_event_to_ledger(
@@ -245,7 +245,7 @@ async def get_claim_details(claim_id: str, profile: dict = Depends(get_current_p
         "documents": documents,
         "ml_intelligence_disclosure": {
             "status": "DATA_LIMITED",
-            "reason": "ClearClaim does not have access to a validated, licensed claims dataset, so fraud and severity models are not trained. No ML scores are produced.",
+            "reason": "Faisla does not have access to a validated, licensed claims dataset, so fraud and severity models are not trained. No ML scores are produced.",
             "integrity_commitment": "Financial figures come from deterministic rules; no synthetic fraud probabilities are presented.",
             "available_features": ["Deterministic depreciation & payout rules", "Rules-based PDF extraction"],
         },

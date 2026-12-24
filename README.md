@@ -1,13 +1,13 @@
-# ClearClaim
+# Faisla
 
-**Know if a car insurance claim is worth it.** ClearClaim shows Indian car owners, fleets and
+**Know if a car insurance claim is worth it.** Faisla shows Indian car owners, fleets and
 workshops what an insurer is likely to pay on a repair, what they will pay, and whether claiming
 or paying directly costs less once the No-Claim Bonus is counted.
 
 - Live site: https://insur-trace.vercel.app
 - How it is built (interactive): https://insur-trace.vercel.app/system
 
-ClearClaim is independent: it is not an insurer, it never files or decides claims, and every
+Faisla is independent: it is not an insurer, it never files or decides claims, and every
 figure it shows is an estimate from standard motor-insurance rules.
 
 ## What it does
@@ -22,8 +22,9 @@ figure it shows is an estimate from standard motor-insurance rules.
 | Fleet triage: the claim-or-pay plan with the lowest total cost across vehicles | `/org/fleet` |
 | Workshop estimates customers can understand | `/org/workshop` |
 | Sharing records with a workshop or insurer, time-limited and revocable | `/decision/consent` |
-| Tamper-evident records: fingerprints on a Hyperledger Fabric ledger | `/verification` |
-| Guide and assistant (no language model) | `/learn`, the Ask button |
+| Sealed records: fingerprints in an append-only hash chain, or Hyperledger Fabric | `/verification` |
+| An assistant that takes a side, argues, runs what-ifs and drafts messages | every page |
+| Plain-language guide | `/learn` |
 
 ## Repository
 
@@ -41,7 +42,7 @@ Start with [docs/architecture.md](docs/architecture.md) for a map of the code.
 ## Run it locally
 
 ```bash
-# API on http://localhost:8000 (in-memory demo data, no ledger)
+# API on http://localhost:8000 (in-memory demo data)
 cd backend
 python -m venv venv
 venv/Scripts/pip install -r requirements-dev.txt     # macOS/Linux: venv/bin/pip
@@ -56,7 +57,7 @@ npm run dev
 
 On the sign-in page choose **Explore with sample data** to try it without an account. Reading
 photos needs [Tesseract](https://github.com/tesseract-ocr/tesseract) installed; PDFs work without it.
-To run the ledger locally, see [docs/ledger.md](docs/ledger.md).
+To run Hyperledger Fabric locally, see [docs/ledger.md](docs/ledger.md).
 
 ## Tests
 

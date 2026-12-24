@@ -1,8 +1,8 @@
 /**
- * ClearClaim Fabric gateway.
+ * Faisla Fabric gateway.
  *
  * A small authenticated HTTP service that sits next to a Fabric peer network
- * and exposes RecordEvent / VerifyEvent / GetVehicleHistory to the ClearClaim API.
+ * and exposes RecordEvent / VerifyEvent / GetVehicleHistory to the Faisla API.
  * It is called server-to-server only (no browser CORS), requires the
  * X-Gateway-Key header, and runs the peer CLI via execFile (no shell), so request
  * values can never be interpreted as shell syntax.

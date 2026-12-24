@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { DUR, EASE } from '@/lib/motion';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { CheckCircle2, CircleAlert, CircleDashed, Download, Mail, Share2 } from 'lucide-react';
@@ -14,7 +15,6 @@ import { orgHomeFor, ORG_ROLES } from '@/components/org/OrgShell';
 import { ApiErrorNotice } from '@/components/common/ApiErrorNotice';
 import { BRAND } from '@/lib/brand';
 
-const EASE = [0.16, 1, 0.3, 1] as const;
 
 interface Profile {
   email?: string | null;
@@ -41,7 +41,7 @@ function Card({ title, children, delay = 0 }: { title: string; children: React.R
     <motion.section
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.45, ease: EASE, delay }}
+      transition={{ duration: DUR.base, ease: EASE, delay }}
       className="rounded-2xl border border-ink-100 bg-white p-6"
     >
       <h2 className="text-lg font-semibold text-ink-900">{title}</h2>
@@ -83,7 +83,7 @@ export default function SettingsPage() {
       const url = URL.createObjectURL(new Blob([JSON.stringify(body, null, 2)], { type: 'application/json' }));
       const a = document.createElement('a');
       a.href = url;
-      a.download = `clearclaim-my-data-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `faisla-my-data-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
       toast.success('Your data was downloaded.');
