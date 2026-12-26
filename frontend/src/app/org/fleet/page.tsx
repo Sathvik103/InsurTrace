@@ -180,6 +180,7 @@ export default function FleetTriagePage() {
           method: 'POST',
           timeoutMs: 60000,
           body: {
+            request_id: i.incident.id,
             vehicle_id: vp.vehicle.id,
             estimated_repair_cost: i.incident.amount,
             status: 'DRAFT',

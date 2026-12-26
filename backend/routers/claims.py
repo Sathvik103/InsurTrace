@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from dependencies import get_current_profile, supabase
 from services.access import accessible_vehicle_ids, claim_vehicle_id, require_claim_access, require_vehicle_access
 from services.rate_limit import limiter, sensitive_limit
+from services.save_once import find, insert_once, record_id
 
 router = APIRouter(prefix="/claims", tags=["Claims"])
 
@@ -18,6 +19,8 @@ CLAIM_CREATOR_ROLES = {"POLICYHOLDER", "FLEET_OPERATOR", "ADMIN"}
 
 
 class ClaimCreate(BaseModel):
+    # Sent again unchanged when the browser retries, so one save never becomes two records.
+    request_id: Optional[uuid.UUID] = None
     vehicle_id: Optional[str] = Field(default=None, max_length=100)
     # Accepts either the policy record ID or the printed policy number.
     policy_id: Optional[str] = Field(default=None, max_length=100)
@@ -133,17 +136,23 @@ async def create_claim(claim: ClaimCreate, profile: dict = Depends(get_current_p
         raise HTTPException(status_code=422, detail="The selected policy does not belong to this vehicle.")
     require_vehicle_access(profile, vehicle_id)
 
+    # The content is part of the ID: a check changed after a failed save is a new record.
+    content = claim.model_dump_json(exclude={"request_id"})
+    claim_id = record_id(profile["id"], claim.request_id, "claim", content)
+
     accident_id = None
-    if claim.accident_date or claim.accident_description:
-        accident = supabase.table("accidents").insert({
+    if (claim.accident_date or claim.accident_description) and not (claim.request_id and find("claims", claim_id)):
+        accident = insert_once("accidents", {
+            "id": record_id(profile["id"], claim.request_id, "accident", content),
             "vehicle_id": vehicle_id,
             "accident_date": (claim.accident_date or datetime.date.today()).isoformat(),
             "description": claim.accident_description,
-        }).execute().data[0]
+        })
         accident_id = accident["id"]
 
     now = datetime.datetime.now(datetime.timezone.utc)
     record = {
+        "id": claim_id,
         "claim_number": f"VS-{now:%Y%m%d}-{uuid.uuid4().hex[:6].upper()}",
         "policy_id": (policy or {}).get("id"),
         "vehicle_id": vehicle_id,
@@ -160,11 +169,12 @@ async def create_claim(claim: ClaimCreate, profile: dict = Depends(get_current_p
         "created_by": profile["id"],
         "created_at": now.isoformat(),
     }
-    c_data = supabase.table("claims").insert(record).execute().data[0]
+    c_data = insert_once("claims", record)
 
     # The claim is now saved. Anchoring its fingerprint on the ledger is a
     # separate, retryable step whose outcome never undoes the save.
-    ledger = supabase.table("ledger_references").insert({
+    ledger = insert_once("ledger_references", {
+        "id": record_id(profile["id"], claim.request_id, "ledger", content),
         "event_type": "CLAIM_CREATED",
         "entity_id": c_data["id"],
         "entity_table": "claims",
@@ -172,8 +182,10 @@ async def create_claim(claim: ClaimCreate, profile: dict = Depends(get_current_p
         "sync_status": "PENDING",
         "org_id": profile.get("organization_id"),
         "created_at": c_data.get("created_at"),
-    }).execute().data[0]
-    ledger = await _anchor(ledger, vehicle_id)
+    })
+    # A repeat finishes what the first attempt left undone, unless the claim has moved on since.
+    if ledger.get("sync_status") != "COMMITTED" and get_canonical_hash(c_data) == ledger["local_data_hash"]:
+        ledger = await _anchor(ledger, vehicle_id)
 
     return {
         **c_data,

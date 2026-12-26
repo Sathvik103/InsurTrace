@@ -7,17 +7,21 @@ as the rest of the product. Nothing is stored: the browser sends the recent
 turns with each request.
 """
 
+import asyncio
 import datetime
+import importlib
 import json
 import logging
-from typing import Any, Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
-import anthropic
 from pydantic import ValidationError
 
 from config import get_settings
 from services.financial_engine.calculator import calculate_decision
 from services.financial_engine.models import ClaimDecisionInput
+
+if TYPE_CHECKING:
+    import anthropic
 
 logger = logging.getLogger(__name__)
 
@@ -89,11 +93,13 @@ def enabled() -> bool:
     return bool(get_settings().anthropic_api_key)
 
 
-_client: Optional[anthropic.AsyncAnthropic] = None
+_client: Optional["anthropic.AsyncAnthropic"] = None
 
 
-def _get_client() -> anthropic.AsyncAnthropic:
+def _get_client() -> "anthropic.AsyncAnthropic":
     global _client
+    import anthropic
+
     if _client is None:
         _client = anthropic.AsyncAnthropic(api_key=get_settings().anthropic_api_key, timeout=45.0, max_retries=1)
     return _client
@@ -128,6 +134,10 @@ def run_calculation(args: Dict[str, Any]) -> Dict[str, Any]:
 
 async def reply(turns: List[Dict[str, str]], situation: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     """Answers the last user turn. Returns the text and the last calculation it used."""
+    # Loaded on first use, off the event loop: it is most of the API's start-up time,
+    # and a sleeping free-tier server pays that on every wake-up.
+    anthropic = await asyncio.to_thread(importlib.import_module, "anthropic")
+
     messages: List[Dict[str, Any]] = [{"role": t["role"], "content": t["text"]} for t in turns]
     if situation:
         messages[-1]["content"] = f"<situation>{json.dumps(situation)}</situation>\n\n{messages[-1]['content']}"

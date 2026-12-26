@@ -1,5 +1,6 @@
 import datetime
 import re
+import uuid
 from typing import Any, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -7,6 +8,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from dependencies import get_current_profile, supabase
 from services.access import accessible_vehicle_ids, require_vehicle_access
+from services.save_once import insert_once, record_id
 
 router = APIRouter(prefix="/vehicles", tags=["Vehicles"])
 
@@ -44,6 +46,11 @@ class VehicleBase(BaseModel):
         return cleaned
 
 
+class VehicleCreate(VehicleBase):
+    # Sent again unchanged when the browser retries, so the retry finds the car it already saved.
+    request_id: Optional[uuid.UUID] = None
+
+
 class VehicleResponse(VehicleBase):
     id: str
     created_at: Optional[Any] = None
@@ -71,25 +78,27 @@ async def get_vehicle(vehicle_id: str, profile: dict = Depends(get_current_profi
 
 @router.post("", response_model=VehicleResponse)
 @router.post("/", response_model=VehicleResponse)
-async def create_vehicle(vehicle: VehicleBase, profile: dict = Depends(get_current_profile)):
+async def create_vehicle(vehicle: VehicleCreate, profile: dict = Depends(get_current_profile)):
     if profile.get("role") not in VEHICLE_CREATOR_ROLES:
         raise HTTPException(status_code=403, detail="Your role cannot register vehicles.")
-    existing = supabase.table("vehicles").select("id").eq("registration_number", vehicle.registration_number).execute().data
-    if existing:
+    vehicle_id = record_id(profile["id"], vehicle.request_id, "vehicle")
+    taken = supabase.table("vehicles").select("id").eq("registration_number", vehicle.registration_number).execute().data
+    if taken and taken[0]["id"] != vehicle_id:
         raise HTTPException(status_code=409, detail="A vehicle with this registration number is already registered.")
 
     # Omit unset fields so the insert works on databases that haven't added the
     # newest optional columns yet (e.g. od_premium before migration 003).
-    data = vehicle.model_dump(exclude_none=True)
+    data = {"id": vehicle_id, **vehicle.model_dump(exclude_none=True, exclude={"request_id"})}
     # Only administrators may create seeded demo records.
     data["is_demo"] = bool(vehicle.is_demo) and profile.get("role") == "ADMIN"
-    v_data = supabase.table("vehicles").insert(data).execute().data[0]
+    v_data = insert_once("vehicles", data)
 
-    supabase.table("ownership_history").insert({
+    insert_once("ownership_history", {
+        "id": record_id(profile["id"], vehicle.request_id, "ownership"),
         "vehicle_id": v_data["id"],
         "owner_profile_id": profile["id"],
         "start_date": datetime.date.today().isoformat(),
-    }).execute()
+    })
     return v_data
 
 

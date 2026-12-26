@@ -43,12 +43,14 @@ export function LedgerCommitPanel({ buildPayload, disabled, onSaved }: LedgerCom
   const [retrying, setRetrying] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [claim, setClaim] = useState<SavedClaim | null>(null);
+  // Kept across retries: if an earlier try did get through, the API returns that record instead of a second one.
+  const [requestId] = useState(() => crypto.randomUUID());
 
   const save = async () => {
     setSaving(true);
     setError(null);
     try {
-      const saved = await apiFetch<SavedClaim>('/api/v1/claims', { method: 'POST', body: buildPayload(), timeoutMs: 60000 });
+      const saved = await apiFetch<SavedClaim>('/api/v1/claims', { method: 'POST', body: { ...buildPayload(), request_id: requestId }, timeoutMs: 60000 });
       setClaim(saved);
       onSaved?.(saved);
     } catch (e) {

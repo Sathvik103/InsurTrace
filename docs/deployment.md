@@ -35,8 +35,10 @@ Checks after a deploy:
 - `GET /ready` shows the data mode and ledger mode
 - `GET /api/v1/system/status` shows every part honestly, including what is not connected
 
-The free plan sleeps after about 15 idle minutes; the first request then takes 30 to 60 seconds,
-and the website shows a waking-up message meanwhile. Demo-sandbox data lives in memory and resets
+The free plan sleeps after about 15 idle minutes; the first request then takes 30 to 60 seconds.
+The website wakes it as soon as someone opens a page, holds requests until it answers, and says why
+it is waiting. Keep imports light: Python start-up is part of that wait, so the Claude library is
+loaded only when the assistant first uses it. Demo-sandbox data lives in memory and resets
 on restart.
 
 ## Website on Vercel

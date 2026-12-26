@@ -6,6 +6,7 @@ import { AuthProvider } from "@/context/AuthContext";
 import { VehicleProvider } from "@/context/VehicleContext";
 import { Toaster } from "sonner";
 import { AssistantProvider } from "@/context/AssistantContext";
+import { ServerWaker } from "@/components/common/ServerWaker";
 import { AssistantWidget } from "@/components/assistant/AssistantWidget";
 import { BRAND } from "@/lib/brand";
 
@@ -76,6 +77,7 @@ export default function RootLayout({
             </AssistantProvider>
           </VehicleProvider>
         </AuthProvider>
+        <ServerWaker />
         <Toaster position="top-right" richColors closeButton />
       </body>
     </html>
