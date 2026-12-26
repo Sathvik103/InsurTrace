@@ -11,6 +11,7 @@ import { apiFetch, ApiError } from '@/lib/api';
 import { ApiErrorNotice } from '@/components/common/ApiErrorNotice';
 import { PartCategory, rupees } from '@/lib/claimCheck';
 import { saveHandoff } from '@/lib/extractHandoff';
+import { gstRate, withGst } from '@/lib/quoteGst';
 import { useAssistant } from '@/context/AssistantContext';
 import { useVehicle } from '@/context/VehicleContext';
 import { XRay } from '@/components/xray/XRay';
@@ -33,6 +34,10 @@ interface ExtractResponse {
   extracted_fields: Record<string, ExtractedField> & {
     line_items?: { part_name: string; category: string; estimated_cost: number; source_page?: number }[];
     gst?: number | null;
+    /** Null when the quote's total doesn't settle it. */
+    items_include_gst?: boolean | null;
+    total_parts?: number;
+    total_labour?: number;
     document_total?: number | null;
     grand_total?: number | null;
   };
@@ -90,6 +95,7 @@ export default function DocumentsPage() {
   const [values, setValues] = useState<Record<string, string>>({});
   const [edited, setEdited] = useState<Record<string, boolean>>({});
   const [items, setItems] = useState<LineItem[]>([]);
+  const [addGst, setAddGst] = useState(false);
 
   const run = useCallback(
     async (f: File, type: DocType, sample = false) => {
@@ -124,6 +130,7 @@ export default function DocumentsPage() {
               page: i.source_page,
             }))
           );
+          setAddGst(data.extracted_fields.items_include_gst === false);
           setValues({ total: data.extracted_fields.document_total ? String(data.extracted_fields.document_total) : '' });
         }
       } catch (e) {
@@ -159,6 +166,14 @@ export default function DocumentsPage() {
   };
 
   const itemsTotal = items.reduce((s, i) => s + (parseFloat(i.cost) || 0), 0);
+  // GST follows the prices if the user edits them.
+  const extracted = result?.extracted_fields;
+  const rate = extracted?.items_include_gst === true ? null : gstRate((extracted?.total_parts || 0) + (extracted?.total_labour || 0), extracted?.gst);
+  const gstAdded = addGst && rate !== null;
+  const pricedItems = items
+    .filter((i) => parseFloat(i.cost) > 0)
+    .map((i) => ({ label: i.label || 'Repair item', category: i.category, cost: parseFloat(i.cost) }));
+  const billItems = gstAdded ? withGst(pricedItems, rate) : pricedItems;
   const num = (k: string) => {
     const n = parseFloat((values[k] || '').replace(/[^\d.]/g, ''));
     return Number.isFinite(n) ? n : undefined;
@@ -178,7 +193,8 @@ export default function DocumentsPage() {
       });
     } else {
       saveHandoff({
-        items: items.filter((i) => parseFloat(i.cost) > 0).map((i) => ({ label: i.label || 'Repair item', category: i.category, cost: parseFloat(i.cost) })),
+        items: billItems,
+        gstAdded,
         total: items.length ? undefined : num('total'),
       });
     }
@@ -364,19 +380,42 @@ export default function DocumentsPage() {
                     </AnimatePresence>
                   </ul>
                   <button type="button" onClick={() => setItems((all) => [...all, { label: '', category: 'metal', cost: '', edited: true }])} className="vs-btn-secondary mt-3 py-2"><Plus className="h-4 w-4" /> Add an item</button>
-                  <div className="mt-5 flex flex-col gap-1 border-t border-ink-100 pt-4 text-sm sm:flex-row sm:justify-between">
-                    <span className="text-ink-600">Total of items (before GST)</span>
-                    <span className="tabular text-lg font-semibold text-ink-900">{rupees(itemsTotal)}</span>
+                  <div className="mt-5 space-y-2 border-t border-ink-100 pt-4 text-sm">
+                    <p className="flex justify-between gap-4">
+                      <span className="text-ink-600">Total of items</span>
+                      <span className="tabular font-semibold text-ink-900">{rupees(itemsTotal)}</span>
+                    </p>
+                    {rate !== null && (
+                      <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4">
+                        <span className="flex items-center gap-2.5 text-ink-600">
+                          <input type="checkbox" checked={addGst} onChange={(e) => setAddGst(e.target.checked)} className="h-5 w-5 shrink-0 accent-ink-950" />
+                          Add GST ({Math.round(rate * 1000) / 10}%)
+                        </span>
+                        <span className={`tabular font-semibold ${addGst ? 'text-ink-900' : 'text-ink-500 line-through'}`}>{rupees(itemsTotal * rate)}</span>
+                      </label>
+                    )}
+                    <p className="flex justify-between gap-4 border-t border-ink-100 pt-2">
+                      <span className="font-semibold text-ink-900">Bill used in the claim check</span>
+                      <span className="tabular text-lg font-semibold text-ink-900">{rupees(billItems.reduce((s, i) => s + i.cost, 0))}</span>
+                    </p>
+                    <p className="text-xs text-ink-500">
+                      {extracted?.items_include_gst === true
+                        ? 'These prices already include GST: they add up to the total on your quote.'
+                        : rate === null
+                          ? 'We found no GST amount. If the workshop adds GST, enter prices that include it.'
+                          : extracted?.items_include_gst === false
+                            ? 'The items plus GST match the total on your quote.'
+                            : 'We’re not sure whether these prices already include GST. Tick the box if it is added on top.'}
+                    </p>
                   </div>
-                  {result.extracted_fields.gst ? <p className="mt-1 text-xs text-ink-500">The document also lists GST of {rupees(result.extracted_fields.gst)}. Insurers usually reimburse GST on admissible amounts.</p> : null}
-                
+
                   {items.some((i) => parseFloat(i.cost) > 0) && (
                     <div className="mt-6 border-t border-ink-100 pt-5">
                       <h3 className="mb-3 font-display text-xl font-bold tracking-tight text-ink-950">Who pays for what</h3>
                       <XRay
                         editable={false}
                         compact
-                        lines={items.map((it, k) => ({ id: `x${k}`, label: it.label, category: (it.category === 'fiberglass' ? 'fiberglass' : it.category) as XCategory, cost: parseFloat(it.cost) || 0 }))}
+                        lines={billItems.map((it, k) => ({ id: `x${k}`, label: it.label, category: it.category as XCategory, cost: it.cost }))}
                         policy={{
                           ageYears: selectedVehicle ? Math.max(0, new Date().getFullYear() - selectedVehicle.manufacture_year) : 3,
                           deductible: 1000,

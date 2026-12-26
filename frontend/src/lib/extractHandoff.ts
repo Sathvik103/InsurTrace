@@ -22,6 +22,8 @@ export interface ExtractHandoff {
     registrationNumber?: string;
   };
   items?: HandoffItem[];
+  /** True when GST was added to each item's cost. */
+  gstAdded?: boolean;
   total?: number;
 }
 
