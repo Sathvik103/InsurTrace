@@ -51,13 +51,14 @@ on restart.
 
 ## Database on Supabase
 
-Run `database/schema.sql`, then the files in `database/migrations` in order. 1 to 3 are
-applied to the live project; 4 must be applied before records can be sealed there:
+Run `database/schema.sql`, then the files in `database/migrations` in order. All five are
+applied to the live project:
 
 1. `001_secure_signup_role.sql`: sign-up can never choose an insurer, surveyor or admin role
 2. `002_align_schema_with_api.sql`: columns the API uses; demo organisations
 3. `003_org_signup_and_premium.sql`: fleet and workshop sign-up; renewal premium per vehicle
 4. `004_integrity_log.sql`: the append-only log that seals saved records
+5. `005_lock_down_browser_access.sql`: browsers can no longer write to any table (this let users make themselves admin)
 
 ## Running locally
 
@@ -82,6 +83,7 @@ Tesseract on your machine; without it the API explains that only PDFs can be rea
 cd backend && venv/Scripts/python -m pytest          # API tests (ledger tests skipped)
 cd frontend && npm run test:unit                     # engine parity, triage, body types, repair-or-sell
 cd frontend && npm run lint && npx tsc --noEmit      # lint and types
+cd database/tests && npm install && npm test         # database permissions, on an in-memory Postgres
 ```
 
 To check the production image: `docker build -t clearclaim-api backend`.
