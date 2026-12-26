@@ -9,6 +9,7 @@
  */
 
 import { getAuthToken, supabase } from '@/lib/supabase';
+import { markAwake, markUnknown, waitForServer } from '@/lib/wake';
 
 const configuredBase = process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/$/, '') || '';
 const isProductionBuild = process.env.NODE_ENV === 'production';
@@ -118,7 +119,7 @@ async function resolveToken(): Promise<string | null> {
 export interface ApiOptions extends Omit<RequestInit, 'body'> {
   /** JSON body (serialised automatically) or FormData. */
   body?: unknown;
-  /** Milliseconds before the request is aborted. Default 30s (free-tier hosts can cold-start slowly). */
+  /** Milliseconds before the request is aborted. Default 30s. Waking a sleeping server is not counted. */
   timeoutMs?: number;
   /** Send without the Authorization header. */
   anonymous?: boolean;
@@ -142,6 +143,8 @@ export async function apiFetch<T = unknown>(path: string, options: ApiOptions = 
     if (token) finalHeaders.set('Authorization', `Bearer ${token}`);
   }
 
+  await waitForServer(signal);
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort('timeout'), timeoutMs);
   signal?.addEventListener('abort', () => controller.abort(signal.reason));
@@ -150,15 +153,17 @@ export async function apiFetch<T = unknown>(path: string, options: ApiOptions = 
   try {
     res = await fetch(getApiEndpoint(path), { ...rest, headers: finalHeaders, body: payload, signal: controller.signal });
   } catch (e) {
+    if (signal?.aborted) throw e;
+    markUnknown();
     if (controller.signal.aborted && controller.signal.reason === 'timeout') {
       throw new ApiError('timeout', `Request to ${path} timed out`);
     }
-    if (signal?.aborted) throw e;
     throw new ApiError('network', `Network request to ${path} failed`);
   } finally {
     clearTimeout(timer);
   }
 
+  markAwake();
   const requestId = res.headers.get('x-request-id') || undefined;
   const text = await res.text();
   let data: unknown = undefined;
