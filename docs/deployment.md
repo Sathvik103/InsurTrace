@@ -51,8 +51,8 @@ on restart.
 
 ## Database on Supabase
 
-Run `database/schema.sql`, then the files in `database/migrations` in order. 1 to 4 are
-applied to the live project; 5 is not yet:
+Run `database/schema.sql`, then the files in `database/migrations` in order. All five are
+applied to the live project:
 
 1. `001_secure_signup_role.sql`: sign-up can never choose an insurer, surveyor or admin role
 2. `002_align_schema_with_api.sql`: columns the API uses; demo organisations
