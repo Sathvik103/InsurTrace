@@ -51,6 +51,7 @@ export function ClaimCheckFlow() {
   const [material, setMaterial] = useState<TotalMaterial>('mixed');
   const [docItems, setDocItems] = useState<{ label: string; category: PartCategory; cost: string }[]>([]);
   const [fromDocument, setFromDocument] = useState(false);
+  const [gstAdded, setGstAdded] = useState(false);
 
   // Step 3: policy
   const [ncb, setNcb] = useState<number | null>(null);
@@ -95,6 +96,7 @@ export function ClaimCheckFlow() {
       if (hp.ncb !== undefined && (NCB_STEPS as readonly number[]).includes(hp.ncb)) setNcb(hp.ncb);
       if (handoff.items?.length) {
         setMode('parts');
+        setGstAdded(!!handoff.gstAdded);
         setDocItems(handoff.items.map((i) => ({ ...i, cost: String(Math.round(i.cost)) })));
       } else if (handoff.total) {
         setMode('total');
@@ -116,7 +118,7 @@ export function ClaimCheckFlow() {
     if (v.ncb !== undefined && (NCB_STEPS as readonly number[]).includes(v.ncb)) setNcb(v.ncb);
     if (v.deductible) setDeductible(String(Math.round(v.deductible)));
     if (v.premium) setPremium(String(Math.round(v.premium)));
-    if (v.zeroDep) setZeroDep('yes');
+    if (v.zeroDep !== undefined) setZeroDep(v.zeroDep ? 'yes' : 'no');
   };
 
   const vehicleAge = useMemo(() => {
@@ -212,7 +214,7 @@ export function ClaimCheckFlow() {
         {step < 3 && (
           <div>
             <h1 className="font-display text-4xl font-bold leading-[0.95] tracking-[-0.01em] text-ink-950 sm:text-5xl">Claim it, or pay it yourself?</h1>
-            {fromDocument && <p className="mt-3 text-sm font-semibold text-signal-700">Filled in from your document. Check each value.</p>}
+            {fromDocument && <p className="mt-3 text-sm font-semibold text-signal-700">Filled in from your document. Check each value.{gstAdded && ' Costs include GST.'}</p>}
           </div>
         )}
         {step === 3 && <h1 className="sr-only">Your answer</h1>}

@@ -34,7 +34,7 @@ function toValues(fields: Record<string, Field>): PolicyValues {
     ncb: num(fields.ncb_percentage),
     deductible: num(fields.compulsory_deductible),
     premium: num(fields.od_premium),
-    zeroDep: fields.has_zero_dep?.value === true ? true : undefined,
+    zeroDep: typeof fields.has_zero_dep?.value === 'boolean' ? fields.has_zero_dep.value : undefined,
     policyNumber: str(fields.policy_number),
     registration: str(fields.registration_number)?.replace(/[\s-]/g, '').toUpperCase(),
     validTo: str(fields.valid_to),
@@ -47,7 +47,7 @@ const SHOWN: { key: 'idv' | 'ncb' | 'deductible' | 'premium' | 'zeroDep'; label:
   { key: 'ncb', label: 'No-Claim Bonus', show: (v) => `${v.ncb}%` },
   { key: 'deductible', label: 'Deductible', show: (v) => rupees(v.deductible!) },
   { key: 'premium', label: 'Own-damage premium', show: (v) => rupees(v.premium!) },
-  { key: 'zeroDep', label: 'Zero-dep cover', show: () => 'Yes' },
+  { key: 'zeroDep', label: 'Zero-dep cover', show: (v) => (v.zeroDep ? 'Yes' : 'No') },
 ];
 
 /**

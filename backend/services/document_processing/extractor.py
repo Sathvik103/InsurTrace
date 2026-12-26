@@ -4,6 +4,9 @@ import datetime
 import re
 from typing import Dict, Any, List, Optional
 
+from services.document_processing.figures import (
+    amounts, document_total as find_document_total, gst_total, items_include_gst, labelled_amount, zero_dep_cover,
+)
 from services.document_processing.ocr import ocr_available, ocr_pdf, ocr_photo
 
 LABOUR_WORDS = ["LABOUR", "PAINT", "REPAIR", "CHARGES", "SERVICE", "ALIGNMENT"]
@@ -223,33 +226,26 @@ class DocumentExtractor:
             }
 
         # 4. IDV (Insured Declared Value)
-        idv_match = re.search(r'(?:IDV|INSURED\s*DECLARED\s*VALUE)[^0-9]*([0-9]{1,3}(?:,[0-9]{2,3})*(?:\.[0-9]{2})?)', text_upper)
-        if idv_match:
-            try:
-                num_str = idv_match.group(1).replace(",", "")
-                fields["idv_amount"] = {
-                    "value": float(num_str),
-                    "confidence": 0.85,
-                    "method": "regex_currency",
-                    "source_page": find_page_for_text("IDV"),
-                    "human_corrected": False
-                }
-            except ValueError:
-                pass
+        idv = labelled_amount(full_text, r"\bIDV\b|INSURED\s*DECLARED\s*VALUE", minimum=10_000)
+        if idv is not None:
+            fields["idv_amount"] = {
+                "value": idv,
+                "confidence": 0.85,
+                "method": "regex_currency",
+                "source_page": find_page_for_text("IDV|DECLARED"),
+                "human_corrected": False,
+            }
 
         # 5. Compulsory Deductible
-        ded_match = re.search(r'(?:COMPULSORY\s*DEDUCTIBLE|EXCESS)[^0-9]*([0-9]{3,5})', text_upper)
-        if ded_match:
-            try:
-                fields["compulsory_deductible"] = {
-                    "value": float(ded_match.group(1)),
-                    "confidence": 0.80,
-                    "method": "regex_currency",
-                    "source_page": find_page_for_text("DEDUCTIBLE"),
-                    "human_corrected": False
-                }
-            except ValueError:
-                pass
+        deductible = labelled_amount(full_text, r"COMPULSORY\s*DEDUCTIBLE|COMPULSORY\s*EXCESS|\bEXCESS\b(?!\s+OF)", minimum=100, maximum=99_999)
+        if deductible is not None:
+            fields["compulsory_deductible"] = {
+                "value": deductible,
+                "confidence": 0.80,
+                "method": "regex_currency",
+                "source_page": find_page_for_text("DEDUCTIBLE|EXCESS"),
+                "human_corrected": False,
+            }
 
         # 6. NCB Percentage
         ncb_match = re.search(r'(?:NO\s*CLAIM\s*BONUS|NCB)[^0-9]*([0-9]{1,2})\s*%', text_upper)
@@ -266,28 +262,24 @@ class DocumentExtractor:
                 pass
 
         # 7. Own-damage premium (before NCB): the base for working out what the No-Claim Bonus is worth.
-        prem_match = re.search(
-            r'(?:(?:TOTAL|NET|BASIC)\s*)?(?:OWN\s*DAMAGE|OD)\s*PREMIUM[^0-9\n]*([0-9][0-9,]*(?:\.[0-9]{1,2})?)', text_upper
-        )
-        if prem_match:
-            try:
-                fields["od_premium"] = {
-                    "value": float(prem_match.group(1).replace(",", "")),
-                    "confidence": 0.75,
-                    "method": "regex_currency",
-                    "source_page": find_page_for_text("PREMIUM"),
-                    "human_corrected": False,
-                }
-            except ValueError:
-                pass
+        od_premium = labelled_amount(full_text, r"\b(?:OWN\s*DAMAGE|OD)\s*PREMIUM", minimum=100)
+        if od_premium is not None:
+            fields["od_premium"] = {
+                "value": od_premium,
+                "confidence": 0.75,
+                "method": "regex_currency",
+                "source_page": find_page_for_text("PREMIUM"),
+                "human_corrected": False,
+            }
 
-        # 8. Zero-depreciation add-on. Only a positive mention counts; absence is left unknown, not "no".
-        if re.search(r'ZERO\s*DEP|NIL\s*DEP|DEPRECIATION\s*(?:REIMBURSEMENT|COVER|WAIVER)|BUMPER\s*TO\s*BUMPER', text_upper):
+        # 8. Zero-depreciation add-on. Absent or unclear stays unknown, not "no".
+        zero_dep = zero_dep_cover(full_text)
+        if zero_dep is not None:
             fields["has_zero_dep"] = {
-                "value": True,
+                "value": zero_dep,
                 "confidence": 0.7,
                 "method": "keyword_match",
-                "source_page": find_page_for_text("DEP"),
+                "source_page": find_page_for_text("DEP|BUMPER TO BUMPER"),
                 "human_corrected": False,
             }
 
@@ -335,7 +327,6 @@ class DocumentExtractor:
         line_items = []
         total_parts = 0.0
         total_labour = 0.0
-        gst_amount = 0.0
 
         pages = text_extraction_result.get("pages", [])
         for page in pages:
@@ -344,31 +335,27 @@ class DocumentExtractor:
                 for row in table:
                     if not row or len(row) < 3:
                         continue
-                    desc = str(row[0] or "").strip()
-                    if any(header in desc.upper() for header in ["PART", "DESCRIPTION", "ITEM", "SR", "SL", "S.NO"]):
+                    cells = [re.sub(r"\s+", " ", str(c or "")).strip() for c in row]
+                    # The description is the wordiest cell: the first is often a serial or part number.
+                    desc = max(cells, key=lambda c: len(re.findall(r"[A-Za-z]", c)))
+                    if not re.search(r"[A-Za-z]{2}", desc) or any(w in desc.upper() for w in SKIP_LINE_WORDS):
                         continue
-                    
-                    for cell in reversed(row):
-                        cell_str = str(cell or "").replace(",", "").strip()
-                        try:
-                            price = float(re.sub(r'[^0-9.]', '', cell_str))
-                            if 50 < price < 1000000:
-                                category = categorise(desc)
-                                if category == "labour":
-                                    total_labour += price
-                                else:
-                                    total_parts += price
-                                line_items.append({
-                                    "part_name": desc,
-                                    "category": category,
-                                    "quantity": 1,
-                                    "estimated_cost": price,
-                                    "source_page": page_num,
-                                    "confidence": 0.85,
-                                })
-                                break
-                        except ValueError:
-                            continue
+                    price = next((a for c in reversed(cells) if c != desc for a in reversed(amounts(c)) if 50 < a < 1_000_000), None)
+                    if price is None:
+                        continue
+                    category = categorise(desc)
+                    if category == "labour":
+                        total_labour += price
+                    else:
+                        total_parts += price
+                    line_items.append({
+                        "part_name": desc,
+                        "category": category,
+                        "quantity": 1,
+                        "estimated_cost": price,
+                        "source_page": page_num,
+                        "confidence": 0.85,
+                    })
 
         if not line_items:
             # No tables (typical for OCR): read "Description ..... 14,800.00" lines.
@@ -398,27 +385,20 @@ class DocumentExtractor:
                         "confidence": 0.6 if text_extraction_result.get("ocr") else 0.7,
                     })
 
-        full_text = text_extraction_result.get("full_text", "").upper()
-        gst_amount = None
-        gst_match = re.search(r'(?:GST|TAX)[^0-9]*([0-9]{1,3}(?:,[0-9]{2,3})*(?:\.[0-9]{2})?)', full_text)
-        if gst_match:
-            try:
-                gst_amount = float(gst_match.group(1).replace(",", ""))
-            except ValueError:
-                gst_amount = None
-
-        # A total printed on the document, reported as-is. It is never split
-        # into invented parts/labour amounts.
-        document_total = None
-        total_match = re.search(r'(?:GRAND\s*TOTAL|NET\s*AMOUNT|TOTAL\s*ESTIMATE|TOTAL)[^0-9]*([0-9]{1,3}(?:,[0-9]{2,3})*(?:\.[0-9]{2})?)', full_text)
-        if total_match:
-            try:
-                document_total = float(total_match.group(1).replace(",", ""))
-            except ValueError:
-                document_total = None
+        # Totals as printed, never split into invented parts/labour amounts. Table
+        # rows are a fallback for PDFs whose text layer leaves them out.
+        text_lines = text_extraction_result.get("full_text", "").splitlines()
+        table_lines = [
+            "  ".join(str(c) for c in row if c)
+            for page in pages for table in page.get("extracted_tables", []) for row in table if row
+        ]
+        gst_amount = gst_total(text_lines) or gst_total(table_lines)
+        document_total = find_document_total(text_lines) or find_document_total(table_lines)
 
         itemised_total = round(total_parts + total_labour, 2)
-        grand_total = round(itemised_total + (gst_amount or 0.0), 2) if line_items else document_total
+        gst_included = items_include_gst(itemised_total, gst_amount, document_total)
+        gst_to_add = 0.0 if gst_included else (gst_amount or 0.0)
+        grand_total = round(itemised_total + gst_to_add, 2) if line_items else document_total
 
         return {
             "status": "PARSED",
@@ -429,6 +409,7 @@ class DocumentExtractor:
                 "total_parts": total_parts,
                 "total_labour": total_labour,
                 "gst": gst_amount,
+                "items_include_gst": gst_included,
                 "document_total": document_total,
                 "grand_total": grand_total
             }
