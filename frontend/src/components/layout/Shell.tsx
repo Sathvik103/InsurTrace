@@ -10,6 +10,7 @@ import {
   Car,
   Check,
   ChevronDown,
+  FileDiff,
   FileSearch,
   FileText,
   LayoutGrid,
@@ -50,6 +51,7 @@ export const PRIMARY_NAV: NavItem[] = [
 
 export const MORE_NAV: NavItem[] = [
   { label: 'Read a document', href: '/decision/extract', icon: FileSearch },
+  { label: 'Compare documents', href: '/decision/compare', icon: FileDiff },
   { label: 'Verify a record', href: '/verification', icon: ShieldCheck },
   { label: 'Vehicle passport', href: '/reports', icon: FileText },
   { label: 'Data & privacy', href: '/decision/consent', icon: Lock },

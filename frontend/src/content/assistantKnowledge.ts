@@ -303,10 +303,21 @@ export const KNOWLEDGE: KnowledgeEntry[] = [
     question: 'How does policy upload work?',
     keywords: ['upload', 'pdf', 'extract', 'scan', 'policy document', 'estimate pdf', 'read my policy', 'document'],
     answer: [
-      'You can upload a text-based PDF of your policy schedule or a workshop estimate. Faisla reads fields such as IDV, NCB, deductible and repair totals using fixed rules (not AI), and shows them for you to check and correct before they are used.',
-      'Scanned images without text cannot be read yet. Extracted values are labelled “Document extracted” so you always know where a number came from.',
+      'You can upload your policy schedule or a workshop estimate as a PDF or a photo. Faisla reads fields such as IDV, NCB, deductible and repair totals using fixed rules (not AI), and shows them for you to check and correct before they are used.',
+      'Scans and photos are read too, but digits can be misread, so check those values with extra care.',
     ],
     links: [{ label: 'Upload a document', href: '/decision/extract' }],
+  },
+  {
+    id: 'compare-documents',
+    topic: 'product',
+    question: 'Can you check my settlement letter?',
+    keywords: ['settlement letter', 'mismatch', 'compare', 'letter wrong', 'disagree', 'insurer letter', 'different deductible', 'paid less'],
+    answer: [
+      'Yes. Upload at least two of your policy, the workshop’s quote and the insurer’s settlement letter. Faisla compares the number plate, policy number, IDV, deductible, zero-dep cover, repair total and repair items, and shows the exact line from each.',
+      'If a scan is unclear it says “not sure” instead of guessing. It shows where the papers differ, not who is right, so ask your insurer about anything it finds.',
+    ],
+    links: [{ label: 'Compare documents', href: '/decision/compare' }],
   },
   {
     id: 'privacy',
