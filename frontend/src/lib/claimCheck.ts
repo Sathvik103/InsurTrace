@@ -87,7 +87,7 @@ export interface RepairLine {
 }
 
 /** One place that turns our own types into engine input, so every screen applies IMT 21 alike. */
-export function engineInput(policy: PolicyInputs, items: RepairLine[]): EngineInput {
+export function engineInput(policy: PolicyInputs, items: (Omit<RepairLine, 'category'> & { category: EngineInput['repair_items'][number]['category'] })[]): EngineInput {
   const limited = KINDS[policy.kind ?? 'car'].imt21;
   return {
     vehicle: { age_years: Math.max(0, policy.vehicleAgeYears) },

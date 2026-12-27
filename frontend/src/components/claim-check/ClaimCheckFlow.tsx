@@ -11,16 +11,17 @@ import { useAuth } from '@/context/AuthContext';
 import { useVehicle, Vehicle } from '@/context/VehicleContext';
 import { useAssistant, useAssistantPageContext } from '@/context/AssistantContext';
 import { analyzeClaim, EngineResult, NCB_STEPS, overallRecommendation, PartCategory, PolicyInputs, RepairLine, rupees, totalLines, type TotalMaterial } from '@/lib/claimCheck';
-import { isImt21Line, partsFor } from '@/lib/damageParts';
+import { needsImt23, partsFor } from '@/lib/damageParts';
 import { CarDiagram } from './CarDiagram';
 import { ResultView } from './ResultView';
 import { ApiErrorNotice } from '@/components/common/ApiErrorNotice';
 import { takeHandoff } from '@/lib/extractHandoff';
-import { clearDraft, readDraft, RESUME_PATH, saveDraft, SIGN_IN_TO_RESUME } from '@/lib/guestDraft';
+import { clearDraft, type GuestDraft, readDraft, RESUME_PATH, saveDraft, SIGN_IN_TO_RESUME } from '@/lib/guestDraft';
 import { ChooseCarToSave, SignInToSave, SignInToUpload } from './SaveResult';
 import { LedgerCommitPanel } from '@/components/common/LedgerCommitPanel';
 import { PolicyAutofill, PolicyValues } from '@/components/documents/PolicyAutofill';
 import { CarSilhouette } from '@/components/vehicle/CarSilhouette';
+import { Imt21Tick } from '@/components/vehicle/Imt21Tick';
 import { KindPicker } from '@/components/vehicle/KindPicker';
 import { BODY_LABEL, type BodyType, bodyTypeOf } from '@/lib/bodyType';
 import { BODIES, KINDS, kindOf, type VehicleKind } from '@/lib/vehicleKind';
@@ -72,7 +73,7 @@ export function ClaimCheckFlow() {
   const [costs, setCosts] = useState<Record<string, string>>({});
   const [total, setTotal] = useState('');
   const [material, setMaterial] = useState<TotalMaterial>('mixed');
-  const [docItems, setDocItems] = useState<{ label: string; category: PartCategory; cost: string }[]>([]);
+  const [docItems, setDocItems] = useState<GuestDraft['docItems']>([]);
   const [fromDocument, setFromDocument] = useState(false);
   const [gstAdded, setGstAdded] = useState(false);
 
@@ -208,7 +209,7 @@ export function ClaimCheckFlow() {
       return totalLines(kind, toNum(total), material);
     }
     return [
-      ...docItems.map((d) => ({ category: d.category, cost: toNum(d.cost), imt21: isImt21Line(kind, d.label) })),
+      ...docItems.map((d) => ({ category: d.category, cost: toNum(d.cost), imt21: needsImt23(kind, d) })),
       ...parts.filter((p) => costs[p.id] !== undefined).map((p) => ({ category: p.category as PartCategory, cost: toNum(costs[p.id]), imt21: p.imt21 })),
     ];
   }, [mode, total, material, costs, docItems, kind, parts]);
@@ -469,17 +470,18 @@ export function ClaimCheckFlow() {
                       })
                     }
                   />
-                  <div className="space-y-3">
+                  <div className="min-w-0 space-y-3">
                     {docItems.map((d, idx) => (
-                      <div key={`doc-${idx}`} className="flex items-center gap-3 rounded-2xl border border-forest-200 bg-forest-50/50 p-3">
+                      <div key={`doc-${idx}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-forest-200 bg-forest-50/50 p-3">
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold text-ink-900">{d.label}</p>
-                          <p className="text-xs text-forest-700">From your document · {d.category === 'labour' ? 'labour' : `${d.category} part`}{isImt21Line(kind, d.label) ? ' · needs IMT 23' : ''}</p>
+                          <p className="text-xs text-forest-700">From your document · {d.category === 'labour' ? 'labour' : `${d.category} part`}{needsImt23(kind, d) ? ' · needs IMT 23' : ''}</p>
                         </div>
                         <div className="w-36"><RupeeInput value={d.cost} onChange={(v) => setDocItems((all) => all.map((x, k) => (k === idx ? { ...x, cost: v } : x)))} placeholder="Cost" compact /></div>
                         <button type="button" onClick={() => setDocItems((all) => all.filter((_, k) => k !== idx))} className="rounded-md p-1.5 text-ink-300 hover:bg-ink-50 hover:text-ink-700" aria-label={`Remove ${d.label}`}>
                           <X className="h-4 w-4" />
                         </button>
+                        {limited && <Imt21Tick checked={needsImt23(kind, d)} onChange={(imt21) => setDocItems((all) => all.map((x, k) => (k === idx ? { ...x, imt21 } : x)))} />}
                       </div>
                     ))}
                     <AnimatePresence initial={false}>

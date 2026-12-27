@@ -7,6 +7,9 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { AlertTriangle, ArrowRight, Plus, Trash2 } from 'lucide-react';
 import { AnimatedNumber } from '@/components/motion/AnimatedNumber';
+import { Imt21Tick } from '@/components/vehicle/Imt21Tick';
+import { KindPicker } from '@/components/vehicle/KindPicker';
+import { KINDS, type VehicleKind } from '@/lib/vehicleKind';
 import { CATEGORY_LABEL, newLine, xray, XCategory, XLine, XPolicy } from '@/lib/xray';
 import { metalDepreciation } from '@/lib/engine';
 import { rupees } from '@/lib/claimCheck';
@@ -35,9 +38,16 @@ export function XRay({
   const [hover, setHover] = useState<string | null>(null);
   const r = useMemo(() => xray(lines, policy), [lines, policy]);
   const priced = r.lines.filter((l) => l.cost > 0);
-  const topIds = new Set([...priced].sort((a, b) => b.depreciation - a.depreciation).filter((l) => l.depreciation > 0).slice(0, 2).map((l) => l.id));
+  const topIds = new Set([...priced].sort((a, b) => b.youShare - a.youShare).filter((l) => l.youShare > 0).slice(0, 2).map((l) => l.id));
   const insurerPct = r.total ? (r.insurerPays / r.total) * 100 : 0;
   const share = policy.idv > 0 ? r.total / policy.idv : 0;
+  const kind = policy.kind ?? 'car';
+  const { noun, imt21: limitedKind, deductibles, deductibleNote } = KINDS[kind];
+  const usual = deductibles.map((d) => d.value);
+  const pickKind = (next: VehicleKind) => {
+    const was = KINDS[kind].deductible ?? 0;
+    onPolicyChange?.({ ...policy, kind: next, deductible: policy.deductible === was ? (KINDS[next].deductible ?? 0) : policy.deductible });
+  };
   const update = (id: string, patch: Partial<XLine>) => onLinesChange?.(lines.map((l) => (l.id === id ? { ...l, ...patch } : l)));
 
   return (
@@ -55,7 +65,7 @@ export function XRay({
           <div className="flex h-12 gap-1 overflow-hidden rounded-2xl" role="group" aria-label={`Insurer pays ${Math.round(insurerPct)} percent of the quote`}>
             {priced.length === 0 && <div className="flex-1 rounded-2xl bg-white/[0.06]" />}
             {priced.map((l) => {
-              const youPct = (l.depreciation / l.cost) * 100;
+              const youPct = l.youRate * 100;
               const dim = hover && hover !== l.id;
               return (
                 <motion.button
@@ -66,7 +76,7 @@ export function XRay({
                   onMouseLeave={() => setHover(null)}
                   onFocus={() => setHover(l.id)}
                   onBlur={() => setHover(null)}
-                  aria-label={`${l.label || CATEGORY_LABEL[l.category]}: insurer ${rupees(l.insurerShare)}, you ${rupees(l.depreciation)}`}
+                  aria-label={`${l.label || CATEGORY_LABEL[l.category]}: insurer ${rupees(l.insurerShare)}, you ${rupees(l.youShare)}`}
                   className="relative flex h-full overflow-hidden rounded-lg transition-opacity duration-300"
                   style={{ flexGrow: l.cost, flexBasis: 0, opacity: dim ? 0.35 : 1 }}
                   transition={{ duration: reduce ? 0 : 0.5, ease: EASE }}
@@ -83,8 +93,8 @@ export function XRay({
                 const l = priced.find((x) => x.id === hover)!;
                 return (
                   <span className="font-medium text-white">
-                    {l.label || CATEGORY_LABEL[l.category]}: insurer {rupees(l.insurerShare)}, you {rupees(l.depreciation)}
-                    {l.depRate ? ` (${Math.round(l.depRate * 100)}% depreciation)` : ' (not depreciated)'}
+                    {l.label || CATEGORY_LABEL[l.category]}: insurer {rupees(l.insurerShare)}, you {rupees(l.youShare)}
+                    {l.limited ? (policy.imt23 ? ' (IMT 23 pays half after depreciation)' : ' (not covered without IMT 23)') : l.youRate ? ` (${Math.round(l.youRate * 100)}% depreciation)` : ' (not depreciated)'}
                   </span>
                 );
               })()
@@ -92,7 +102,7 @@ export function XRay({
               <>
                 <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-signal" /> Insurer {Math.round(insurerPct)}%</span>
                 <span className="flex items-center gap-1.5">
-                  You: depreciation {rupees(r.depreciation)} + deductible {rupees(r.deductible)}{r.idvCapped ? ' + amount above IDV' : ''}
+                  You: depreciation {rupees(r.depreciation)}{r.notCovered > 0 ? ` + ${policy.imt23 ? 'half of IMT 23 parts' : 'parts not covered'} ${rupees(r.notCovered)}` : ''} + deductible {rupees(r.deductible)}{r.idvCapped ? ' + amount above IDV' : ''}
                   <span className="h-2 w-2 rounded-full bg-ember" />
                 </span>
               </>
@@ -100,7 +110,13 @@ export function XRay({
           </div>
         </div>
 
-        {r.youPayWithZeroDep !== undefined && r.youPay - r.youPayWithZeroDep > 0 && (
+        {r.youPayWithImt23 !== undefined && r.youPay - r.youPayWithImt23 > 0 && (
+          <p className="relative mt-5 rounded-2xl border border-white/10 px-4 py-3 text-sm text-white/75">
+            With the IMT 23 add-on you’d pay about <strong className="tabular text-white">{rupees(r.youPayWithImt23)}</strong> on this quote,{' '}
+            <strong className="tabular text-signal">{rupees(r.youPay - r.youPayWithImt23)}</strong> less. Check whether your policy has it.
+          </p>
+        )}
+        {r.youPayWithImt23 === undefined && r.youPayWithZeroDep !== undefined && r.youPay - r.youPayWithZeroDep > 0 && (
           <p className="relative mt-5 rounded-2xl border border-white/10 px-4 py-3 text-sm text-white/75">
             With zero-depreciation cover you’d pay about <strong className="tabular text-white">{rupees(r.youPayWithZeroDep)}</strong> on this quote,{' '}
             <strong className="tabular text-signal">{rupees(r.youPay - r.youPayWithZeroDep)}</strong> less. Worth checking at your next renewal.
@@ -112,7 +128,7 @@ export function XRay({
         <div className="flex flex-col gap-3 rounded-xl border border-ember/40 bg-loss-soft p-5 sm:flex-row sm:items-center">
           <AlertTriangle className="h-5 w-5 shrink-0 text-loss" />
           <p className="flex-1 text-sm text-ink-800">
-            <span className="font-semibold">This quote is {Math.round(share * 100)}% of the IDV.</span> Many policies treat repairs above about 75% of the IDV as a total loss, and selling the car as it is might also beat repairing.
+            <span className="font-semibold">This quote is {Math.round(share * 100)}% of the IDV.</span> Many policies treat repairs above about 75% of the IDV as a total loss, and selling it as it is might also beat repairing.
           </p>
           <Link href="/decision" className="vs-btn-primary shrink-0 py-2.5">Compare repair vs sell <ArrowRight className="h-4 w-4" /></Link>
         </div>
@@ -120,10 +136,12 @@ export function XRay({
 
       {/* Policy controls */}
       {onPolicyChange && (
-        <section className="grid gap-5 rounded-2xl border border-ink-100 bg-white p-6 md:grid-cols-[1.4fr_1fr_1fr]">
+        <section className="space-y-6 rounded-2xl border border-ink-100 bg-white p-6">
+          <KindPicker value={kind} onChange={pickKind} className="sm:grid-cols-3 xl:grid-cols-5" />
+          <div className="grid gap-5 md:grid-cols-[1.4fr_1fr_1fr]">
           <div>
             <div className="flex items-baseline justify-between">
-              <span className="text-sm font-medium text-ink-800">Car age</span>
+              <span className="text-sm font-medium text-ink-800">Age of the {noun}</span>
               <span className="tabular text-xs text-ink-500">
                 {policy.ageYears} yr{policy.ageYears === 1 ? '' : 's'} · metal {Math.round(metalDepreciation(policy.ageYears) * 100)}%
               </span>
@@ -135,33 +153,31 @@ export function XRay({
               step={0.5}
               value={policy.ageYears}
               onChange={(e) => onPolicyChange({ ...policy, ageYears: Number(e.target.value) })}
-              aria-label="Car age in years"
+              aria-label={`Age of the ${noun} in years`}
               className="mt-4 w-full accent-ink-950"
             />
-            <p className="mt-1 text-xs text-ink-400">Older cars lose more on metal parts. Plastic is always 50%.</p>
+            <p className="mt-1 text-xs text-ink-400">Metal parts lose more with age. Plastic is always 50%.</p>
           </div>
           <div>
             <span className="text-sm font-medium text-ink-800">Deductible</span>
             <div className="mt-2 flex flex-wrap gap-1.5">
-              {[1000, 2000].map((d) => (
+              {usual.map((d) => (
                 <button key={d} type="button" onClick={() => onPolicyChange({ ...policy, deductible: d })} aria-pressed={policy.deductible === d} className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${policy.deductible === d ? 'bg-ink-950 text-white' : 'bg-ink-50 text-ink-700 hover:bg-ink-100'}`}>
                   {rupees(d)}
                 </button>
               ))}
-              <MoneyBox value={[1000, 2000].includes(policy.deductible) ? 0 : policy.deductible} onChange={(v) => onPolicyChange({ ...policy, deductible: v })} placeholder="Other" small />
+              <MoneyBox label="Deductible amount" value={usual.includes(policy.deductible) ? 0 : policy.deductible} onChange={(v) => onPolicyChange({ ...policy, deductible: v })} placeholder={usual.length ? 'Other' : 'Amount'} small />
             </div>
+            {kind !== 'car' && <p className="mt-2 text-xs text-ink-500">{deductibleNote}</p>}
           </div>
           <div className="space-y-3">
             <label className="block">
               <span className="text-sm font-medium text-ink-800">IDV</span>
               <MoneyBox value={policy.idv} onChange={(v) => onPolicyChange({ ...policy, idv: v })} placeholder="e.g. 6,00,000" />
             </label>
-            <button type="button" role="switch" aria-checked={policy.zeroDep} onClick={() => onPolicyChange({ ...policy, zeroDep: !policy.zeroDep })} className="flex w-full items-center justify-between rounded-2xl border border-ink-100 px-4 py-2.5 text-sm font-medium text-ink-800">
-              Zero-dep cover
-              <span className={`relative h-6 w-11 rounded-full transition-colors ${policy.zeroDep ? 'bg-ink-950' : 'bg-ink-200'}`}>
-                <motion.span layout className={`absolute top-1 h-4 w-4 rounded-full ${policy.zeroDep ? 'right-1 bg-signal' : 'left-1 bg-white'}`} transition={{ ...SPRING }} />
-              </span>
-            </button>
+            <Switch label="Zero-dep cover" on={policy.zeroDep} onChange={(zeroDep) => onPolicyChange({ ...policy, zeroDep })} />
+            {limitedKind && <Switch label="IMT 23 add-on" on={!!policy.imt23} onChange={(imt23) => onPolicyChange({ ...policy, imt23 })} />}
+          </div>
           </div>
         </section>
       )}
@@ -171,7 +187,7 @@ export function XRay({
         <ul className="divide-y divide-ink-50">
           <AnimatePresence initial={false}>
             {r.lines.map((l) => {
-              const youPct = l.cost ? (l.depreciation / l.cost) * 100 : 0;
+              const youPct = l.cost ? l.youRate * 100 : 0;
               const top = topIds.has(l.id);
               const lit = hover === l.id;
               return (
@@ -208,9 +224,10 @@ export function XRay({
                             {SHORT[c]}
                           </button>
                         ))}
+                        {limitedKind && <Imt21Tick checked={l.limited} onChange={(imt21) => update(l.id, { imt21 })} />}
                       </div>
                     ) : (
-                      <p className="text-xs text-ink-500">{CATEGORY_LABEL[l.category]}</p>
+                      <p className="text-xs text-ink-500">{CATEGORY_LABEL[l.category]}{l.limited ? ' · needs IMT 23' : ''}</p>
                     )}
                   </div>
                   {editable ? (
@@ -225,7 +242,7 @@ export function XRay({
                     </div>
                     <div className="flex items-center justify-between text-xs">
                       <span className="tabular font-medium text-signal-700">Insurer {rupees(l.insurerShare)}</span>
-                      <span className="tabular font-medium text-loss">You {rupees(l.depreciation)}{l.depRate ? ` · ${Math.round(l.depRate * 100)}%` : ''}</span>
+                      <span className="tabular font-medium text-loss">You {rupees(l.youShare)}{l.youRate ? ` · ${Math.round(l.youRate * 100)}%` : ''}</span>
                       {editable && (
                         <button type="button" onClick={() => onLinesChange?.(lines.filter((x) => x.id !== l.id))} className="ml-2 rounded-md p-1 text-ink-300 transition hover:bg-red-50 hover:text-red-600" aria-label={`Remove ${l.label || 'item'}`}>
                           <Trash2 className="h-3.5 w-3.5" />
@@ -246,7 +263,7 @@ export function XRay({
         )}
       </section>
       <p className="text-xs leading-relaxed text-ink-500">
-        Uses the standard depreciation schedule insurers commonly apply. Your policy wording, add-ons and the surveyor’s assessment decide the actual settlement. For goods vehicles, autos and buses, use the claim check instead: their policies leave out some parts.
+        Uses the standard depreciation schedule insurers commonly apply. Your policy wording, add-ons and the surveyor’s assessment decide the actual settlement.{limitedKind && ` We guess which lines need IMT 23 from their names${editable ? ', so check each tick. If one line mixes labour and paint, split it in two.' : '. The claim check lets you correct them.'}`}
       </p>
     </div>
   );
@@ -261,12 +278,24 @@ function Stat({ label, value, tone = 'text-white' }: { label: string; value: num
   );
 }
 
-function MoneyBox({ value, onChange, placeholder, small }: { value: number; onChange: (v: number) => void; placeholder?: string; small?: boolean }) {
+function Switch({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)} className="flex w-full items-center justify-between rounded-2xl border border-ink-100 px-4 py-2.5 text-sm font-medium text-ink-800">
+      {label}
+      <span className={`relative h-6 w-11 rounded-full transition-colors ${on ? 'bg-ink-950' : 'bg-ink-200'}`}>
+        <motion.span layout className={`absolute top-1 h-4 w-4 rounded-full ${on ? 'right-1 bg-signal' : 'left-1 bg-white'}`} transition={{ ...SPRING }} />
+      </span>
+    </button>
+  );
+}
+
+function MoneyBox({ value, onChange, placeholder, small, label }: { label?: string; value: number; onChange: (v: number) => void; placeholder?: string; small?: boolean }) {
   return (
     <span className={`relative block ${small ? 'w-28' : 'mt-1.5'}`}>
       <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-ink-400">₹</span>
       <input
         inputMode="numeric"
+        aria-label={label}
         value={value ? new Intl.NumberFormat('en-IN').format(value) : ''}
         placeholder={placeholder}
         onChange={(e) => onChange(Number(e.target.value.replace(/[^\d]/g, '').slice(0, 9)) || 0)}

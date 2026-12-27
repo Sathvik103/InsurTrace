@@ -17,7 +17,7 @@ export interface GuestDraft {
   costs: Record<string, string>;
   total: string;
   material: 'metal' | 'plastic' | 'mixed';
-  docItems: { label: string; category: PartCategory; cost: string }[];
+  docItems: { label: string; category: PartCategory; cost: string; imt21?: boolean }[];
   ncb: number | null;
   deductible: string;
   zeroDep: 'yes' | 'no' | 'unsure' | null;
@@ -56,7 +56,7 @@ function isDraft(d: GuestDraft): boolean {
     !!d && oneOf(d.step, [0, 1, 2, 3]) && [d.year, d.idv, d.total, d.deductible, d.premium].every(isText) &&
     oneOf(d.mode, ['parts', 'total']) && oneOf(d.material, ['metal', 'plastic', 'mixed']) && oneOf(d.zeroDep, ['yes', 'no', 'unsure', null]) &&
     oneOf(d.kind, [...KIND_IDS, undefined]) && oneOf(d.body, [...BODIES[d.kind ?? 'car'], undefined]) && oneOf(d.imt23, ['yes', 'no', 'unsure', null, undefined]) &&
-    (d.ncb === null || typeof d.ncb === 'number') && Array.isArray(d.docItems) && d.docItems.every((i) => i && isText(i.label) && isText(i.category) && isText(i.cost)) &&
+    (d.ncb === null || typeof d.ncb === 'number') && Array.isArray(d.docItems) && d.docItems.every((i) => i && isText(i.label) && isText(i.category) && isText(i.cost) && oneOf(i.imt21, [true, false, undefined])) &&
     !!d.costs && typeof d.costs === 'object' && Object.values(d.costs).every(isText)
   );
 }

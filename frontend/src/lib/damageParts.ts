@@ -104,3 +104,5 @@ export function partsFor(kind: VehicleKind, body: BodyType): DamagePart[] {
 const IMT21_WORDS = /\b(lamps?|head ?lamps?|tail ?lamps?|lights?|head ?lights?|tail ?lights?|indicators?|tyres?|tires?|tubes?|mud ?guards?|mud ?flaps?|fenders?|bonnet|hood|bumpers?|side (?:part|panel)s?|doors?|paint\w*)\b/i;
 /** Whether a line on a workshop quote names a part on the IMT 21 list. Goes by the words alone. */
 export const isImt21Line = (kind: VehicleKind, label: string) => KINDS[kind].imt21 && IMT21_WORDS.test(label);
+/** The same, but the user's own answer wins when they have given one. */
+export const needsImt23 = (kind: VehicleKind, line: { label: string; imt21?: boolean }) => KINDS[kind].imt21 && (line.imt21 ?? isImt21Line(kind, line.label));

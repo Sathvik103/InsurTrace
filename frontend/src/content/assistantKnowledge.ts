@@ -341,7 +341,7 @@ export const KNOWLEDGE: KnowledgeEntry[] = [
     question: 'What is the repair-quote X-ray?',
     keywords: ['x-ray', 'xray', 'repair quote', 'workshop quote', 'estimate breakdown', 'line by line', 'which parts', 'who pays'],
     answer: [
-      'The X-ray takes a workshop quote and splits every line into what the insurer would likely pay and what you would pay, based on the part’s material and your car’s age.',
+      'The X-ray takes a workshop quote and splits every line into what the insurer would likely pay and what you would pay, based on the part’s material and the vehicle’s age. For goods vehicles, autos and buses it also marks the parts that need the IMT 23 add-on.',
       'It highlights the lines costing you the most and points out where a repair instead of a replacement, or zero-dep cover, could reduce your share. It runs on your device and is free without signing up.',
     ],
     links: [{ label: 'Open the X-ray', href: '/xray' }],

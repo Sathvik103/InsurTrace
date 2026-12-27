@@ -28,7 +28,7 @@ const truck = { ...draft, kind: 'goods' as const, body: 'truck' as const, imt23:
 saveDraft(truck, 0);
 assert.deepEqual(readDraft(1), truck, 'the type of vehicle comes back too');
 
-for (const bad of ['{', '{}', '[]', JSON.stringify({ savedAt: 0, draft: { ...draft, costs: { front_bumper: 5 } } }), JSON.stringify({ savedAt: 0, draft: { ...draft, step: 9 } }), JSON.stringify({ savedAt: 0, draft: { ...draft, kind: 'boat' } }), JSON.stringify({ savedAt: 0, draft: { ...draft, kind: 'bike', body: 'bus' } }), JSON.stringify({ savedAt: 0, draft: { ...draft, docItems: [null] } })]) {
+for (const bad of ['{', '{}', '[]', JSON.stringify({ savedAt: 0, draft: { ...draft, costs: { front_bumper: 5 } } }), JSON.stringify({ savedAt: 0, draft: { ...draft, step: 9 } }), JSON.stringify({ savedAt: 0, draft: { ...draft, kind: 'boat' } }), JSON.stringify({ savedAt: 0, draft: { ...draft, kind: 'bike', body: 'bus' } }), JSON.stringify({ savedAt: 0, draft: { ...draft, docItems: [null] } }), JSON.stringify({ savedAt: 0, draft: { ...draft, docItems: [{ label: 'Paint', category: 'labour', cost: '1', imt21: 'yes' }] } })]) {
   store.set(KEYS.guestDraft, bad);
   assert.equal(readDraft(1), null, `damaged draft ignored: ${bad.slice(0, 30)}`);
   assert.equal(store.size, 0);
@@ -37,4 +37,8 @@ for (const bad of ['{', '{}', '[]', JSON.stringify({ savedAt: 0, draft: { ...dra
 // The sign-in page only follows same-site paths; this one has to qualify and keep its query.
 const next = new URL(SIGN_IN_TO_RESUME, 'https://x.test').searchParams.get('next');
 assert.equal(next, '/decision?resume=1');
+// A corrected IMT 23 tick on an uploaded line is kept.
+const ticked = { ...draft, docItems: [{ label: 'Labour and paint', category: 'labour' as const, cost: '5000', imt21: false }] };
+saveDraft(ticked);
+assert.deepEqual(readDraft(), ticked);
 console.log('guest draft: ok');

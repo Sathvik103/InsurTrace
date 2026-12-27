@@ -4,15 +4,25 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { FileUp, RotateCcw } from 'lucide-react';
 import { XRay } from '@/components/xray/XRay';
-import { newLine, SAMPLE_QUOTE, XLine, XPolicy } from '@/lib/xray';
+import { newLine, SAMPLES, XLine, XPolicy } from '@/lib/xray';
+import type { VehicleKind } from '@/lib/vehicleKind';
 
-const sample = () => SAMPLE_QUOTE.map((l) => newLine(l.label, l.category, l.cost));
+const sample = (kind: VehicleKind = 'car') => SAMPLES[kind].lines.map((l) => newLine(l.label, l.category, l.cost));
 
 /** Public, sign-in-free X-ray. Starts with a fictional sample quote. */
 export function XRayPlayground() {
-  const [lines, setLines] = useState<XLine[]>(sample);
+  const [lines, setLines] = useState<XLine[]>(() => sample());
   const [isSample, setIsSample] = useState(true);
-  const [policy, setPolicy] = useState<XPolicy>({ ageYears: 3, deductible: 1000, zeroDep: false, idv: 600000 });
+  const [policy, setPolicy] = useState<XPolicy>({ ageYears: 3, deductible: 1000, zeroDep: false, idv: SAMPLES.car.idv });
+  const kind = policy.kind ?? 'car';
+  // While the sample is showing, it follows the type of vehicle.
+  const changePolicy = (p: XPolicy) => {
+    const next = p.kind ?? 'car';
+    if (next !== kind && isSample) {
+      setLines(sample(next));
+      setPolicy({ ...p, idv: SAMPLES[next].idv });
+    } else setPolicy(p);
+  };
 
   return (
     <div className="space-y-5">
@@ -25,12 +35,12 @@ export function XRayPlayground() {
           {isSample ? (
             <button type="button" onClick={() => { setLines([newLine()]); setIsSample(false); }} className="vs-btn-secondary py-2">Start with my quote</button>
           ) : (
-            <button type="button" onClick={() => { setLines(sample()); setIsSample(true); }} className="vs-btn-secondary py-2"><RotateCcw className="h-3.5 w-3.5" /> Load sample</button>
+            <button type="button" onClick={() => { setLines(sample(kind)); setIsSample(true); }} className="vs-btn-secondary py-2"><RotateCcw className="h-3.5 w-3.5" /> Load sample</button>
           )}
           <Link href="/login?next=%2Fdecision%2Fextract" className="vs-btn-primary py-2"><FileUp className="h-3.5 w-3.5" /> Read a PDF</Link>
         </div>
       </div>
-      <XRay lines={lines} onLinesChange={(l) => { setLines(l); setIsSample(false); }} policy={policy} onPolicyChange={setPolicy} />
+      <XRay lines={lines} onLinesChange={(l) => { setLines(l); setIsSample(false); }} policy={policy} onPolicyChange={changePolicy} />
     </div>
   );
 }
