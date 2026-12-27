@@ -137,3 +137,62 @@ test('latest migrations', async (t) => {
     await db.exec(sql('migrations/005_lock_down_browser_access.sql'));
   });
 });
+
+test('006 makes reads faster without changing who sees what', async (t) => {
+  const ORG = '99999999-0000-0000-0000-000000000009';
+  // Alice joins an insurer, a workshop is given access, and an admin exists, so every kind of rule is exercised.
+  const seed = `
+    INSERT INTO organizations (id, name, type, org_type) VALUES ('${ORG}', 'Insurer', 'INSURER', 'INSURER'), ('99999999-0000-0000-0000-000000000008', 'Garage', 'GARAGE', 'GARAGE');
+    INSERT INTO auth.users (id, email) VALUES ('11111111-0000-0000-0000-000000000001', 'admin@example.test'),
+      ('22222222-0000-0000-0000-000000000002', 'garage@example.test'), ('33333333-0000-0000-0000-000000000003', 'nobody@example.test');
+    UPDATE profiles SET role = 'ADMIN' WHERE email = 'admin@example.test';
+    UPDATE profiles SET role = 'GARAGE', organization_id = '99999999-0000-0000-0000-000000000008' WHERE email = 'garage@example.test';
+    UPDATE profiles SET role = 'INSURER', organization_id = '${ORG}' WHERE id = '${ALICE}';
+    UPDATE policies SET organization_id = '${ORG}';
+    INSERT INTO accidents (vehicle_id, accident_date) VALUES ('${CAR}', '2024-02-02');
+    INSERT INTO consents (vehicle_id, requesting_org_id, owner_profile_id, valid_until)
+      VALUES ('${CAR}', '99999999-0000-0000-0000-000000000008', '${BOB}', now() + interval '1 day');`;
+  const before = await database('005');
+  const after = await database('999');
+  await before.exec(seed);
+  await after.exec(seed);
+
+  await t.test('each kind of user sees the same number of rows in every table', async () => {
+    const tables = (await after.query(`SELECT DISTINCT tablename FROM pg_policies WHERE schemaname = 'public' ORDER BY 1`)).rows.map((r) => r.tablename);
+    assert.equal(tables.length, 16);
+    const users = (await after.query('SELECT id, email FROM profiles ORDER BY email')).rows;
+    let seen = 0;
+    for (const user of users) {
+      for (const table of tables) {
+        const count = async (db) => (await as(db, 'authenticated', user.id, `SELECT count(*)::int AS n FROM ${table}`))[0].n;
+        const [a, b] = [await count(before), await count(after)];
+        assert.equal(b, a, `${user.email}: ${table}`);
+        seen += b;
+      }
+    }
+    assert.ok(seen > 20, `the comparison is not empty (${seen})`);
+  });
+
+  await t.test('no rule asks who the user is once per row', async () => {
+    const { rows } = await after.query(`
+      SELECT tablename FROM pg_policies WHERE schemaname = 'public'
+        AND regexp_replace(qual, 'SELECT (auth\\.uid|private\\.get_user_role|private\\.get_user_org_id)\\(\\)', '', 'gi')
+            ~ '(auth\\.uid|get_user_role|get_user_org_id)\\(\\)'`);
+    assert.deepEqual(rows, []);
+  });
+
+  await t.test('every link between tables has an index', async () => {
+    const { rows } = await after.query(`
+      SELECT c.conrelid::regclass::text AS tbl, c.conname FROM pg_constraint c
+      WHERE c.contype = 'f' AND c.connamespace = 'public'::regnamespace AND NOT EXISTS (
+        SELECT 1 FROM pg_index i WHERE i.indrelid = c.conrelid AND i.indkey[0] = c.conkey[1])`);
+    assert.deepEqual(rows, []);
+  });
+
+  await t.test('006 can be applied twice', async () => {
+    const rules = `SELECT policyname, qual FROM pg_policies WHERE schemaname = 'public' ORDER BY 1`;
+    const once = (await after.query(rules)).rows;
+    await after.exec(sql('migrations/006_faster_reads.sql'));
+    assert.deepEqual((await after.query(rules)).rows, once);
+  });
+});
