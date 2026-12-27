@@ -10,9 +10,26 @@ import { PublicFooter } from '@/components/public/PublicFooter';
 import { QuickCheck } from '@/components/home/QuickCheck';
 import { Hero } from '@/components/home/Hero';
 import { Reveal } from '@/components/home/fx';
+import { SmallClaim } from '@/components/explainer/SmallClaim';
 import { useAssistant } from '@/context/AssistantContext';
 import { KNOWLEDGE } from '@/content/assistantKnowledge';
+import { rupees } from '@/lib/claimCheck';
 import { converse, Talk } from '@/lib/claimTalk';
+import { EXAMPLE } from '@/lib/explainer';
+
+/* ---------------------------------------------------------------- explainer */
+function WhyItHappens() {
+  return (
+    <section className="bg-white px-5 py-20 lg:py-28">
+      <div className="mx-auto max-w-6xl">
+        <h2 className="max-w-3xl font-display text-4xl font-bold leading-[1] tracking-[-0.01em] text-ink-950 sm:text-6xl">A {rupees(EXAMPLE.bill)} bumper can cost more to claim.</h2>
+        <div className="mt-12">
+          <SmallClaim />
+        </div>
+      </div>
+    </section>
+  );
+}
 
 /* ---------------------------------------------------------------- try it */
 function TryIt() {
@@ -20,8 +37,8 @@ function TryIt() {
     <section className="bg-paper px-5 py-20 lg:py-28">
       <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[0.9fr_1.1fr]">
         <Reveal>
-          <h2 className="font-display text-4xl font-bold leading-[1] tracking-[-0.01em] text-ink-950 sm:text-6xl">A ₹12,000 bumper can cost more to claim.</h2>
-          <p className="mt-5 max-w-md text-lg leading-relaxed text-ink-600">You only get part of the bill back, and your No-Claim Bonus resets to zero. Move the slider and watch the answer change.</p>
+          <h2 className="font-display text-4xl font-bold leading-[1] tracking-[-0.01em] text-ink-950 sm:text-6xl">Now try your own repair.</h2>
+          <p className="mt-5 max-w-md text-lg leading-relaxed text-ink-600">Bigger bills often are worth claiming. Move the slider and watch the answer change.</p>
         </Reveal>
         <Reveal delay={STAGGER}>
           <QuickCheck />
@@ -193,6 +210,7 @@ export default function HomePage() {
       <PublicNavbar tone="dark" />
       <main>
         <Hero />
+        <WhyItHappens />
         <TryIt />
         <Steps />
         <Argue />

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { analyzeClaim, EngineResult, NCB_STEPS, rupees, verdictFor } from '@/lib/claimCheck';
+import { EXAMPLE } from '@/lib/explainer'; // the assumptions stated under the result
 import { VerdictPlate } from '@/components/common/VerdictPlate';
 import { describeApiError } from '@/lib/api';
 
@@ -16,14 +17,11 @@ const AGES = [
   { label: '5+ yrs', years: 7 },
 ];
 
-// Stated example assumptions; the full check uses the user's own policy.
-const EXAMPLE = { idv: 600000, deductible: 1000, premium: 14000 };
-
 /** Live, sign-in-free preview of the claim check, computed by the real engine. */
 export function QuickCheck() {
-  const [bill, setBill] = useState(12000);
-  const [ncb, setNcb] = useState(35);
-  const [age, setAge] = useState(2);
+  const [bill, setBill] = useState<number>(EXAMPLE.bill);
+  const [ncb, setNcb] = useState<number>(EXAMPLE.ncb);
+  const [age, setAge] = useState<number>(EXAMPLE.ageYears);
   const [plastic, setPlastic] = useState(true);
   const [result, setResult] = useState<EngineResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -115,7 +113,7 @@ export function QuickCheck() {
       <Link href="/decision" className="vs-btn-primary mt-4 w-full">
         Use my own policy <ArrowRight className="h-4 w-4" />
       </Link>
-      <p className="mt-3 text-sm text-ink-500">Assumes a ₹1,000 deductible, a ₹14,000 premium and no zero-dep cover.</p>
+      <p className="mt-3 text-sm text-ink-500">Assumes a {rupees(EXAMPLE.deductible)} deductible, a {rupees(EXAMPLE.premium)} premium and no zero-dep cover.</p>
     </div>
   );
 }
