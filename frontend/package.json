@@ -10,11 +10,12 @@
     "test:engine": "node --experimental-strip-types --import ./scripts/alias-loader.mjs scripts/test-engine.mts",
     "test:triage": "node --experimental-strip-types --import ./scripts/alias-loader.mjs scripts/test-triage.mts",
     "test:verdict": "node --experimental-strip-types --import ./scripts/alias-loader.mjs scripts/test-verdict.mts",
-    "test:unit": "npm run -s test:engine && npm run -s test:triage && npm run -s test:verdict && npm run test:bodytype && npm run -s test:repairsell && npm run -s test:talk && npm run -s test:quotegst",
+    "test:unit": "npm run -s test:engine && npm run -s test:triage && npm run -s test:verdict && npm run test:bodytype && npm run -s test:repairsell && npm run -s test:talk && npm run -s test:quotegst && npm run -s test:wake",
     "test:bodytype": "node --experimental-strip-types scripts/test-bodytype.mjs",
     "test:repairsell": "node --experimental-strip-types scripts/test-repairsell.mjs",
     "test:talk": "node --experimental-strip-types --import ./scripts/alias-loader.mjs scripts/test-talk.mts",
-    "test:quotegst": "node --experimental-strip-types scripts/test-quotegst.mts"
+    "test:quotegst": "node --experimental-strip-types scripts/test-quotegst.mts",
+    "test:wake": "node --experimental-strip-types --import ./scripts/alias-loader.mjs scripts/test-wake.mts"
   },
   "dependencies": {
     "@fontsource-variable/anek-latin": "^5.3.1",

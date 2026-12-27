@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { apiFetch, describeApiError } from '@/lib/api';
+import { ApiError, apiFetch, describeApiError } from '@/lib/api';
 import { toast } from 'sonner';
 import { KEYS } from '@/lib/storage';
 
@@ -177,6 +177,8 @@ const VehicleContext = createContext<VehicleContextType | undefined>(undefined);
 
 const STORAGE_KEY_SELECTED = KEYS.activeVehicle;
 const STORAGE_KEY_CUSTOM = KEYS.customVehicles;
+/** The API stores plates without spaces or hyphens. */
+const plate = (reg: string) => reg.replace(/[\s-]/g, '').toUpperCase();
 
 export function VehicleProvider({ children }: { children: React.ReactNode }) {
   const { token, status, isDemo } = useAuth();
@@ -223,7 +225,7 @@ export function VehicleProvider({ children }: { children: React.ReactNode }) {
 
   // 3. Sync with backend API (runs when auth token or status stabilizes)
   const refreshVehicles = useCallback(async () => {
-    if (status === 'hydrating') return;
+    if (status !== 'authenticated') return;
 
     try {
       {
@@ -238,7 +240,8 @@ export function VehicleProvider({ children }: { children: React.ReactNode }) {
             // and don't overwrite a demo car's sample policy details.
             const clean = (v: Vehicle) => Object.fromEntries(Object.entries(v).filter(([, x]) => x !== null)) as Vehicle;
             backendVehicles.map(clean).forEach((v) => map.set(v.id, v.is_demo ? { ...(seed.get(v.id) || {}), ...v } : v));
-            prev.filter((v) => v.is_local_only && !map.has(v.id)).forEach((v) => map.set(v.id, v));
+            const onServer = new Set(backendVehicles.map((v) => plate(v.registration_number)));
+            prev.filter((v) => v.is_local_only && !map.has(v.id) && !onServer.has(plate(v.registration_number))).forEach((v) => map.set(v.id, v));
             const merged = Array.from(map.values());
 
             // Validate and retain active vehicle selection
@@ -276,6 +279,7 @@ export function VehicleProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const addVehicle = useCallback(async (newVehicleData: Omit<Vehicle, 'id'>): Promise<Vehicle> => {
+    const requestId = crypto.randomUUID();
     const generatedId = `V-USER-${Date.now().toString().slice(-6)}`;
     const newVehicle: Vehicle = {
       ...newVehicleData,
@@ -286,9 +290,10 @@ export function VehicleProvider({ children }: { children: React.ReactNode }) {
 
     // Try saving to the backend; fall back to this browser only (flagged) if unreachable.
     try {
-      const saved = await apiFetch<Vehicle>('/api/v1/vehicles', {
+      const send = () => apiFetch<Vehicle>('/api/v1/vehicles', {
         method: 'POST',
         body: {
+          request_id: requestId,
           registration_number: newVehicle.registration_number,
           make: newVehicle.make,
           model: newVehicle.model,
@@ -307,6 +312,11 @@ export function VehicleProvider({ children }: { children: React.ReactNode }) {
           od_premium: newVehicle.od_premium,
           is_demo: false,
         },
+      });
+      // The first try may have got through without us hearing back. The same request_id makes asking again safe.
+      const saved = await send().catch((e) => {
+        if (e instanceof ApiError && (e.kind === 'timeout' || e.kind === 'network')) return send();
+        throw e;
       });
       if (saved?.id) newVehicle.id = saved.id;
     } catch (e) {

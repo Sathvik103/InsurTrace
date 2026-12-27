@@ -14,6 +14,7 @@ export const KEYS = {
   assistantThread: 'cc_assistant_thread', // session
   assistantEngine: 'cc_assistant_engine', // local: 'claude' when the user switched the assistant to it
   systemStatus: 'cc_system_status', // session: cached status for 60 s
+  serverSeen: 'cc_server_seen', // session: when the API last answered, so an awake server isn't checked again
 } as const;
 
 // Keys used before the ClearClaim rename. Copied over once, then removed.
