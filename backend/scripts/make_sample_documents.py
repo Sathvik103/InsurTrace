@@ -19,7 +19,7 @@ def page_with_header(doc, title):
     page = doc.new_page(width=595, height=842)
     page.insert_text((180, 470), "SAMPLE", fontsize=110, color=(0.93, 0.94, 0.97), rotate=0)
     page.insert_text((40, 50), title, fontsize=18, color=NAVY)
-    page.insert_text((40, 68), "FICTIONAL SAMPLE DOCUMENT - NOT A REAL POLICY OR QUOTE - FOR TRYING VERISURE ONLY", fontsize=7.5, color=GREY)
+    page.insert_text((40, 68), "FICTIONAL SAMPLE DOCUMENT - NOT A REAL POLICY OR QUOTE - FOR TRYING FAISLA ONLY", fontsize=7.5, color=GREY)
     page.draw_line((40, 78), (555, 78), color=GREY, width=0.6)
     return page
 
@@ -78,8 +78,38 @@ def estimate():
     doc.save(OUT / "sample-workshop-estimate.pdf")
 
 
+def settlement():
+    """Disagrees with the other two on purpose: the deductible, the headlamp price and a missing windshield."""
+    doc = fitz.open()
+    p = page_with_header(doc, "Sample General Insurance Co. (fictional)")
+    lines = [
+        "Claim Settlement Letter  |  Date: 02-11-2026",
+        "",
+        "Policy Number: SGI/2026/PC/0048213",
+        "Vehicle Registration No: KA05MN4821",
+        "Date of Accident: 14-10-2026",
+        "Insured Declared Value (IDV): 6,85,000.00",
+        "",
+        "Repair items considered",
+        "Front Bumper   14,800.00",
+        "Headlamp Assembly LH   8,600.00",
+        "Bonnet Panel   21,500.00",
+        "Labour and Paint Charges   7,400.00",
+        "",
+        "Less: Depreciation on parts   14,925.00",
+        "Less: Compulsory Deductible   2,000.00",
+    ]
+    y = 110
+    for line in lines:
+        p.insert_text((40, y), line, fontsize=11, color=NAVY)
+        y += 18
+    p.insert_text((40, 520), "Net amount payable   35,375.00", fontsize=12, color=NAVY)
+    doc.save(OUT / "sample-settlement-letter.pdf")
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     policy()
     estimate()
+    settlement()
     print("written to", OUT)

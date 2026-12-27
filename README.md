@@ -18,6 +18,7 @@ figure it shows is an estimate from standard motor-insurance rules.
 | Repair or sell: compares repairing, selling as it is, and a total-loss settlement | inside the claim result |
 | Car diagram to mark the damaged parts | claim check, damage step |
 | Read a policy or estimate from a PDF or a photo (OCR), then check the values | `/decision/extract`, policy steps |
+| Compare the policy, quote and settlement letter, with the exact line behind each mismatch | `/decision/compare` |
 | Repair-quote X-ray: each line split into insurer and owner share | `/xray` |
 | Fleet triage: the claim-or-pay plan with the lowest total cost across vehicles | `/org/fleet` |
 | Workshop estimates customers can understand | `/org/workshop` |

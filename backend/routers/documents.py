@@ -1,13 +1,15 @@
 import hashlib
 import re
 import uuid
-from typing import Literal
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi.concurrency import run_in_threadpool
 
 from config import get_settings
 from dependencies import get_current_profile, supabase
 from services.access import require_claim_access, require_vehicle_access
+from services.document_processing.compare import NAMES, compare, load
 from services.document_processing.extractor import DocumentExtractor
 from services.rate_limit import limiter, sensitive_limit
 
@@ -107,6 +109,45 @@ async def extract_document_sync(
         "extracted_fields": parsed_fields,
         "raw_text": extraction_result.get("full_text", ""),
     }
+
+
+@router.post("/compare")
+@limiter.limit(sensitive_limit)
+async def compare_documents(
+    request: Request,
+    policy: Optional[UploadFile] = File(None),
+    quote: Optional[UploadFile] = File(None),
+    settlement: Optional[UploadFile] = File(None),
+    profile: dict = Depends(get_current_profile),
+):
+    """
+    Finds where a policy, a workshop quote and a settlement letter disagree, and
+    quotes the line each figure came from. Nothing is stored.
+    """
+    uploads = {k: f for k, f in (("policy", policy), ("quote", quote), ("settlement", settlement)) if f is not None}
+    if len(uploads) < 2:
+        raise HTTPException(status_code=422, detail="Add at least two documents to compare.")
+
+    documents, about = {}, {}
+    for kind, file in uploads.items():
+        try:
+            contents, source = await read_document_upload(file)
+        except HTTPException as e:
+            raise HTTPException(status_code=e.status_code, detail=f"{NAMES[kind].capitalize()}: {e.detail}") from e
+        # Reading a scan takes seconds; off the event loop, other requests keep moving.
+        result = await run_in_threadpool(DocumentExtractor().read_document, contents, source)
+        if result["status"] == "PASSWORD_PROTECTED":
+            raise HTTPException(status_code=422, detail=f"The {NAMES[kind]} is password-protected. Please remove the password and upload it again.")
+        if result["status"] != "SUCCESS":
+            raise HTTPException(status_code=422, detail=f"We couldn’t read any text in the {NAMES[kind]}. Try the original PDF, or a sharper, well-lit photo.")
+        documents[kind] = load(kind, result)
+        about[kind] = {
+            "filename": sanitize_filename(file.filename),
+            "ocr_used": bool(result.get("ocr")),
+            "total_pages": result["total_pages"],
+            "pages_read": len(result["pages"]),
+        }
+    return {"documents": about, "checks": await run_in_threadpool(compare, documents)}
 
 
 @router.post("/upload")
