@@ -57,11 +57,11 @@ export function AttentionCenter() {
         items.push({
           id: `expiring-${v.id}`,
           title: `Policy Renewal Approaching (${v.make} ${v.model})`,
-          description: `Policy expires in ${diffDays} day(s). Review claim eligibility before renewal.`,
+          description: `Policy expires in ${diffDays} day(s). Check the renewal quote before you pay.`,
           category: 'policy',
           severity: 'medium',
-          actionHref: `/decision?vehicle_id=${v.id}`,
-          actionLabel: 'Review Policy',
+          actionHref: `/renewal?vehicle_id=${encodeURIComponent(v.id)}`,
+          actionLabel: 'Check the quote',
         });
       }
     }

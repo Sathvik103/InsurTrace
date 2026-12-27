@@ -61,6 +61,15 @@ export default async function LearnArticle({ params }: { params: Promise<{ slug:
           <div className="mt-8 space-y-5 text-lg leading-relaxed text-ink-700">
             {entry.answer.map((p, i) => <p key={i} className="whitespace-pre-line">{p}</p>)}
           </div>
+          {!!entry.links?.length && (
+            <p className="mt-6 flex flex-wrap gap-x-6 gap-y-1">
+              {entry.links.map((l) => (
+                <Link key={l.href} href={l.href} className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-forest-700 underline-offset-4 hover:underline">
+                  {l.label} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              ))}
+            </p>
+          )}
         </article>
 
         {entry.id === 'claim-or-pay' && (

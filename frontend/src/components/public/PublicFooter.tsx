@@ -10,6 +10,7 @@ const COLUMNS = [
       { href: '/#how-it-works', label: 'How it works' },
       { href: '/decision', label: 'Check a claim' },
       { href: '/xray', label: 'Repair-quote X-ray' },
+      { href: '/renewal', label: 'Renewal check' },
       { href: '/for-fleets', label: 'For fleets' },
       { href: '/for-workshops', label: 'For workshops' },
     ],

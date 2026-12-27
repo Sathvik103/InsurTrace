@@ -43,6 +43,7 @@ lib/
   repairOrSell.ts        repair vs sell vs total-loss comparison
   triage.ts, fleet.ts    fleet claim planning
   xray.ts                per-line repair-quote split
+  renewal.ts             add-on value, bonus check and IMT 23, by vehicle type
   bodyType.ts            body style from make/model, for the drawings
   api.ts                 the one way the app talks to the API
   storage.ts             every browser storage key in one place

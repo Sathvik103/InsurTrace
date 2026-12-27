@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search, Car, FileText, Scale, Settings, Truck, ShieldCheck, X, ArrowRight } from 'lucide-react';
+import { Search, CalendarCheck, Car, FileText, Scale, Settings, Truck, ShieldCheck, X, ArrowRight } from 'lucide-react';
 import { useVehicle } from '@/context/VehicleContext';
 
 interface CommandPaletteProps {
@@ -39,6 +39,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
   // Navigation Items
   const staticCommands = [
     { label: 'Check a Claim Decision', href: '/decision', icon: Scale, category: 'Actions' },
+    { label: 'Check a renewal quote', href: '/renewal', icon: CalendarCheck, category: 'Actions' },
     { label: 'Add a New Vehicle', href: '/onboarding', icon: Car, category: 'Actions' },
     { label: 'Upload / Review Document', href: '/decision/extract', icon: FileText, category: 'Actions' },
     { label: 'Check a saved record', href: '/verification', icon: ShieldCheck, category: 'Actions' },
