@@ -160,12 +160,19 @@ export const FALLBACK_SEED_VEHICLES: Vehicle[] = [
   },
 ];
 
+interface AddVehicleOptions {
+  /** Pass the same one on every try, so a retry finds the car it already saved. */
+  requestId?: string;
+  /** Throw when the car can't be saved to the account, instead of keeping it in this browser. */
+  serverOnly?: boolean;
+}
+
 interface VehicleContextType {
   vehicles: Vehicle[];
   selectedVehicleId: string;
   selectedVehicle: Vehicle | null;
   setSelectedVehicleId: (id: string) => void;
-  addVehicle: (vehicle: Omit<Vehicle, 'id'>) => Promise<Vehicle>;
+  addVehicle: (vehicle: Omit<Vehicle, 'id'>, options?: AddVehicleOptions) => Promise<Vehicle>;
   updateVehicle: (id: string, updates: Partial<Vehicle>) => Promise<Vehicle | null>;
   deleteVehicle: (id: string) => Promise<boolean>;
   refreshVehicles: () => Promise<void>;
@@ -278,8 +285,7 @@ export function VehicleProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const addVehicle = useCallback(async (newVehicleData: Omit<Vehicle, 'id'>): Promise<Vehicle> => {
-    const requestId = crypto.randomUUID();
+  const addVehicle = useCallback(async (newVehicleData: Omit<Vehicle, 'id'>, { requestId = crypto.randomUUID(), serverOnly = false }: AddVehicleOptions = {}): Promise<Vehicle> => {
     const generatedId = `V-USER-${Date.now().toString().slice(-6)}`;
     const newVehicle: Vehicle = {
       ...newVehicleData,
@@ -320,6 +326,7 @@ export function VehicleProvider({ children }: { children: React.ReactNode }) {
       });
       if (saved?.id) newVehicle.id = saved.id;
     } catch (e) {
+      if (serverOnly) throw e;
       const { title, message } = describeApiError(e);
       if ((e as { kind?: string })?.kind === 'validation') {
         // e.g. duplicate registration: surface it rather than silently keeping a local copy.

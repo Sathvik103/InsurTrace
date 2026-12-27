@@ -11,6 +11,7 @@ export const KEYS = {
   fleetOverrides: 'cc_fleet_overrides', // local: per-vehicle premium / IDV edits
   workshopDraft: 'cc_workshop_estimate', // local: workshop estimate draft
   extractHandoff: 'cc_extract_handoff', // session: reviewed PDF values on their way to the claim check
+  guestDraft: 'cc_guest_draft', // local: a guest's claim check while they sign in, kept for a day at most
   assistantThread: 'cc_assistant_thread', // session
   assistantEngine: 'cc_assistant_engine', // local: 'claude' when the user switched the assistant to it
   systemStatus: 'cc_system_status', // session: cached status for 60 s

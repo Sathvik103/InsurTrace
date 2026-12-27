@@ -5,6 +5,7 @@ import { Session } from '@supabase/supabase-js';
 import { supabase, getAuthToken, setAuthToken, clearAuthTokens } from '@/lib/supabase';
 import { apiFetch } from '@/lib/api';
 import { KEYS, migrateLegacyStorage } from '@/lib/storage';
+import { clearDraft } from '@/lib/guestDraft';
 
 export type AuthStatus = 'hydrating' | 'authenticated' | 'unauthenticated';
 
@@ -284,6 +285,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = async () => {
     clearSession();
+    clearDraft();
     try {
       await supabase.auth.signOut();
     } catch (e) {

@@ -1,19 +1,22 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DUR, EASE, SPRING } from '@/lib/motion';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { ArrowLeft, ArrowRight, Check, FileUp, HelpCircle, Plus, Wrench, X } from 'lucide-react';
-import { useVehicle } from '@/context/VehicleContext';
+import { useAuth } from '@/context/AuthContext';
+import { useVehicle, Vehicle } from '@/context/VehicleContext';
 import { useAssistant, useAssistantPageContext } from '@/context/AssistantContext';
 import { analyzeClaim, DAMAGE_PARTS, EngineResult, NCB_STEPS, overallRecommendation, PartCategory, PolicyInputs, RepairLine, rupees } from '@/lib/claimCheck';
 import { CarDiagram } from './CarDiagram';
 import { ResultView } from './ResultView';
 import { ApiErrorNotice } from '@/components/common/ApiErrorNotice';
 import { takeHandoff } from '@/lib/extractHandoff';
+import { clearDraft, readDraft, RESUME_PATH, saveDraft, SIGN_IN_TO_RESUME } from '@/lib/guestDraft';
+import { ChooseCarToSave, SignInToSave, SignInToUpload } from './SaveResult';
 import { LedgerCommitPanel } from '@/components/common/LedgerCommitPanel';
 import { PolicyAutofill, PolicyValues } from '@/components/documents/PolicyAutofill';
 import { CarSilhouette } from '@/components/vehicle/CarSilhouette';
@@ -24,6 +27,7 @@ const CURRENT_YEAR = new Date().getFullYear();
 const OLDEST_YEAR = 1980; // matches the API's vehicle validation
 
 type TotalMaterial = 'metal' | 'plastic' | 'mixed';
+const NO_CARS: Vehicle[] = [];
 
 const toNum = (s: string) => {
   const n = parseFloat(String(s).replace(/[,₹\s]/g, ''));
@@ -33,14 +37,20 @@ const toNum = (s: string) => {
 export function ClaimCheckFlow() {
   const params = useSearchParams();
   const reduce = useReducedMotion();
-  const { vehicles, selectedVehicle, setSelectedVehicleId } = useVehicle();
+  const router = useRouter();
+  const guest = useAuth().status !== 'authenticated';
+  const garage = useVehicle();
+  const { setSelectedVehicleId } = garage;
+  // Cars left in this browser by an earlier account are never shown to a guest.
+  const vehicles = guest ? NO_CARS : garage.vehicles;
+  const selectedVehicle = guest ? null : garage.selectedVehicle;
   const { open } = useAssistant();
 
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState(1);
 
   // Step 1: car
-  const [carId, setCarId] = useState<string | 'other' | null>(null);
+  const [carId, setCarId] = useState<string | 'other' | null>(guest ? 'other' : null);
   const [otherYear, setOtherYear] = useState('');
   const [idv, setIdv] = useState('');
 
@@ -63,6 +73,9 @@ export function ClaimCheckFlow() {
   const [result, setResult] = useState<EngineResult | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [loading, setLoading] = useState(false);
+  const [saveNow, setSaveNow] = useState(false); // the car was just chosen for saving, so save without asking again
+  const [runOnResume, setRunOnResume] = useState(false);
+  const resumed = useRef(false);
 
   const car = carId && carId !== 'other' ? vehicles.find((v) => v.id === carId) : undefined;
 
@@ -70,6 +83,29 @@ export function ClaimCheckFlow() {
   // Vehicles load asynchronously, so this has to run as an effect once they arrive.
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect */
+    if (resumed.current) return;
+    // A confirmation email can land on the home page instead, so a plain signed-in visit picks the answers up too, once.
+    const plainVisit = !guest && params.size === 0;
+    const draft = params.get('resume') || plainVisit ? readDraft() : null;
+    if (draft) {
+      resumed.current = true;
+      if (plainVisit) clearDraft();
+      setCarId('other');
+      setOtherYear(draft.year);
+      setIdv(draft.idv);
+      setMode(draft.mode);
+      setCosts(draft.costs);
+      setTotal(draft.total);
+      setMaterial(draft.material);
+      setDocItems(draft.docItems);
+      setNcb(draft.ncb);
+      setDeductible(draft.deductible);
+      setZeroDep(draft.zeroDep);
+      setPremium(draft.premium);
+      setStep(draft.step);
+      setRunOnResume(draft.step === 3);
+      return;
+    }
     const qVehicle = params.get('vehicle_id');
     const initial = (qVehicle && vehicles.find((v) => v.id === qVehicle)) || selectedVehicle;
     if (initial && carId === null) {
@@ -188,7 +224,23 @@ export function ClaimCheckFlow() {
     }
   }, [policy, items, reduce]);
 
+  // Runs once the restored answers are in place, so the result comes from them.
+  useEffect(() => {
+    if (!runOnResume) return;
+    /* eslint-disable react-hooks/set-state-in-effect */
+    setRunOnResume(false);
+    runEngine();
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [runOnResume, runEngine]);
+
+  const signIn = () => {
+    saveDraft({ step, year: otherYear, idv, mode, costs, total, material, docItems, ncb, deductible, zeroDep, premium });
+    window.history.replaceState(null, '', RESUME_PATH); // so Back from sign-in returns to these answers
+    router.push(SIGN_IN_TO_RESUME);
+  };
+
   const go = (to: number) => {
+    setSaveNow(false);
     setDir(to > step ? 1 : -1);
     setStep(to);
     if (to === 3) runEngine();
@@ -259,8 +311,8 @@ export function ClaimCheckFlow() {
           transition={{ duration: DUR.base, ease: EASE }}
         >
           {step === 0 && (
-            <StepCard title="Which car was damaged?" subtitle="We use its age to work out depreciation on parts.">
-              <div className="grid gap-3 sm:grid-cols-2">
+            <StepCard title={guest ? 'About your car' : 'Which car was damaged?'} subtitle={guest ? 'No account or number plate needed. Everything is worked out in your browser.' : 'We use its age to work out depreciation on parts.'}>
+              {!guest && <div className="mb-6 grid gap-3 sm:grid-cols-2">
                 {vehicles.map((v) => {
                   const on = carId === v.id;
                   return (
@@ -310,20 +362,20 @@ export function ClaimCheckFlow() {
                   <span className="flex h-11 w-11 items-center justify-center rounded-full bg-ink-50 text-ink-600"><Plus className="h-5 w-5" /></span>
                   <span>
                     <span className="block font-semibold text-ink-900">A different car</span>
-                    <span className="block text-xs text-ink-500">Quick check without saving</span>
+                    <span className="block text-xs text-ink-500">Add it only if you save</span>
                   </span>
                 </button>
-              </div>
+              </div>}
 
-              <div className="mt-6 grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-2">
                 {carId === 'other' && (
-                  <Field label="Year the car was made" htmlFor="year">
+                  <Field label="Year the car was made" htmlFor="year" hint="Insurers pay less for parts on older cars">
                     <input id="year" inputMode="numeric" className="vs-input" placeholder={`e.g. ${CURRENT_YEAR - 3}`} value={otherYear} onChange={(e) => setOtherYear(e.target.value.replace(/\D/g, '').slice(0, 4))} />
                   </Field>
                 )}
                 <Field label="IDV (Insured Declared Value)" htmlFor="idv" help={() => open('What is IDV?')} hint="On the first page of your policy">
                   <RupeeInput id="idv" value={idv} onChange={setIdv} placeholder="e.g. 6,50,000" />
-                  <PolicyAutofill compact onApply={applyPolicy} />
+                  {!guest && <PolicyAutofill compact onApply={applyPolicy} />}
                 </Field>
               </div>
               {car?.is_demo && <p className="mt-4 text-xs text-ink-500">This is a demo car with fictional policy details. Add your own car for an estimate about you.</p>}
@@ -424,9 +476,11 @@ export function ClaimCheckFlow() {
 
               <div className="mt-6 flex flex-col gap-3 border-t border-ink-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-sm text-ink-600">Repair total: <span className="tabular text-lg font-semibold text-ink-900">{rupees(repairTotal)}</span></p>
-                <Link href="/decision/extract" className="inline-flex items-center gap-1.5 text-sm font-medium text-forest-700 hover:underline">
-                  <FileUp className="h-4 w-4" /> Have the estimate as a PDF? Upload it
-                </Link>
+                {!guest && (
+                  <Link href="/decision/extract" className="inline-flex items-center gap-1.5 text-sm font-medium text-forest-700 hover:underline">
+                    <FileUp className="h-4 w-4" /> Have the estimate as a PDF? Upload it
+                  </Link>
+                )}
               </div>
             </StepCard>
           )}
@@ -434,7 +488,7 @@ export function ClaimCheckFlow() {
           {step === 2 && (
             <StepCard title="A few details from your policy" subtitle="You’ll find these on your policy schedule. If you’re unsure, pick the closest option.">
               <div className="space-y-7">
-                <PolicyAutofill onApply={applyPolicy} />
+                {guest ? <SignInToUpload onSignIn={signIn}>Have your policy as a PDF or photo? Sign in and we’ll read these from it.</SignInToUpload> : <PolicyAutofill onApply={applyPolicy} />}
                 <fieldset className="space-y-3">
                   <legend className="flex items-center gap-2 text-sm font-medium text-ink-800">
                     Your current No-Claim Bonus <HelpBtn onClick={() => open('How does No-Claim Bonus (NCB) work?')} />
@@ -486,6 +540,8 @@ export function ClaimCheckFlow() {
                   <ResultView result={result} policy={policy} items={items} />
                   {car ? (
                     <LedgerCommitPanel
+                      autoSave={saveNow}
+                      onSaved={clearDraft}
                       buildPayload={() => ({
                         vehicle_id: car.id,
                         policy_id: car.policy_number || undefined,
@@ -498,10 +554,17 @@ export function ClaimCheckFlow() {
                         calculation_rule_version: result.rule_version,
                       })}
                     />
+                  ) : guest ? (
+                    <SignInToSave onSignIn={signIn} />
                   ) : (
-                    <p className="rounded-2xl border border-ink-100 bg-white p-5 text-sm text-ink-600">
-                      Want to keep this result in your vehicle’s history? <Link href="/onboarding" className="font-semibold text-forest-700 hover:underline">Add this car</Link> and run the check again.
-                    </p>
+                    <ChooseCarToSave
+                      year={Number(otherYear)}
+                      details={{ idv: policy.idv, ncb_percentage: policy.ncbPercentage, has_zero_dep: zeroDep === 'unsure' ? undefined : policy.zeroDep, od_premium: policy.nextYearPremium }}
+                      onChosen={(v) => {
+                        setSaveNow(true);
+                        setCarId(v.id);
+                      }}
+                    />
                   )}
                 </>
               )}
@@ -511,7 +574,7 @@ export function ClaimCheckFlow() {
       </AnimatePresence>
 
       {/* Navigation */}
-      <div className="sticky bottom-[84px] z-10 -mx-4 mt-8 rounded-2xl border border-ink-100 bg-white/90 px-4 py-3 backdrop-blur lg:bottom-0 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:backdrop-blur-none">
+      <div className={`sticky ${guest ? 'bottom-3' : 'bottom-[84px]'} z-10 -mx-4 mt-8 rounded-2xl border border-ink-100 bg-white/90 px-4 py-3 backdrop-blur lg:bottom-0 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:backdrop-blur-none`}>
         <div className="flex items-center justify-between gap-3">
           {step > 0 ? (
             <button type="button" onClick={() => go(step - 1)} className="vs-btn-secondary">

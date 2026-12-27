@@ -11,6 +11,7 @@ import { supabase, setAuthToken } from '@/lib/supabase';
 import { useAuth, DEMO_PERSONAS, Persona } from '@/context/AuthContext';
 import { apiFetch, describeApiError } from '@/lib/api';
 import { BrandLogo } from '@/components/brand/Logo';
+import { RESUME_PATH } from '@/lib/guestDraft';
 
 
 const ROLE_ROUTES: Record<string, string> = {
@@ -39,7 +40,9 @@ function LoginContent() {
   const next = params.get('next');
   const { user, role, setDemoPersona, status, initialized } = useAuth();
 
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  // Came from a guest claim check: most are new here, and they want to save what they just did.
+  const saving = next === RESUME_PATH;
+  const [mode, setMode] = useState<'signin' | 'signup'>(saving ? 'signup' : 'signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -69,7 +72,7 @@ function LoginContent() {
     try {
       const cleanEmail = email.trim().toLowerCase();
       if (mode === 'signup') {
-        const { data, error: err } = await supabase.auth.signUp({ email: cleanEmail, password, options: { data: { full_name: name.trim(), account_type: accountType, organization_name: orgName.trim() || undefined } } });
+        const { data, error: err } = await supabase.auth.signUp({ email: cleanEmail, password, options: { emailRedirectTo: `${window.location.origin}/login${next ? `?next=${encodeURIComponent(safeNext('/vehicles'))}` : ''}`, data: { full_name: name.trim(), account_type: accountType, organization_name: orgName.trim() || undefined } } });
         if (err) throw err;
         if (!data.session) {
           setNotice('Check your email to confirm your account, then sign in.');
@@ -134,7 +137,7 @@ function LoginContent() {
           <div className="space-y-3 lg:hidden"><Link href="/"><BrandLogo size="md" /></Link></div>
           <div className="space-y-2">
             <h1 className="text-3xl font-semibold tracking-tight text-ink-900">{mode === 'signin' ? 'Welcome back' : 'Create your account'}</h1>
-            <p className="text-ink-600">{mode === 'signin' ? 'Sign in to see your cars and saved checks.' : 'Free. Takes less than a minute.'}</p>
+            <p className="text-ink-600">{saving ? 'Then we’ll take you back to your claim check. Your answers are kept.' : mode === 'signin' ? 'Sign in to see your cars and saved checks.' : 'Free. Takes less than a minute.'}</p>
           </div>
 
           <div className="inline-flex w-full rounded-2xl bg-ink-50 p-1">
@@ -194,7 +197,8 @@ function LoginContent() {
             </button>
           </form>
 
-          <div className="relative text-center text-xs text-ink-400">
+          {/* Sample accounts can't keep a real result, so they aren't offered while saving one. */}
+          {!saving && <><div className="relative text-center text-xs text-ink-400">
             <span className="relative z-10 bg-white px-3">or</span>
             <span className="absolute inset-x-0 top-1/2 h-px bg-ink-100" />
           </div>
@@ -228,7 +232,7 @@ function LoginContent() {
                 </motion.div>
               )}
             </AnimatePresence>
-          </div>
+          </div></>}
           <p className="text-center text-xs text-ink-400">
             By continuing you agree to the <Link href="/terms" className="underline">terms</Link> and <Link href="/privacy" className="underline">privacy notice</Link>.
           </p>

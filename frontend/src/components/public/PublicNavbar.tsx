@@ -78,7 +78,7 @@ export function PublicNavbar({ tone = 'light' }: { tone?: 'light' | 'dark' }) {
               Sign in
             </Link>
           )}
-          <Link href={signedIn ? '/vehicles' : '/login?next=%2Fdecision'} className={dark ? 'vs-btn-signal px-4 py-2.5 text-sm' : 'vs-btn-primary py-2.5'}>
+          <Link href={signedIn ? '/vehicles' : '/decision'} className={dark ? 'vs-btn-signal px-4 py-2.5 text-sm' : 'vs-btn-primary py-2.5'}>
             {signedIn ? 'My cars' : 'Check a claim'} <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
@@ -105,7 +105,7 @@ export function PublicNavbar({ tone = 'light' }: { tone?: 'light' | 'dark' }) {
               </motion.div>
             ))}
             <div className="mt-2 grid gap-2">
-              <Link href={signedIn ? '/vehicles' : '/login?next=%2Fdecision'} className="vs-btn-primary w-full py-3.5">
+              <Link href={signedIn ? '/vehicles' : '/decision'} className="vs-btn-primary w-full py-3.5">
                 {signedIn ? 'My cars' : 'Check a claim'} <ArrowRight className="h-4 w-4" />
               </Link>
               {!signedIn && <Link href="/login" className="vs-btn-secondary w-full py-3.5">Sign in</Link>}

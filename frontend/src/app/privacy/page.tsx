@@ -22,6 +22,7 @@ export default function PrivacyPage() {
                 <li>Claim checks you choose to save, with the figures used.</li>
                 <li>Who you have shared a vehicle with, and when.</li>
               </ul>
+              <p>A claim check without an account is worked out in your browser, and we don’t receive the figures. If you choose to sign in to save it, your answers are kept in that browser until they’re saved, for a day at most.</p>
               <p>PDFs you upload are read to pull out the figures and are not stored.</p>
             </>
           ),

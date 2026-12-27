@@ -55,7 +55,7 @@ echo NEXT_PUBLIC_API_URL=http://localhost:8000 > .env.local
 npm run dev
 ```
 
-On the sign-in page choose **Explore with sample data** to try it without an account. Reading
+The claim check at `/decision` works without an account. To see the rest, choose **Explore with sample data** on the sign-in page. Reading
 photos needs [Tesseract](https://github.com/tesseract-ocr/tesseract) installed; PDFs work without it.
 To run Hyperledger Fabric locally, see [docs/ledger.md](docs/ledger.md).
 

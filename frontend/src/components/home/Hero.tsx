@@ -172,7 +172,7 @@ function Scanner() {
 }
 
 /* ---------------------------------------------------------------- hero */
-export function Hero({ checkHref }: { checkHref: string }) {
+export function Hero() {
   return (
     <section className="relative isolate overflow-hidden bg-ink-950 text-white">
 
@@ -191,7 +191,7 @@ export function Hero({ checkHref }: { checkHref: string }) {
           </p>
 
           <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <Link href={checkHref} className="vs-btn-signal w-full px-7 py-4 sm:w-auto">
+              <Link href="/decision" className="vs-btn-signal w-full px-7 py-4 sm:w-auto">
                 Check my claim
               </Link>
             <Link href="/xray" className="vs-btn-ghost-dark py-4">
