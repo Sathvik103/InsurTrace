@@ -27,7 +27,7 @@ export function SequenceDiagram({ steps, step }: { steps: Step[]; step: number }
 
   return (
     <div className="overflow-x-auto">
-      <svg viewBox={`0 0 ${width} ${height}`} style={{ minWidth: Math.min(width, 640) }} className="w-full" role="img" aria-label="Sequence of messages between parts">
+      <svg viewBox={`0 0 ${width} ${height}`} style={{ minWidth: Math.min(width, 640), maxWidth: width * 1.35 }} className="mx-auto w-full" role="img" aria-label="Sequence of messages between parts">
         <defs>
           <marker id="arrow-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
             <path d="M0 0 L10 5 L0 10 z" fill="#7a5800" />
@@ -50,7 +50,7 @@ export function SequenceDiagram({ steps, step }: { steps: Step[]; step: number }
           const now = si === step;
           const done = si < step;
           const color = now ? '#7a5800' : done ? '#4b5875' : '#c1cbdf';
-          const textColor = now ? '#12296f' : done ? '#4b5875' : '#93a0bb';
+          const textColor = now ? '#12296f' : done ? '#4b5875' : '#5c6883';
           if (from === to) {
             // Internal work: a small loop on the lifeline.
             const x0 = x(from);
