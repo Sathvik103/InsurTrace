@@ -2,38 +2,14 @@
  * The renewal helper: is each add-on on a renewal quote worth its price, was the
  * No-Claim Bonus applied properly, and is own-damage cover still worth buying?
  *
- * Money figures come from the claim engine (lib/engine.ts). The one rule added here
- * is IMT 23, for commercial vehicles; see `settle`. It names no insurer or product
- * and ranks none: it only checks the prices the user typed in.
+ * Money figures come from the claim engine (lib/engine.ts). It names no insurer or
+ * product and ranks none: it only checks the prices the user typed in.
  */
 
-import { calculateDecision, lineDepreciation, nextNcb, RULE_VERSION } from '@/lib/engine';
+import { calculateDecision, nextNcb, RULE_VERSION } from '@/lib/engine';
+import { KINDS, kindOf, type VehicleKind } from '@/lib/vehicleKind';
 
-export type VehicleKind = 'car' | 'bike' | 'taxi' | 'goods' | 'passenger';
-
-export interface KindInfo {
-  label: string;
-  hint: string;
-  /** What to call it in a sentence: "your bike". */
-  noun: string;
-  /** The usual compulsory deductible. Undefined where we have no source we could read. */
-  deductible?: number;
-  deductibleNote: string;
-  /** Lamps, tyres, bumpers and paint are left out unless IMT 23 is bought (IMT 21). */
-  imt21: boolean;
-}
-
-/**
- * IMT 21 applies to "all Commercial Vehicles excluding taxis and motorized two
- * wheelers carrying passengers for hire or reward".
- */
-export const KINDS: Record<VehicleKind, KindInfo> = {
-  car: { label: 'Car', hint: 'Private use', noun: 'car', deductible: 1000, deductibleNote: 'Usually ₹1,000, or ₹2,000 for engines above 1,500cc.', imt21: false },
-  bike: { label: 'Bike or scooter', hint: 'Private use', noun: 'two-wheeler', deductible: 100, deductibleNote: 'Usually ₹100 for a two-wheeler.', imt21: false },
-  taxi: { label: 'Taxi', hint: 'Car or bike for hire', noun: 'taxi', deductibleNote: 'Printed on your policy schedule. Counted as ₹0 until you enter it.', imt21: false },
-  goods: { label: 'Goods vehicle', hint: 'Pickup, tempo, truck', noun: 'vehicle', deductible: 500, deductibleNote: 'Often ₹500 up to 7.5 tonnes and more above that. Check your schedule.', imt21: true },
-  passenger: { label: 'Auto or bus', hint: 'Carries passengers', noun: 'vehicle', deductibleNote: 'Printed on your policy schedule. Counted as ₹0 until you enter it.', imt21: true },
-};
+export { KINDS, kindOf, type VehicleKind };
 
 export interface RenewalLine {
   id: string;
@@ -141,18 +117,17 @@ export interface RenewalInput {
 
 /** What the insurer would pay towards the repair with this cover. */
 export function settle(q: Pick<RenewalInput, 'kind' | 'ageYears' | 'idv' | 'deductible' | 'lines'>, cover: Cover): number {
-  const gated = (l: RenewalLine) => KINDS[q.kind].imt21 && !!l.imt23;
-  const r = calculateDecision({
+  return calculateDecision({
     vehicle: { age_years: q.ageYears },
-    policy: { idv: q.idv, deductible: q.deductible, ncb_percentage: 0, zero_depreciation_addon: !!cover.zeroDep, rule_version: RULE_VERSION },
-    // The engine pays labour lines in full, which is what consumables cover does for consumables.
-    repair_items: q.lines.filter((l) => !gated(l)).map((l) => ({ category: cover.consumables && l.category === 'consumables' ? 'labour' : l.category, cost: l.cost })),
+    policy: { idv: q.idv, deductible: q.deductible, ncb_percentage: 0, zero_depreciation_addon: !!cover.zeroDep, imt23_addon: !!cover.imt23, rule_version: RULE_VERSION },
+    repair_items: q.lines.map((l) => ({
+      // The engine pays labour lines in full, which is what consumables cover does for consumables.
+      category: cover.consumables && l.category === 'consumables' ? 'labour' : l.category,
+      cost: l.cost,
+      imt21_part: KINDS[q.kind].imt21 && !!l.imt23,
+    })),
     estimated_base_premium_next_year: 0,
-  });
-  // IMT 23: depreciation as usual, then the owner bears 50% of the assessed loss, with no
-  // other deductible. Zero-dep is not assumed to lift the depreciation on these parts.
-  const imt23 = cover.imt23 ? q.lines.filter(gated).reduce((s, l) => s + (l.cost - lineDepreciation(l.category, l.cost, q.ageYears, false)) * 0.5, 0) : 0;
-  return Math.min(q.idv, r.estimated_payout + imt23);
+  }).estimated_payout;
 }
 
 /**
@@ -335,14 +310,6 @@ export function renewalReminder(policyEnds: string, noun: string, url: string): 
     'END:VCALENDAR',
     '',
   ].join('\r\n');
-}
-
-/** Maps a saved vehicle's usage to a kind here. Saved vehicles have no two-wheelers yet. */
-export function kindOf(usage?: string): VehicleKind {
-  if (usage === 'TAXI') return 'taxi';
-  if (usage === 'GOODS_CARRIER' || usage === 'OTHER_COMMERCIAL') return 'goods';
-  if (usage === 'PASSENGER_COMMERCIAL' || usage === 'BUS') return 'passenger';
-  return 'car';
 }
 
 export interface RenewalExample {

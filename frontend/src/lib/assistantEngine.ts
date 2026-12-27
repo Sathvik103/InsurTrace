@@ -64,7 +64,7 @@ function explainResult(ctx: Extract<AssistantContextData, { kind: 'claim-result'
   const threeYear = threeYearPremiumImpact(r);
   const paragraphs = [
     `${v.headline}. ${v.summary}`,
-    `Here is how your numbers work out${ctx.vehicleName ? ` for your ${ctx.vehicleName}` : ''}: the repair bill is ${rupees(r.total_estimate)}. Depreciation takes off ${rupees(r.depreciation_deduction)}${p.zeroDep ? ' (you have zero-dep cover)' : ''} and your deductible takes off ${rupees(r.deductible_deduction)}, so your insurer could pay about ${rupees(r.estimated_payout)}.`,
+    `Here is how your numbers work out${ctx.vehicleName ? ` for your ${ctx.vehicleName}` : ''}: the repair bill is ${rupees(r.total_estimate)}. Depreciation takes off ${rupees(r.depreciation_deduction)}${p.zeroDep ? ' (you have zero-dep cover)' : ''}${r.not_covered_deduction > 0 ? `, parts your policy ${p.imt23 ? 'only half covers' : 'leaves out'} take off ${rupees(r.not_covered_deduction)}` : ''} and your deductible takes off ${rupees(r.deductible_deduction)}, so your insurer could pay about ${rupees(r.estimated_payout)}.`,
     `If you claim, you pay ${rupees(r.immediate_out_of_pocket)} now, and your No-Claim Bonus drops from ${p.ncbPercentage}% to 0%. That costs about ${rupees(r.future_ncb_impact)} more at next year’s renewal${threeYear > r.future_ncb_impact ? `, and about ${rupees(threeYear)} in total over three years` : ''}. If you pay yourself, it costs ${rupees(r.self_pay_cost)}.`,
     'These are estimates from standard rules. Your insurer and surveyor decide the actual settlement.',
   ];

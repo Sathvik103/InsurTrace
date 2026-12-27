@@ -13,11 +13,12 @@ import { apiFetch, describeApiError } from '@/lib/api';
 import { rupees } from '@/lib/claimCheck';
 import { FleetPlan, Incident, IncidentMaterial, NcbYears, parseIncidentsCsv, planFleet, planToCsv, VehiclePlan } from '@/lib/triage';
 import { AnimatedNumber } from '@/components/motion/AnimatedNumber';
-import { RULE_VERSION } from '@/lib/engine';
+import { IMT_RULE_VERSION, RULE_VERSION } from '@/lib/engine';
 import { FLEET_INCIDENTS_KEY as STORE, FLEET_OVERRIDES_KEY as OVERRIDES, loadLocal, Overrides, toFleetVehicle } from '@/lib/fleet';
 import { CarSilhouette } from '@/components/vehicle/CarSilhouette';
 import { TOTAL_LOSS_RATIO } from '@/lib/repairOrSell';
 import { isElectric } from '@/lib/bodyType';
+import { isCommercial, KINDS } from '@/lib/vehicleKind';
 import { NumberPlate } from '@/components/vehicle/NumberPlate';
 
 const MATERIALS: { value: IncidentMaterial; label: string }[] = [
@@ -28,6 +29,9 @@ const MATERIALS: { value: IncidentMaterial; label: string }[] = [
   { value: 'labour', label: 'Labour only' },
 ];
 
+// On vehicles under IMT 21, the split that matters is what the policy leaves out.
+const LIMITED_LABEL: Partial<Record<IncidentMaterial, string>> = { metal: 'Frame, chassis, load body', plastic: 'Lamps, tyres, bumpers, paint' };
+
 // A month that shows triage at work: one vehicle where a big claim makes a small one worth bundling.
 const SAMPLE: Omit<Incident, 'id' | 'vehicleId'>[][] = [
   [
@@ -36,7 +40,7 @@ const SAMPLE: Omit<Incident, 'id' | 'vehicleId'>[][] = [
   ],
   [{ description: 'Windshield crack from stone chip', amount: 14000, material: 'glass', daysOffRoad: 1 }],
   [{ description: 'Door dent and repaint', amount: 9000, material: 'metal', daysOffRoad: 2 }],
-  [{ description: 'Side mirror broken', amount: 3500, material: 'plastic', daysOffRoad: 0 }],
+  [{ description: 'Tail lamp broken', amount: 3500, material: 'plastic', daysOffRoad: 0 }],
 ];
 
 /* ---------------------------------------------------------------- strategy panel */
@@ -189,7 +193,7 @@ export default function FleetTriagePage() {
             immediate_out_of_pocket: i.claimOutOfPocket,
             future_ncb_impact: vp.ncbLossNextYear,
             recommendation: 'CLAIM',
-            calculation_rule_version: RULE_VERSION,
+            calculation_rule_version: KINDS[vp.vehicle.kind ?? 'car'].imt21 ? IMT_RULE_VERSION : RULE_VERSION,
           },
         });
         done.push(i.incident.id);
@@ -277,7 +281,7 @@ export default function FleetTriagePage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <h2 className="font-display text-xl font-bold tracking-tight text-ink-950">{f.label}</h2>
-                        <NumberPlate value={f.registration} commercial={!!v.usage_type && v.usage_type !== 'PERSONAL'} electric={isElectric(v)} />
+                        <NumberPlate value={f.registration} commercial={isCommercial(v)} electric={isElectric(v)} />
                         {vp?.bundled && (
                           <span className="inline-flex items-center gap-1 rounded-md bg-ink-950 px-2.5 py-1 text-[11px] font-semibold text-signal">
                             <Link2 className="h-3 w-3" /> Bundled
@@ -383,7 +387,7 @@ function IncidentRow({
         />
       </label>
       <select value={inc.material} onChange={(e) => onChange({ material: e.target.value as IncidentMaterial })} className="vs-input py-2 text-sm" aria-label="Material">
-        {MATERIALS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+        {MATERIALS.map((m) => <option key={m.value} value={m.value}>{(KINDS[vp?.vehicle.kind ?? 'car'].imt21 && LIMITED_LABEL[m.value]) || m.label}</option>)}
       </select>
       <label className="relative">
         <input value={inc.daysOffRoad ? String(inc.daysOffRoad) : ''} inputMode="numeric" onChange={(e) => onChange({ daysOffRoad: Math.min(365, Number(e.target.value.replace(/[^\d]/g, '')) || 0) })} placeholder="0" className="vs-input tabular py-2 pr-12 text-right text-sm" aria-label="Days off road" />

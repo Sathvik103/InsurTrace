@@ -1,5 +1,6 @@
 import React, { useId } from 'react';
 import { BodyType, bodyTypeOf, paintFor } from '@/lib/bodyType';
+import { TwoWheeler } from './TwoWheeler';
 
 /**
  * Side-view drawings, front of the vehicle on the right, viewBox 0 0 320 112.
@@ -12,13 +13,13 @@ type Shape = {
   seams?: string; // door seams, cladding, bed lines
   head: string;
   tail: string;
-  wheels: [number, number];
+  wheels: number[];
   r: number;
   cy: number;
   extra?: string; // roof rails etc., drawn in body shade
 };
 
-const SHAPES: Record<BodyType, Shape> = {
+const SHAPES: Record<Exclude<BodyType, 'motorcycle' | 'scooter'>, Shape> = {
   hatchback: {
     body: 'M48 90 C45 80 45 70 47 62 C50 46 56 34 66 29 C90 24 140 22 168 23 C182 24 192 30 204 42 L216 52 C236 55 252 57 264 61 C273 64 277 71 277 80 L276 90 L250 90 A24 24 0 0 0 202 90 L116 90 A24 24 0 0 0 68 90 Z',
     glass: 'M60 52 C62 41 68 33 80 31 L166 29 C178 29 188 35 198 45 L206 52 Z',
@@ -99,6 +100,39 @@ const SHAPES: Record<BodyType, Shape> = {
     cy: 88,
     extra: 'M40 44 L40 36 L188 36',
   },
+  truck: {
+    body: 'M16 88 L16 20 L208 20 L208 80 L216 80 L216 22 C216 14 220 11 228 11 L272 11 C284 11 290 17 292 28 L300 60 L300 88 Z',
+    glass: 'M228 44 L230 20 L270 20 C278 20 282 24 284 31 L288 44 Z',
+    pillars: [256],
+    seams: 'M16 76 L208 76 M48 20 L48 76 M80 20 L80 76 M112 20 L112 76 M144 20 L144 76 M176 20 L176 76 M254 44 L254 84',
+    head: 'M288 66 L300 66 L300 75 L288 75 Z',
+    tail: 'M15 78 L22 78 L22 87 L15 87 Z',
+    wheels: [56, 94, 254],
+    r: 16,
+    cy: 90,
+  },
+  auto: {
+    body: 'M78 88 L78 34 C78 20 88 14 104 14 L190 14 C206 14 214 22 220 36 L234 62 C244 66 250 74 250 84 L250 88 Z',
+    glass: 'M90 54 L90 34 C90 28 94 25 100 25 L188 25 C196 25 202 29 206 38 L216 58 L150 58 L148 54 Z',
+    pillars: [142, 192],
+    seams: 'M78 60 L142 60 M142 58 L148 82 L190 82 L194 58',
+    head: 'M238 66 L248 72 L248 79 L237 74 Z',
+    tail: 'M77 66 L84 66 L84 78 L77 78 Z',
+    wheels: [106, 228],
+    r: 14,
+    cy: 92,
+  },
+  bus: {
+    body: 'M14 90 L14 24 C14 15 19 12 28 12 L288 12 C300 12 305 18 306 30 L308 62 L308 90 Z',
+    glass: 'M24 50 L24 24 L292 24 C297 24 299 28 299 34 L301 54 L262 54 L262 50 Z',
+    pillars: [66, 106, 146, 186, 226, 262],
+    seams: 'M14 62 L262 62 M264 54 L264 88 M284 54 L284 88',
+    head: 'M297 68 L308 68 L308 77 L297 77 Z',
+    tail: 'M13 66 L20 66 L20 80 L13 80 Z',
+    wheels: [74, 236],
+    r: 16,
+    cy: 90,
+  },
 };
 
 export function CarSilhouette({
@@ -117,12 +151,20 @@ export function CarSilhouette({
 }) {
   const uid = useId().replace(/:/g, '');
   const t = type ?? bodyTypeOf(vehicle ?? {});
-  const s = SHAPES[t];
   const p = paint ?? paintFor(vehicle?.id || `${vehicle?.make}${vehicle?.model}`);
   const line = variant === 'line';
   const stroke = line ? 'rgba(232,228,218,0.55)' : 'rgba(20,19,16,0.22)';
   const seam = line ? 'rgba(232,228,218,0.3)' : 'rgba(20,19,16,0.2)';
   const label = vehicle ? `${vehicle.make ?? ''} ${vehicle.model ?? ''}`.trim() || `${t} drawing` : t;
+
+  if (t === 'motorcycle' || t === 'scooter') {
+    return (
+      <svg viewBox="0 0 320 112" className={className} role="img" aria-label={label}>
+        <g transform="translate(70.4) scale(0.56)"><TwoWheeler type={t} paint={p} line={line} /></g>
+      </svg>
+    );
+  }
+  const s = SHAPES[t];
 
   return (
     <svg viewBox="0 0 320 112" className={className} role="img" aria-label={label}>

@@ -77,7 +77,7 @@ export function RepairOrSell({
       return `Selling as it is leaves you about ${rupees(Number(offer) - next.v)} better off than ${next.name}.`;
     }
     if (r.sell) return `Repairing leaves you about ${rupees(r.sell.difference)} better off than that offer.`;
-    return `If anyone offers more than ${rupees(r.breakEvenOffer)} for the car as it is, selling beats repairing.`;
+    return `If anyone offers more than ${rupees(r.breakEvenOffer)} for it as it is, selling beats repairing.`;
   })();
 
   return (
@@ -105,15 +105,15 @@ export function RepairOrSell({
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
-                <Money label="Car’s value once repaired" hint="Starts at your IDV. Accident-repaired cars often sell for less, so lower it if a dealer quoted less." value={afterRepair} onChange={setAfterRepair} placeholder={new Intl.NumberFormat('en-IN').format(Math.round(idv))} />
-                <Money label="Best offer for it as it is (optional)" hint="From a dealer, an exchange offer or a used-car buyer, for the damaged car." value={offer} onChange={setOffer} placeholder="Leave empty if you have none" />
+                <Money label="Its value once repaired" hint="Starts at your IDV. Accident-repaired vehicles often sell for less, so lower it if a dealer quoted less." value={afterRepair} onChange={setAfterRepair} placeholder={new Intl.NumberFormat('en-IN').format(Math.round(idv))} />
+                <Money label="Best offer for it as it is (optional)" hint="From a dealer, an exchange offer or a used-vehicle buyer, for it damaged." value={offer} onChange={setOffer} placeholder="Leave empty if you have none" />
               </div>
 
               <div className={`grid gap-3 ${r.totalLoss ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
                 <Path
                   title="Repair and keep"
                   value={rupees(r.keepValue)}
-                  sub={`A car worth ${rupees(r.valueAfterRepair)}, minus the ${rupees(yourRepairCost)} the repair costs you on the cheaper route.`}
+                  sub={`Worth ${rupees(r.valueAfterRepair)}, minus the ${rupees(yourRepairCost)} the repair costs you on the cheaper route.`}
                   win={!sellWins && !tlWins && !!(r.sell || r.totalLoss)}
                 />
                 <Path
@@ -127,7 +127,7 @@ export function RepairOrSell({
                   <Path
                     title="Total-loss settlement"
                     value={rupees(r.totalLoss.netAfterNcb)}
-                    sub={`IDV minus the ${rupees(deductible)} deductible, minus ${rupees(ncbLoss)} of No-Claim Bonus. The insurer usually keeps the damaged car.`}
+                    sub={`IDV minus the ${rupees(deductible)} deductible, minus ${rupees(ncbLoss)} of No-Claim Bonus. The insurer usually keeps the damaged vehicle.`}
                     win={!!tlWins}
                   />
                 )}

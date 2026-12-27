@@ -78,19 +78,42 @@ def calculate_depreciation(category: str, cost: float, age_years: float, zero_de
     
     return 0.0
 
+def split_imt21_part(category: str, cost: float, age_years: float, imt23: bool) -> tuple[float, float, float]:
+    """
+    (depreciation, not covered, paid) for a part on the IMT 21 list.
+
+    IMT 21 leaves lamps, tyres, tubes, mudguards, bonnet, side parts, bumpers and
+    paintwork out of commercial policies, except taxis and in a total loss. The IMT 23
+    add-on restores them: depreciation as usual, then the owner bears 50% of the
+    assessed loss, with no other deductible. Zero-dep is not assumed to apply here.
+    """
+    if not imt23:
+        return 0.0, cost, 0.0
+    dep = calculate_depreciation(category, cost, age_years, False)
+    half = (cost - dep) * 0.5
+    return dep, half, half
+
 def calculate_decision(data: ClaimDecisionInput) -> ClaimDecisionOutput:
     total_estimate = sum(item.cost for item in data.repair_items)
     
     depreciation_deduction = 0.0
+    not_covered_deduction = 0.0
+    imt23_payment = 0.0
     for item in data.repair_items:
+        if item.imt21_part:
+            dep, not_covered, paid = split_imt21_part(item.category, item.cost, data.vehicle.age_years, data.policy.imt23_addon)
+            depreciation_deduction += dep
+            not_covered_deduction += not_covered
+            imt23_payment += paid
+            continue
         depreciation_deduction += calculate_depreciation(
             item.category, item.cost, data.vehicle.age_years, data.policy.zero_depreciation_addon
         )
         
-    admissible_amount = total_estimate - depreciation_deduction
+    admissible_amount = total_estimate - depreciation_deduction - not_covered_deduction
     
-    # Apply deductible
-    deductible_deduction = min(data.policy.deductible, admissible_amount)
+    # Apply deductible. It never comes off the IMT 23 payment, which already carries its own 50%.
+    deductible_deduction = min(data.policy.deductible, max(0.0, admissible_amount - imt23_payment))
     
     # Calculate initial payout
     estimated_payout = admissible_amount - deductible_deduction
@@ -131,20 +154,30 @@ def calculate_decision(data: ClaimDecisionInput) -> ClaimDecisionOutput:
     # (assuming 0 depreciation for the marginal rupee, which is a simplification)
     # A better approximation is: threshold = (deductible + future_ncb_impact) / (1 - average_depreciation_rate)
     if total_estimate > 0:
-        avg_dep = depreciation_deduction / total_estimate
+        avg_dep = (depreciation_deduction + not_covered_deduction) / total_estimate
+        imt23_rate = imt23_payment / total_estimate
     else:
         avg_dep = 0
+        imt23_rate = 0
         
     if avg_dep >= 1.0:
         break_even_threshold = float('inf')
     else:
         break_even_threshold = (data.policy.deductible + future_ncb_impact) / (1 - avg_dep)
+        # The other parts don't reach the deductible, so only the IMT 23 payment counts.
+        if imt23_rate > 0 and break_even_threshold * (1 - avg_dep - imt23_rate) < data.policy.deductible:
+            break_even_threshold = future_ncb_impact / imt23_rate
         
     explanations = []
     if data.policy.zero_depreciation_addon:
         explanations.append("Zero depreciation cover applies, significantly increasing payout for parts.")
     if depreciation_deduction > 0:
         explanations.append(f"Depreciation reduced payout by ₹{depreciation_deduction:,.2f}.")
+    if not_covered_deduction > 0:
+        if data.policy.imt23_addon:
+            explanations.append(f"IMT 23 covers half of the listed parts after depreciation; the other ₹{not_covered_deduction:,.2f} is yours.")
+        else:
+            explanations.append(f"Parts worth ₹{not_covered_deduction:,.2f} are not covered without IMT 23.")
     if deductible_deduction > 0:
         explanations.append(f"Standard compulsory deductible of ₹{deductible_deduction:,.2f} applies.")
     if estimated_payout >= data.policy.idv:
@@ -168,7 +201,8 @@ def calculate_decision(data: ClaimDecisionInput) -> ClaimDecisionOutput:
         # Simplistic sensitivity keeping same avg dep
         test_dep = cost * avg_dep
         test_admissible = cost - test_dep
-        test_payout = max(0, min(test_admissible - data.policy.deductible, data.policy.idv))
+        test_imt23 = cost * imt23_rate
+        test_payout = max(0, min(max(0, test_admissible - test_imt23 - data.policy.deductible) + test_imt23, data.policy.idv))
         test_effective_cost = (cost - test_payout) + future_ncb_impact
         if cost - test_effective_cost > 2000:
             rec = "CLAIM"
@@ -185,6 +219,8 @@ def calculate_decision(data: ClaimDecisionInput) -> ClaimDecisionOutput:
         admissible_amount=admissible_amount,
         depreciation_deduction=depreciation_deduction,
         deductible_deduction=deductible_deduction,
+        not_covered_deduction=not_covered_deduction,
+        imt23_payment=imt23_payment,
         estimated_payout=estimated_payout,
         immediate_out_of_pocket=immediate_out_of_pocket,
         future_ncb_impact=future_ncb_impact,

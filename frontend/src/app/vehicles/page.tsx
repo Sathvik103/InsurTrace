@@ -13,6 +13,7 @@ import { useAuth } from '@/context/AuthContext';
 import { apiFetch } from '@/lib/api';
 import { rupees } from '@/lib/claimCheck';
 import { isElectric } from '@/lib/bodyType';
+import { isCommercial } from '@/lib/vehicleKind';
 import { ApiErrorNotice } from '@/components/common/ApiErrorNotice';
 import { CarSilhouette } from '@/components/vehicle/CarSilhouette';
 import { NumberPlate } from '@/components/vehicle/NumberPlate';
@@ -96,16 +97,16 @@ export default function VehiclesPage() {
             <h1 className="font-display text-4xl font-bold leading-none tracking-[-0.01em] text-ink-950 sm:text-5xl">{greeting()}{firstName ? `, ${firstName}` : ''}</h1>
             <p className="mt-3 text-lg text-ink-500">Got a dent or a quote? Check before you claim.</p>
           </div>
-          <Link href="/onboarding" className="vs-btn-secondary shrink-0 self-start sm:self-auto"><Plus className="h-4 w-4" aria-hidden="true" /> Add a car</Link>
+          <Link href="/onboarding" className="vs-btn-secondary shrink-0 self-start sm:self-auto"><Plus className="h-4 w-4" aria-hidden="true" /> Add a vehicle</Link>
         </header>
 
         {vehicles.length === 0 ? (
           <Link href="/onboarding" className="flex min-h-64 flex-col items-center justify-center gap-2 rounded-2xl bg-white p-8 text-center transition-colors hover:bg-ink-50">
-            <span className="font-display text-3xl font-bold text-ink-950">Add your first car</span>
+            <span className="font-display text-3xl font-bold text-ink-950">Add your first vehicle</span>
             <span className="text-ink-600">It takes about a minute.</span>
           </Link>
         ) : (
-          <section aria-label="Your cars" className={`grid gap-5 ${vehicles.length > 1 ? 'sm:grid-cols-2' : ''} ${vehicles.length > 2 && vehicles.length !== 4 ? 'xl:grid-cols-3' : ''}`}>
+          <section aria-label="Your vehicles" className={`grid gap-5 ${vehicles.length > 1 ? 'sm:grid-cols-2' : ''} ${vehicles.length > 2 && vehicles.length !== 4 ? 'xl:grid-cols-3' : ''}`}>
             {vehicles.map((v, i) => {
               const days = daysUntil(v.policy_expiry);
               return (
@@ -119,9 +120,9 @@ export default function VehiclesPage() {
                   <CarSilhouette vehicle={v} className="h-32 w-full transition-transform duration-300 ease-out-expo group-hover:translate-x-2" />
                   <div className="mt-6 flex items-center justify-between gap-3">
                     <h2 className="min-w-0 truncate font-display text-2xl font-bold text-ink-950">{v.make} {v.model}</h2>
-                    <NumberPlate value={v.registration_number} commercial={!!v.usage_type && v.usage_type !== 'PERSONAL'} electric={isElectric(v)} />
+                    <NumberPlate value={v.registration_number} commercial={isCommercial(v)} electric={isElectric(v)} />
                   </div>
-                  {(v.is_demo || v.is_local_only) && <p className="mt-1 text-sm text-ink-500">{v.is_demo ? 'Sample car' : 'Kept in this browser only'}</p>}
+                  {(v.is_demo || v.is_local_only) && <p className="mt-1 text-sm text-ink-500">{v.is_demo ? 'Sample vehicle' : 'Kept in this browser only'}</p>}
                   {days !== null && days < 30 && (
                     <p className="mt-1 text-sm font-medium text-loss">{days < 0 ? `Policy expired ${Math.abs(days)} days ago` : `Policy renews in ${days} days`}</p>
                   )}

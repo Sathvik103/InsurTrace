@@ -13,6 +13,7 @@ import { apiFetch } from '@/lib/api';
 import { useSystemStatus } from '@/lib/useSystemStatus';
 import { rupees } from '@/lib/claimCheck';
 import { BODY_LABEL, bodyTypeOf, isElectric } from '@/lib/bodyType';
+import { isCommercial } from '@/lib/vehicleKind';
 import { ApiErrorNotice } from '@/components/common/ApiErrorNotice';
 import { BrandMark, Wordmark } from '@/components/brand/Logo';
 import { CarSilhouette } from '@/components/vehicle/CarSilhouette';
@@ -137,7 +138,7 @@ function Passport() {
     URL.revokeObjectURL(url);
   };
 
-  const commercial = !!vehicle?.usage_type && vehicle.usage_type !== 'PERSONAL';
+  const commercial = !!vehicle && isCommercial(vehicle);
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">

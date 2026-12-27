@@ -5,15 +5,25 @@ import { DUR, EASE, SPRING } from '@/lib/motion';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useReducedMotion } from '@/lib/useReducedMotion';
-import { ArrowLeft, ArrowRight, Car, Check, FileSearch, HelpCircle, Scale, Truck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, FileSearch, HelpCircle, Scale } from 'lucide-react';
 import { useVehicle, Vehicle } from '@/context/VehicleContext';
 import { useAssistant } from '@/context/AssistantContext';
 import { NCB_STEPS, rupees } from '@/lib/claimCheck';
 import { BODY_LABEL, bodyTypeOf, isElectric } from '@/lib/bodyType';
+import { KINDS, usageOf, type VehicleKind } from '@/lib/vehicleKind';
 import { CarSilhouette } from './CarSilhouette';
+import { KindPicker } from './KindPicker';
 import { PolicyAutofill, PolicyValues } from '@/components/documents/PolicyAutofill';
 
-export const MAKES = ['Maruti Suzuki', 'Hyundai', 'Tata', 'Mahindra', 'Kia', 'Toyota', 'Honda', 'MG', 'Skoda', 'Volkswagen', 'Renault', 'Nissan'];
+const CAR_MAKES = ['Maruti Suzuki', 'Hyundai', 'Tata', 'Mahindra', 'Kia', 'Toyota', 'Honda', 'MG', 'Skoda', 'Volkswagen', 'Renault', 'Nissan'];
+export const MAKES: Record<VehicleKind, string[]> = {
+  car: CAR_MAKES,
+  bike: ['Hero', 'Honda', 'TVS', 'Bajaj', 'Royal Enfield', 'Suzuki', 'Yamaha', 'KTM', 'Ola', 'Ather'],
+  taxi: CAR_MAKES.slice(0, 7),
+  goods: ['Tata', 'Mahindra', 'Ashok Leyland', 'Eicher', 'Maruti Suzuki', 'BharatBenz', 'Isuzu', 'Piaggio'],
+  passenger: ['Bajaj', 'Piaggio', 'TVS', 'Mahindra', 'Tata', 'Ashok Leyland', 'Eicher', 'Force'],
+};
+export const MODEL_EXAMPLE: Record<VehicleKind, string> = { car: 'Baleno', bike: 'Activa', taxi: 'Dzire', goods: 'Ace Gold', passenger: 'RE Compact' };
 const FUELS = ['Petrol', 'Diesel', 'CNG', 'Electric', 'Hybrid'];
 const YEAR = new Date().getFullYear();
 
@@ -35,9 +45,15 @@ export function AddCarFlow() {
   const [model, setModel] = useState('');
   const [year, setYear] = useState('');
   const [fuel, setFuel] = useState('Petrol');
-  const [commercial, setCommercial] = useState(false);
+  const [kind, setKind] = useState<VehicleKind>('car');
+  const commercial = kind !== 'car' && kind !== 'bike';
+  const noun = KINDS[kind].noun;
+  const pickKind = (next: VehicleKind) => {
+    setKind(next);
+    if (MAKES[kind].includes(make) && !MAKES[next].includes(make)) setMake('');
+  };
   const [downtime, setDowntime] = useState('');
-  const previewType = bodyTypeOf({ make, model, usage_type: commercial ? 'GOODS_CARRIER' : 'PERSONAL' });
+  const previewType = bodyTypeOf({ make, model, usage_type: usageOf(kind) });
 
   const [skipPolicy, setSkipPolicy] = useState(false);
   const [idv, setIdv] = useState('');
@@ -76,7 +92,7 @@ export function AddCarFlow() {
         model: model.trim(),
         manufacture_year: Number(year),
         fuel_type: fuel,
-        usage_type: commercial ? 'OTHER_COMMERCIAL' : 'PERSONAL',
+        usage_type: usageOf(kind),
         downtime_cost_per_day: commercial && Number(downtime) ? Number(downtime) : undefined,
         is_demo: false,
         ...(skipPolicy
@@ -103,7 +119,7 @@ export function AddCarFlow() {
     <div className="mx-auto max-w-2xl">
       {step < 2 && (
         <header className="mb-8 space-y-4">
-          <h1 className="font-display text-4xl font-bold tracking-[-0.01em] text-ink-950 sm:text-5xl">{step === 0 ? 'Add your car' : 'Your policy details'}</h1>
+          <h1 className="font-display text-4xl font-bold tracking-[-0.01em] text-ink-950 sm:text-5xl">{step === 0 ? 'Add your vehicle' : 'Your policy details'}</h1>
           <p className="text-ink-600">{step === 0 ? 'It takes about a minute. You can change anything later.' : 'These make every claim check accurate. They’re on the first page of your policy.'}</p>
           <div className="grid grid-cols-2 gap-2">
             {[0, 1].map((i) => (
@@ -119,6 +135,7 @@ export function AddCarFlow() {
         <motion.div key={step} custom={dir} variants={variants} initial="enter" animate="center" exit="exit" transition={{ duration: DUR.base, ease: EASE }}>
           {step === 0 && (
             <section className="vs-surface space-y-6 p-6 sm:p-8">
+              <KindPicker value={kind} onChange={pickKind} />
               {/* Live preview: the drawing follows the model typed below */}
               <div className="rounded-xl bg-paper px-6 pb-2 pt-4">
                 <AnimatePresence mode="wait">
@@ -126,7 +143,7 @@ export function AddCarFlow() {
                     <CarSilhouette type={previewType} vehicle={{ id: reg || 'new', make, model }} className="mx-auto h-28 w-full max-w-md" />
                   </motion.div>
                 </AnimatePresence>
-                <p className="pb-2 text-center text-xs text-ink-500">{model.trim() ? `Looks like a ${BODY_LABEL[previewType].toLowerCase()}` : 'Type the model and the drawing follows'}</p>
+                <p className="pb-2 text-center text-xs text-ink-500">{model.trim() ? `Drawn as ${/^[aeiou]/i.test(BODY_LABEL[previewType]) ? 'an' : 'a'} ${previewType === 'suv' || previewType === 'mpv' ? BODY_LABEL[previewType] : BODY_LABEL[previewType].toLowerCase()}` : 'Type the model and the drawing follows'}</p>
               </div>
               {/* Number plate preview */}
               <div className="flex justify-center">
@@ -144,18 +161,18 @@ export function AddCarFlow() {
               <div>
                 <p className="text-sm font-medium text-ink-800">Make</p>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  {MAKES.map((m) => (
+                  {MAKES[kind].map((m) => (
                     <button key={m} type="button" onClick={() => setMake(m)} aria-pressed={make === m} className={`rounded-md border px-3.5 py-1.5 text-sm font-medium transition ${make === m ? 'border-ink-950 bg-ink-950 text-white' : 'border-ink-100 bg-white text-ink-700 hover:border-ink-300'}`}>
                       {m}
                     </button>
                   ))}
-                  <input value={MAKES.includes(make) ? '' : make} onChange={(e) => setMake(e.target.value)} placeholder="Other…" className="w-32 rounded-md border border-ink-100 px-3.5 py-1.5 text-sm focus:border-forest-500 focus:outline-none" aria-label="Other make" />
+                  <input value={MAKES[kind].includes(make) ? '' : make} onChange={(e) => setMake(e.target.value)} placeholder="Other…" className="w-32 rounded-md border border-ink-100 px-3.5 py-1.5 text-sm focus:border-forest-500 focus:outline-none" aria-label="Other make" />
                 </div>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label htmlFor="model" className="text-sm font-medium text-ink-800">Model</label>
-                  <input id="model" value={model} onChange={(e) => setModel(e.target.value)} placeholder="e.g. Baleno" className="vs-input mt-1.5" />
+                  <input id="model" value={model} onChange={(e) => setModel(e.target.value)} placeholder={`e.g. ${MODEL_EXAMPLE[kind]}`} className="vs-input mt-1.5" />
                 </div>
                 <div>
                   <label htmlFor="year" className="text-sm font-medium text-ink-800">Year made</label>
@@ -172,17 +189,6 @@ export function AddCarFlow() {
                     </button>
                   ))}
                 </div>
-              </div>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {[false, true].map((c) => (
-                  <button key={String(c)} type="button" onClick={() => setCommercial(c)} aria-pressed={commercial === c} className={`flex items-center gap-3 rounded-2xl border p-3.5 text-left transition ${commercial === c ? 'border-ink-950 bg-ink-950 text-white' : 'border-ink-100 bg-white hover:border-ink-300'}`}>
-                    {c ? <Truck className="h-5 w-5" /> : <Car className="h-5 w-5" />}
-                    <span>
-                      <span className="block text-sm font-semibold">{c ? 'Commercial vehicle' : 'Personal car'}</span>
-                      <span className={`block text-xs ${commercial === c ? 'text-ink-200' : 'text-ink-500'}`}>{c ? 'Taxi, delivery or fleet' : 'For you and your family'}</span>
-                    </span>
-                  </button>
-                ))}
               </div>
               <AnimatePresence>
                 {commercial && (
@@ -270,7 +276,7 @@ export function AddCarFlow() {
               </div>
               <div className="grid w-full gap-3 sm:grid-cols-2">
                 <Link href={`/decision?vehicle_id=${encodeURIComponent(saved.id)}`} className="vs-btn-primary py-3.5"><Scale className="h-4 w-4" /> Check a claim</Link>
-                <Link href="/vehicles" className="vs-btn-secondary py-3.5">Go to my cars</Link>
+                <Link href="/vehicles" className="vs-btn-secondary py-3.5">Go to my vehicles</Link>
               </div>
             </section>
           )}
@@ -285,7 +291,7 @@ export function AddCarFlow() {
             {step === 0 ? (
               <button type="button" disabled={!!carError} onClick={() => go(1)} className="vs-btn-primary">Continue <ArrowRight className="h-4 w-4" /></button>
             ) : (
-              <button type="button" disabled={!!policyError || saving} onClick={save} className="vs-btn-primary">{saving ? 'Saving…' : 'Save my car'} <Check className="h-4 w-4" /></button>
+              <button type="button" disabled={!!policyError || saving} onClick={save} className="vs-btn-primary">{saving ? 'Saving…' : `Save my ${noun}`} <Check className="h-4 w-4" /></button>
             )}
           </div>
         </div>

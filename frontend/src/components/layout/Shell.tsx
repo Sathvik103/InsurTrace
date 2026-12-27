@@ -46,7 +46,7 @@ interface ShellProps {
 type NavItem = { label: string; href: string; icon: typeof Car; match?: (p: string) => boolean; roles?: string[] };
 
 export const PRIMARY_NAV: NavItem[] = [
-  { label: 'My cars', href: '/vehicles', icon: Car, match: (p) => p === '/vehicles' || (p.startsWith('/vehicles/') && p !== '/vehicles/new') },
+  { label: 'My vehicles', href: '/vehicles', icon: Car, match: (p) => p === '/vehicles' || (p.startsWith('/vehicles/') && p !== '/vehicles/new') },
   { label: 'Check a claim', href: '/decision', icon: Scale, match: (p) => p === '/decision' },
 ];
 
@@ -148,8 +148,8 @@ export default function Shell({ children, allowGuest = false }: ShellProps) {
       {isDemoActive && (
         <div role="region" aria-label="Sample data notice" className="bg-ink-950 px-4 py-2 text-center text-xs text-white/80">
           <span className="mr-2 rounded-md bg-signal px-2 py-0.5 font-semibold text-ink-950">Sample data</span>
-          Calculations are real; the cars, policies and records are fictional.{' '}
-          <Link href="/onboarding" className="font-semibold text-white underline-offset-2 hover:underline">Add your own car</Link>
+          Calculations are real; the vehicles, policies and records are fictional.{' '}
+          <Link href="/onboarding" className="font-semibold text-white underline-offset-2 hover:underline">Add your own vehicle</Link>
         </div>
       )}
 
@@ -306,12 +306,12 @@ function VehicleSwitcher({ vehicles, selected, onSelect }: { vehicles: Vehicle[]
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="listbox"
-        aria-label={selected ? `Change car, currently ${selected.make} ${selected.model}` : 'Choose a car'}
+        aria-label={selected ? `Change vehicle, currently ${selected.make} ${selected.model}` : 'Choose a vehicle'}
         className="flex items-center gap-2 rounded-md border border-ink-100 bg-white py-1.5 pl-1.5 pr-3 text-left transition hover:border-ink-200"
       >
         <span className="flex h-7 w-7 items-center justify-center rounded-full bg-ink-50 text-ink-700"><Car className="h-4 w-4" /></span>
         <span className="hidden max-w-[140px] sm:block">
-          <span className="block truncate text-xs font-semibold leading-tight text-ink-900">{selected ? `${selected.make} ${selected.model}` : 'Choose a car'}</span>
+          <span className="block truncate text-xs font-semibold leading-tight text-ink-900">{selected ? `${selected.make} ${selected.model}` : 'Choose a vehicle'}</span>
           <span className="block truncate text-[10px] leading-tight text-ink-500">{selected?.registration_number}{selected?.is_demo ? ' · Demo' : ''}</span>
         </span>
         <ChevronDown className="h-3.5 w-3.5 text-ink-400" />
@@ -319,7 +319,7 @@ function VehicleSwitcher({ vehicles, selected, onSelect }: { vehicles: Vehicle[]
       <AnimatePresence>
         {open && (
           <motion.div {...menuMotion} className="absolute right-0 top-12 w-72 origin-top-right rounded-2xl border border-ink-100 bg-white p-1.5 shadow-xl" role="listbox" aria-label="Your cars">
-            <p className="px-3 pb-1 pt-2 text-xs font-semibold text-ink-400">Your cars</p>
+            <p className="px-3 pb-1 pt-2 text-xs font-semibold text-ink-400">Your vehicles</p>
             <div className="max-h-72 overflow-y-auto">
               {vehicles.map((v) => (
                 <button
@@ -342,7 +342,7 @@ function VehicleSwitcher({ vehicles, selected, onSelect }: { vehicles: Vehicle[]
               ))}
             </div>
             <Link href="/onboarding" className="mt-1 flex items-center gap-2 rounded-xl border-t border-ink-50 px-3 py-2.5 text-sm font-semibold text-forest-700 hover:bg-forest-50">
-              <Plus className="h-4 w-4" /> Add a car
+              <Plus className="h-4 w-4" /> Add a vehicle
             </Link>
           </motion.div>
         )}

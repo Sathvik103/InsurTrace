@@ -17,9 +17,11 @@ export interface EngineInput {
     deductible: number;
     ncb_percentage: number;
     zero_depreciation_addon: boolean;
+    imt23_addon?: boolean;
     rule_version?: string;
   };
-  repair_items: { category: EngineCategory | string; cost: number }[];
+  /** `imt21_part`: on the IMT 21 list. Set only for goods vehicles, autos and buses, never cars, bikes or taxis. */
+  repair_items: { category: EngineCategory | string; cost: number; imt21_part?: boolean }[];
   estimated_base_premium_next_year: number;
 }
 
@@ -29,6 +31,10 @@ export interface EngineOutput {
   admissible_amount: number;
   depreciation_deduction: number;
   deductible_deduction: number;
+  /** IMT 21 parts: the whole cost without IMT 23, or the owner's half with it. */
+  not_covered_deduction: number;
+  /** The part of estimated_payout that comes from IMT 23. */
+  imt23_payment: number;
   estimated_payout: number;
   immediate_out_of_pocket: number;
   future_ncb_impact: number;
@@ -50,6 +56,8 @@ export interface EngineOutput {
 }
 
 export const RULE_VERSION = 'MOTOR_INDIA_2026_V1';
+/** Stored on results for goods vehicles, autos and buses, where IMT 21 and IMT 23 are applied. */
+export const IMT_RULE_VERSION = 'MOTOR_INDIA_2026_V1_IMT';
 const NCB_SLABS = [0, 20, 25, 35, 45, 50];
 
 /** Metal-part depreciation by vehicle age (India Motor Tariff GR.8 schedule). */
@@ -79,6 +87,20 @@ export function lineDepreciation(category: string, cost: number, age: number, ze
   if (category === 'fiberglass') return cost * 0.3;
   if (category === 'metal') return cost * metalDepreciation(age);
   return 0;
+}
+
+/**
+ * Splits a part on the IMT 21 list. IMT 21 leaves lamps, tyres, tubes, mudguards,
+ * bonnet, side parts, bumpers and paintwork out of commercial policies, except taxis
+ * and in a total loss. The IMT 23 add-on restores them: depreciation as usual, then the
+ * owner bears 50% of the assessed loss, with no other deductible. Zero-dep is not
+ * assumed to apply here.
+ */
+function splitImt21Part(category: string, cost: number, age: number, imt23: boolean) {
+  if (!imt23) return { dep: 0, notCovered: cost, paid: 0 };
+  const dep = lineDepreciation(category, cost, age, false);
+  const half = (cost - dep) * 0.5;
+  return { dep, notCovered: half, paid: half };
 }
 
 function simulate3Years(base: number, currentNcb: number) {
@@ -123,14 +145,36 @@ function recommend(saving: number): EngineOutput['recommendation'] {
   return 'BORDERLINE';
 }
 
+/**
+ * The repair bill, with the same mix of parts, at which the payout covers the lost bonus.
+ * `cut` is the share of the bill lost to depreciation and uncovered parts, and `imt23`
+ * the share paid by IMT 23, which has no deductible.
+ */
+export function breakEvenBill(cut: number, imt23: number, deductible: number, lostBonus: number): number {
+  if (cut >= 1) return Infinity;
+  const bill = (deductible + lostBonus) / (1 - cut);
+  // The other parts don't reach the deductible, so only the IMT 23 payment counts.
+  return imt23 > 0 && bill * (1 - cut - imt23) < deductible ? lostBonus / imt23 : bill;
+}
+
 export function calculateDecision(input: EngineInput): EngineOutput {
   const { vehicle, policy, repair_items: items, estimated_base_premium_next_year: base } = input;
   const total = items.reduce((s, i) => s + i.cost, 0);
   let dep = 0;
-  for (const i of items) dep += lineDepreciation(i.category, i.cost, vehicle.age_years, policy.zero_depreciation_addon);
+  let notCovered = 0;
+  let imt23Paid = 0;
+  for (const i of items) {
+    if (i.imt21_part) {
+      const s = splitImt21Part(i.category, i.cost, vehicle.age_years, !!policy.imt23_addon);
+      dep += s.dep;
+      notCovered += s.notCovered;
+      imt23Paid += s.paid;
+    } else dep += lineDepreciation(i.category, i.cost, vehicle.age_years, policy.zero_depreciation_addon);
+  }
 
-  const admissible = total - dep;
-  const deductible = Math.min(policy.deductible, admissible);
+  const admissible = total - dep - notCovered;
+  // The deductible never comes off the IMT 23 payment, which already carries its own 50%.
+  const deductible = Math.min(policy.deductible, Math.max(0, admissible - imt23Paid));
   let payout = admissible - deductible;
   if (payout > policy.idv) payout = policy.idv;
   payout = Math.max(0, payout);
@@ -141,12 +185,20 @@ export function calculateDecision(input: EngineInput): EngineOutput {
   const saving = total - effectiveClaimCost;
   const recommendation = recommend(saving);
 
-  const avgDep = total > 0 ? dep / total : 0;
-  const breakEven = avgDep >= 1 ? Infinity : (policy.deductible + futureImpact) / (1 - avgDep);
+  const avgDep = total > 0 ? (dep + notCovered) / total : 0;
+  const imt23Rate = total > 0 ? imt23Paid / total : 0;
+  const breakEven = breakEvenBill(avgDep, imt23Rate, policy.deductible, futureImpact);
 
   const explanations: string[] = [];
   if (policy.zero_depreciation_addon) explanations.push('Zero depreciation cover applies, significantly increasing payout for parts.');
   if (dep > 0) explanations.push(`Depreciation reduced payout by ${fmt2(dep)}.`);
+  if (notCovered > 0) {
+    explanations.push(
+      policy.imt23_addon
+        ? `IMT 23 covers half of the listed parts after depreciation; the other ${fmt2(notCovered)} is yours.`
+        : `Parts worth ${fmt2(notCovered)} are not covered without IMT 23.`
+    );
+  }
   if (deductible > 0) explanations.push(`Standard compulsory deductible of ${fmt2(deductible)} applies.`);
   if (payout >= policy.idv) explanations.push('Policy limit (IDV) reached.');
   if (futureImpact > 0) explanations.push(`Making a claim drops next year's NCB to 0%, costing an estimated ${fmt2(futureImpact)}.`);
@@ -155,7 +207,8 @@ export function calculateDecision(input: EngineInput): EngineOutput {
   else explanations.push('The difference is marginal; consider self-paying to preserve a clean claim history.');
 
   const sensitivity = [5000, 15000, 30000, 50000, 100000].map((cost) => {
-    const testPayout = Math.max(0, Math.min(cost - cost * avgDep - policy.deductible, policy.idv));
+    const testImt23 = cost * imt23Rate;
+    const testPayout = Math.max(0, Math.min(Math.max(0, cost - cost * avgDep - testImt23 - policy.deductible) + testImt23, policy.idv));
     const testEffective = cost - testPayout + futureImpact;
     return { repair_cost: cost, recommendation: recommend(cost - testEffective) };
   });
@@ -166,6 +219,8 @@ export function calculateDecision(input: EngineInput): EngineOutput {
     admissible_amount: admissible,
     depreciation_deduction: dep,
     deductible_deduction: deductible,
+    not_covered_deduction: notCovered,
+    imt23_payment: imt23Paid,
     estimated_payout: payout,
     immediate_out_of_pocket: outOfPocket,
     future_ncb_impact: futureImpact,

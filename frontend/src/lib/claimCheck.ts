@@ -5,7 +5,8 @@
  * turns the engine's output into plain language. It never invents numbers.
  */
 
-import { calculateDecision, RULE_VERSION } from '@/lib/engine';
+import { breakEvenBill, calculateDecision, type EngineInput, IMT_RULE_VERSION, RULE_VERSION } from '@/lib/engine';
+import { KINDS, type VehicleKind } from '@/lib/vehicleKind';
 
 export type PartCategory = 'metal' | 'plastic' | 'glass' | 'fiberglass' | 'labour';
 
@@ -14,12 +15,14 @@ export interface DamagePart {
   label: string;
   hint: string;
   category: PartCategory;
-  /** Position on the car diagram (percent of width/height, top view). */
+  /** Position on the drawing (percent of width/height). Negative: listed, not drawn. */
   x: number;
   y: number;
+  /** On the IMT 21 list, so a commercial policy leaves it out without IMT 23. */
+  imt21?: boolean;
 }
 
-/** Common damaged parts, mapped to the depreciation category the engine applies. */
+/** Common damaged parts of a car, mapped to the depreciation category the engine applies. */
 export const DAMAGE_PARTS: DamagePart[] = [
   { id: 'front_bumper', label: 'Front bumper', hint: 'Plastic part', category: 'plastic', x: 50, y: 7 },
   { id: 'headlights', label: 'Headlight', hint: 'Plastic housing', category: 'plastic', x: 26, y: 12 },
@@ -43,6 +46,10 @@ export interface PolicyInputs {
   ncbPercentage: number;
   zeroDep: boolean;
   nextYearPremium: number;
+  /** Left out means a car. */
+  kind?: VehicleKind;
+  /** Has the IMT 23 add-on. Only matters for goods vehicles, autos and buses. */
+  imt23?: boolean;
 }
 
 export interface EngineResult {
@@ -51,6 +58,8 @@ export interface EngineResult {
   admissible_amount: number;
   depreciation_deduction: number;
   deductible_deduction: number;
+  not_covered_deduction: number;
+  imt23_payment: number;
   estimated_payout: number;
   immediate_out_of_pocket: number;
   future_ncb_impact: number;
@@ -73,6 +82,39 @@ export interface EngineResult {
 export interface RepairLine {
   category: PartCategory;
   cost: number;
+  /** On the IMT 21 list. Ignored unless the policy's kind is one IMT 21 applies to. */
+  imt21?: boolean;
+}
+
+/** One place that turns our own types into engine input, so every screen applies IMT 21 alike. */
+export function engineInput(policy: PolicyInputs, items: RepairLine[]): EngineInput {
+  const limited = KINDS[policy.kind ?? 'car'].imt21;
+  return {
+    vehicle: { age_years: Math.max(0, policy.vehicleAgeYears) },
+    policy: {
+      idv: policy.idv,
+      deductible: policy.deductible,
+      ncb_percentage: policy.ncbPercentage,
+      zero_depreciation_addon: policy.zeroDep,
+      ...(limited && { imt23_addon: !!policy.imt23 }),
+      rule_version: limited ? IMT_RULE_VERSION : RULE_VERSION,
+    },
+    repair_items: items.map((i) => ({ category: i.category, cost: i.cost, ...(limited && i.imt21 && { imt21_part: true }) })),
+    estimated_base_premium_next_year: policy.nextYearPremium,
+  };
+}
+
+export type TotalMaterial = 'metal' | 'plastic' | 'mixed';
+
+/**
+ * Lines for a bill known only as a total. For goods vehicles, autos and buses, "plastic"
+ * stands for the parts IMT 21 leaves out, taken as half metal and half plastic.
+ */
+export function totalLines(kind: VehicleKind, total: number, material: TotalMaterial): RepairLine[] {
+  const half = total / 2;
+  if (!KINDS[kind].imt21) return material === 'mixed' ? [{ category: 'metal', cost: half }, { category: 'plastic', cost: half }] : [{ category: material, cost: total }];
+  if (material === 'metal') return [{ category: 'metal', cost: total }];
+  return [{ category: 'metal', cost: half, imt21: material === 'plastic' }, { category: 'plastic', cost: half, imt21: true }];
 }
 
 /**
@@ -83,18 +125,7 @@ export interface RepairLine {
  */
 export async function analyzeClaim(policy: PolicyInputs, items: RepairLine[], signal?: AbortSignal): Promise<EngineResult> {
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-  return calculateDecision({
-    vehicle: { age_years: Math.max(0, policy.vehicleAgeYears) },
-    policy: {
-      idv: policy.idv,
-      deductible: policy.deductible,
-      ncb_percentage: policy.ncbPercentage,
-      zero_depreciation_addon: policy.zeroDep,
-      rule_version: RULE_VERSION,
-    },
-    repair_items: items.filter((i) => i.cost > 0),
-    estimated_base_premium_next_year: policy.nextYearPremium,
-  });
+  return calculateDecision(engineInput(policy, items.filter((i) => i.cost > 0)));
 }
 
 /** Extra premium you would pay over the 3 simulated years if you claim (from the engine's simulation). */
@@ -126,10 +157,15 @@ export function overallRecommendation(r: EngineResult): EngineResult['recommenda
   return r.recommendation === 'CLAIM' ? 'BORDERLINE' : 'SELF-PAY';
 }
 
+/** The bill, with the same mix of parts, at which the payout covers `lostBonus`. */
+export function breakEvenFor(r: Pick<EngineResult, 'total_estimate' | 'depreciation_deduction' | 'not_covered_deduction' | 'imt23_payment'>, deductible: number, lostBonus: number): number {
+  const share = (n: number) => (r.total_estimate > 0 ? n / r.total_estimate : 0);
+  return breakEvenBill(share(r.depreciation_deduction + r.not_covered_deduction), share(r.imt23_payment), deductible, lostBonus);
+}
+
 /** Repair bill (same mix of parts) above which claiming pays off once three years of lost bonus are counted. */
 export function threeYearBreakEven(r: EngineResult, deductible: number): number {
-  const depRate = r.total_estimate > 0 ? r.depreciation_deduction / r.total_estimate : 0;
-  return depRate >= 1 ? Infinity : (deductible + threeYearPremiumImpact(r)) / (1 - depRate);
+  return breakEvenFor(r, deductible, threeYearPremiumImpact(r));
 }
 
 export interface Verdict {
@@ -171,7 +207,7 @@ export function verdictFor(r: EngineResult): Verdict {
       return {
         tone: 'selfpay',
         headline: 'Paying yourself looks better',
-        summary: `After depreciation and your deductible, the insurer would pay nothing on this repair, and claiming could still cost you about ${rupees(saving)} in lost No-Claim Bonus.`,
+        summary: `${r.not_covered_deduction > 0 ? 'After the parts your policy leaves out, depreciation' : 'After depreciation'} and your deductible, the insurer would pay nothing on this repair, and claiming could still cost you about ${rupees(saving)} in lost No-Claim Bonus.`,
       };
     }
     return {
@@ -189,6 +225,7 @@ export function verdictFor(r: EngineResult): Verdict {
 
 /** Step-by-step reasoning, each line traceable to an engine figure. */
 export function reasoningSteps(r: EngineResult, p: PolicyInputs) {
+  const limited = r.not_covered_deduction > 0;
   return [
     {
       label: 'Total repair bill',
@@ -201,14 +238,26 @@ export function reasoningSteps(r: EngineResult, p: PolicyInputs) {
       amount: -r.depreciation_deduction,
       kind: 'minus' as const,
       detail: p.zeroDep
-        ? 'You have zero-depreciation cover, so most parts are paid in full. Consumables may still be deducted.'
-        : `Insurers pay less for parts on a ${p.vehicleAgeYears}-year-old car: metal parts lose value with age, plastic and rubber parts are reduced by 50%, glass and labour are not reduced.`,
+        ? `You have zero-depreciation cover, so most parts are paid in full. ${limited && p.imt23 ? 'We don’t assume it covers the IMT 23 parts.' : 'Consumables may still be deducted.'}`
+        : `Insurers pay less for parts on a ${p.vehicleAgeYears}-year-old ${KINDS[p.kind ?? 'car'].noun}: metal parts lose value with age, plastic and rubber parts are reduced by 50%, glass and labour are not reduced.`,
     },
+    ...(limited
+      ? [
+          {
+            label: p.imt23 ? 'Your half of the IMT 23 parts' : 'Not covered without IMT 23',
+            amount: -r.not_covered_deduction,
+            kind: 'minus' as const,
+            detail: p.imt23
+              ? 'For lamps, tyres, mudguards, bumpers, bonnet, side parts and paint, standard IMT 23 pays half of what is left after depreciation. Some insurers sell a fuller version.'
+              : 'A commercial policy leaves out lamps, tyres, mudguards, bumpers, bonnet, side parts and paint, unless the vehicle is a total loss.',
+          },
+        ]
+      : []),
     {
       label: 'Your deductible',
       amount: -r.deductible_deduction,
       kind: 'minus' as const,
-      detail: 'The fixed amount you always pay yourself on every claim (the “compulsory excess”).',
+      detail: `The fixed amount you always pay yourself on every claim (the “compulsory excess”).${r.imt23_payment > 0 ? ' It isn’t taken off the IMT 23 parts.' : ''}`,
     },
     {
       label: 'Insurer would pay (estimate)',

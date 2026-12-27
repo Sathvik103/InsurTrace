@@ -104,7 +104,7 @@ export function LedgerCommitPanel({ buildPayload, disabled, autoSave, onSaved }:
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h3 className="text-base font-semibold text-ink-900">Keep this result</h3>
-          <p className="mt-0.5 text-sm text-ink-500">Goes in your car’s history, sealed so any later edit shows. Never sent to an insurer.</p>
+          <p className="mt-0.5 text-sm text-ink-500">Goes in your vehicle’s history, sealed so any later edit shows. Never sent to an insurer.</p>
         </div>
         <button type="button" onClick={save} disabled={saving || disabled} className="vs-btn-primary shrink-0">
           {saving ? <RefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4" aria-hidden="true" />}

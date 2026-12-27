@@ -10,7 +10,8 @@ import { OrgShell } from '@/components/org/OrgShell';
 import { useVehicle } from '@/context/VehicleContext';
 import { rupees } from '@/lib/claimCheck';
 import { BODY_LABEL, bodyTypeOf, isElectric } from '@/lib/bodyType';
-import { FLEET_OVERRIDES_KEY, loadLocal, Overrides, toFleetVehicle } from '@/lib/fleet';
+import { isCommercial, KINDS, kindOf } from '@/lib/vehicleKind';
+import { defaultDeductible, FLEET_OVERRIDES_KEY, loadLocal, Overrides, toFleetVehicle } from '@/lib/fleet';
 import { CarSilhouette } from '@/components/vehicle/CarSilhouette';
 import { NumberPlate } from '@/components/vehicle/NumberPlate';
 
@@ -81,7 +82,7 @@ export default function FleetVehiclesPage() {
                 <div className="min-w-0 flex-1">
                   <Link href={`/vehicles/${encodeURIComponent(v.id)}`} className="block truncate font-display text-lg font-bold tracking-tight text-ink-950 hover:underline">{f.label}</Link>
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-500">
-                    <NumberPlate value={f.registration} commercial={!!v.usage_type && v.usage_type !== 'PERSONAL'} electric={isElectric(v)} />
+                    <NumberPlate value={f.registration} commercial={isCommercial(v)} electric={isElectric(v)} />
                     <span>{BODY_LABEL[bodyTypeOf(v)]} · {f.ageYears} yr · {f.ncb}% NCB{v.is_demo ? ' · Demo' : ''}</span>
                   </div>
                 </div>
@@ -93,8 +94,14 @@ export default function FleetVehiclesPage() {
                 <MoneyInput label="IDV" value={f.idv} onChange={(x) => set(v.id, 'idv', x)} warn={!f.idv} />
                 <MoneyInput label="Renewal premium" value={f.premium} onChange={(x) => set(v.id, 'premium', x)} warn={!f.premium} />
                 <MoneyInput label="Deductible" value={overrides[v.id]?.deductible} onChange={(x) => set(v.id, 'deductible', x)} />
+                {KINDS[kindOf(v)].imt21 && (
+                  <label className="col-span-2 flex items-start gap-2.5 text-sm text-ink-800 sm:col-span-3">
+                    <input type="checkbox" checked={!!overrides[v.id]?.imt23} onChange={(e) => setOverrides((o) => ({ ...o, [v.id]: { ...o[v.id], imt23: e.target.checked || undefined } }))} className="mt-0.5 h-4 w-4 accent-ink-950" />
+                    <span>Has IMT 23 <span className="block text-xs text-ink-500">Without it, lamps, tyres, bumpers, side parts and paint are not covered.</span></span>
+                  </label>
+                )}
                 <p className="col-span-2 sm:col-span-3 text-xs text-ink-400">
-                  Deductible defaults to ₹1,000 when left empty.{f.downtimePerDay ? ` Downtime ${rupees(f.downtimePerDay)}/day.` : ''}
+                  Deductible defaults to {rupees(defaultDeductible(v))} when left empty{KINDS[kindOf(v)].deductible === undefined ? ', which is our guess: check the policy' : ''}.{f.downtimePerDay ? ` Downtime ${rupees(f.downtimePerDay)}/day.` : ''}
                 </p>
               </div>
             </motion.article>

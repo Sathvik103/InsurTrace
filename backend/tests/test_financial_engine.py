@@ -123,3 +123,21 @@ def test_case_10_future_impact_outweighs():
 def test_metal_depreciation_follows_gr8_schedule(age, rate):
     from services.financial_engine.calculator import get_metal_depreciation
     assert get_metal_depreciation(age) == rate
+
+
+# A 3.5-year-old goods vehicle: metal loses 25%, plastic 50%. Bumper, lamp and paint are on the IMT 21 list.
+@pytest.mark.parametrize("imt23,not_covered,payout", [(False, 18000.0, 19500.0), (True, 6500.0, 26000.0)])
+def test_imt21_parts_need_the_imt23_addon(imt23, not_covered, payout):
+    data = get_base_input()
+    data.vehicle.age_years = 3.5
+    data.policy.deductible = 500.0
+    data.policy.zero_depreciation_addon = False
+    data.policy.imt23_addon = imt23
+    data.repair_items = [
+        RepairItem(category="metal", cost=20000.0), RepairItem(category="labour", cost=5000.0),
+        RepairItem(category="metal", cost=8000.0, imt21_part=True), RepairItem(category="plastic", cost=6000.0, imt21_part=True),
+        RepairItem(category="labour", cost=4000.0, imt21_part=True),
+    ]
+    res = calculate_decision(data)
+    assert res.not_covered_deduction == not_covered
+    assert res.estimated_payout == payout

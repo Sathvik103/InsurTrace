@@ -1,6 +1,6 @@
 # Faisla
 
-**Know if a car insurance claim is worth it.** Faisla shows Indian car owners, fleets and
+**Know if a car insurance claim is worth it.** Faisla shows Indian vehicle owners, fleets and
 workshops what an insurer is likely to pay on a repair, what they will pay, and whether claiming
 or paying directly costs less once the No-Claim Bonus is counted.
 
@@ -15,8 +15,9 @@ figure it shows is an estimate from standard motor-insurance rules.
 | Feature | Where |
 |---|---|
 | Claim check: insurer's share, your cost, bonus loss and a verdict, with the working shown | `/decision` |
+| Goods vehicles, autos and buses: the parts a commercial policy leaves out (IMT 21), with or without the IMT 23 add-on | claim check, fleet triage |
 | Repair or sell: compares repairing, selling as it is, and a total-loss settlement | inside the claim result |
-| Car diagram to mark the damaged parts | claim check, damage step |
+| Drawings to mark the damaged parts: cars, bikes, scooters, autos, trucks and buses | claim check, damage step |
 | Read a policy or estimate from a PDF or a photo (OCR), then check the values | `/decision/extract`, policy steps |
 | Compare the policy, quote and settlement letter, with the exact line behind each mismatch | `/decision/compare` |
 | Repair-quote X-ray: each line split into insurer and owner share | `/xray` |
@@ -65,7 +66,7 @@ To run Hyperledger Fabric locally, see [docs/ledger.md](docs/ledger.md).
 
 ```bash
 cd backend && venv/Scripts/python -m pytest      # API: access rules, ledger states, uploads, OCR handling
-cd frontend && npm run test:unit                 # engine parity (305 cases), triage, verdicts, body types, repair-or-sell, renewal
+cd frontend && npm run test:unit                 # engine parity (409 cases), triage, verdicts, body types, repair-or-sell, renewal
 cd frontend && npm run lint && npx tsc --noEmit
 ```
 
