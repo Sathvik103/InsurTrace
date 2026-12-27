@@ -96,7 +96,7 @@ export function lineDepreciation(category: string, cost: number, age: number, ze
  * owner bears 50% of the assessed loss, with no other deductible. Zero-dep is not
  * assumed to apply here.
  */
-function splitImt21Part(category: string, cost: number, age: number, imt23: boolean) {
+export function splitImt21Part(category: string, cost: number, age: number, imt23: boolean) {
   if (!imt23) return { dep: 0, notCovered: cost, paid: 0 };
   const dep = lineDepreciation(category, cost, age, false);
   const half = (cost - dep) * 0.5;

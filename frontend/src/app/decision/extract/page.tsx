@@ -16,6 +16,8 @@ import { useAssistant } from '@/context/AssistantContext';
 import { useVehicle } from '@/context/VehicleContext';
 import { XRay } from '@/components/xray/XRay';
 import { XCategory } from '@/lib/xray';
+import { defaultDeductible } from '@/lib/fleet';
+import { KINDS, kindOf } from '@/lib/vehicleKind';
 
 type DocType = 'POLICY' | 'ESTIMATE';
 
@@ -418,12 +420,13 @@ export default function DocumentsPage() {
                         lines={billItems.map((it, k) => ({ id: `x${k}`, label: it.label, category: it.category as XCategory, cost: it.cost }))}
                         policy={{
                           ageYears: selectedVehicle ? Math.max(0, new Date().getFullYear() - selectedVehicle.manufacture_year) : 3,
-                          deductible: 1000,
+                          deductible: selectedVehicle ? defaultDeductible(selectedVehicle) : 1000,
+                          kind: selectedVehicle ? kindOf(selectedVehicle) : 'car',
                           zeroDep: !!selectedVehicle?.has_zero_dep,
                           idv: selectedVehicle?.idv || 1_000_000,
                         }}
                       />
-                      <p className="mt-2 text-xs text-ink-500">Based on {selectedVehicle ? `your ${selectedVehicle.make} ${selectedVehicle.model}` : 'a 3-year-old car'} with a ₹1,000 deductible. Use the claim check for your exact policy.</p>
+                      <p className="mt-2 text-xs text-ink-500">Based on {selectedVehicle ? `your ${selectedVehicle.make} ${selectedVehicle.model}` : 'a 3-year-old car'} with a {rupees(selectedVehicle ? defaultDeductible(selectedVehicle) : 1000)} deductible{selectedVehicle && KINDS[kindOf(selectedVehicle)].imt21 ? ' and no IMT 23 add-on' : ''}. Use the claim check for your exact policy.</p>
                     </div>
                   )}
                 </div>
