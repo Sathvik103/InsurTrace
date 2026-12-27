@@ -13,7 +13,7 @@ import { BODY_LABEL, bodyTypeOf, isElectric } from '@/lib/bodyType';
 import { CarSilhouette } from './CarSilhouette';
 import { PolicyAutofill, PolicyValues } from '@/components/documents/PolicyAutofill';
 
-const MAKES = ['Maruti Suzuki', 'Hyundai', 'Tata', 'Mahindra', 'Kia', 'Toyota', 'Honda', 'MG', 'Skoda', 'Volkswagen', 'Renault', 'Nissan'];
+export const MAKES = ['Maruti Suzuki', 'Hyundai', 'Tata', 'Mahindra', 'Kia', 'Toyota', 'Honda', 'MG', 'Skoda', 'Volkswagen', 'Renault', 'Nissan'];
 const FUELS = ['Petrol', 'Diesel', 'CNG', 'Electric', 'Hybrid'];
 const YEAR = new Date().getFullYear();
 

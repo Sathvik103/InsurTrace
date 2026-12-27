@@ -11,7 +11,6 @@ import { QuickCheck } from '@/components/home/QuickCheck';
 import { Hero } from '@/components/home/Hero';
 import { Reveal } from '@/components/home/fx';
 import { useAssistant } from '@/context/AssistantContext';
-import { useAuth } from '@/context/AuthContext';
 import { KNOWLEDGE } from '@/content/assistantKnowledge';
 import { converse, Talk } from '@/lib/claimTalk';
 
@@ -166,7 +165,7 @@ function Faq() {
 }
 
 /* ---------------------------------------------------------------- final cta */
-function FinalCta({ checkHref }: { checkHref: string }) {
+function FinalCta() {
   return (
     <section className="bg-white px-3 pb-3">
       <div className="relative overflow-hidden rounded-2xl bg-signal px-6 py-24 text-center text-ink-950 sm:py-32">
@@ -178,7 +177,7 @@ function FinalCta({ checkHref }: { checkHref: string }) {
           </h2>
           <p className="mx-auto mt-8 max-w-md text-balance text-lg text-ink-900">Free, and it takes two minutes.</p>
           <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Link href={checkHref} className="vs-btn-primary px-7 py-4 text-base">
+              <Link href="/decision" className="vs-btn-primary px-7 py-4 text-base">
                 Check my claim
               </Link>
           </div>
@@ -189,19 +188,17 @@ function FinalCta({ checkHref }: { checkHref: string }) {
 }
 
 export default function HomePage() {
-  const { status } = useAuth();
-  const checkHref = status === 'authenticated' ? '/decision' : '/login?next=%2Fdecision';
   return (
     <div className="min-h-screen bg-white">
       <PublicNavbar tone="dark" />
       <main>
-        <Hero checkHref={checkHref} />
+        <Hero />
         <TryIt />
         <Steps />
         <Argue />
         <Business />
         <Faq />
-        <FinalCta checkHref={checkHref} />
+        <FinalCta />
       </main>
       <PublicFooter />
     </div>

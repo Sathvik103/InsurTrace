@@ -29,12 +29,16 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { useVehicle, Vehicle } from '@/context/VehicleContext';
 import { BrandLogo } from '@/components/brand/Logo';
+import { PublicNavbar } from '@/components/public/PublicNavbar';
+import { PublicFooter } from '@/components/public/PublicFooter';
 import { useAssistant } from '@/context/AssistantContext';
 import { AttentionCenter } from '@/components/common/AttentionCenter';
 import { CommandPalette } from '@/components/common/CommandPalette';
 
 interface ShellProps {
   children: React.ReactNode;
+  /** Show signed-out visitors the page in the public layout instead of sending them to sign in. */
+  allowGuest?: boolean;
 }
 
 type NavItem = { label: string; href: string; icon: typeof Car; match?: (p: string) => boolean; roles?: string[] };
@@ -78,7 +82,7 @@ const menuMotion = {
   transition: { duration: DUR.fast, ease: EASE },
 };
 
-export default function Shell({ children }: ShellProps) {
+export default function Shell({ children, allowGuest = false }: ShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, role, signOut, isDemo, activePersona, status, initialized } = useAuth();
@@ -90,10 +94,10 @@ export default function Shell({ children }: ShellProps) {
 
   // Redirect unauthenticated visitors after render, never during it.
   useEffect(() => {
-    if (initialized && status === 'unauthenticated') {
+    if (initialized && status === 'unauthenticated' && !allowGuest) {
       router.replace(`/login?next=${encodeURIComponent(pathname)}`);
     }
-  }, [initialized, status, pathname, router]);
+  }, [initialized, status, allowGuest, pathname, router]);
 
 
   // Ctrl/Cmd+K toggles search from anywhere in the app.
@@ -107,6 +111,16 @@ export default function Shell({ children }: ShellProps) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  if (allowGuest && status === 'unauthenticated') {
+    return (
+      <div className="flex min-h-screen flex-col bg-paper text-ink-900">
+        <PublicNavbar />
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-4">{children}</main>
+        <PublicFooter />
+      </div>
+    );
+  }
 
   if (!initialized || status === 'hydrating' || status === 'unauthenticated' || !user) {
     return (

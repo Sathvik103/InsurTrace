@@ -122,7 +122,7 @@ export const FLOWS: { id: string; label: string; steps: Step[] }[] = [
     id: 'check',
     label: 'Run a claim check',
     steps: [
-      { text: 'You enter the car, the damage and your policy details in the web app.', nodes: ['web'], edges: [], calls: [['web', 'web', 'collect car, damage, policy']] },
+      { text: 'You enter the car’s year, the damage and your policy details. No account needed.', nodes: ['web'], edges: [], calls: [['web', 'web', 'collect car, damage, policy']] },
       {
         text: 'The claim engine calculates the result in your browser. No request leaves your device.',
         nodes: ['web', 'engine'],

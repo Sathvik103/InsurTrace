@@ -8,7 +8,6 @@ import { ArrowRight } from 'lucide-react';
 import { analyzeClaim, EngineResult, NCB_STEPS, rupees, verdictFor } from '@/lib/claimCheck';
 import { VerdictPlate } from '@/components/common/VerdictPlate';
 import { describeApiError } from '@/lib/api';
-import { useAuth } from '@/context/AuthContext';
 
 const AGES = [
   { label: 'Under 1 yr', years: 0.8 },
@@ -23,8 +22,6 @@ const EXAMPLE = { idv: 600000, deductible: 1000, premium: 14000 };
 /** Live, sign-in-free preview of the claim check, computed by the real engine. */
 export function QuickCheck() {
   const [bill, setBill] = useState(12000);
-  const { status: authStatus } = useAuth();
-  const checkHref = authStatus === 'authenticated' ? '/decision' : '/login?next=%2Fdecision';
   const [ncb, setNcb] = useState(35);
   const [age, setAge] = useState(2);
   const [plastic, setPlastic] = useState(true);
@@ -115,7 +112,7 @@ export function QuickCheck() {
         )}
       </div>
 
-      <Link href={checkHref} className="vs-btn-primary mt-4 w-full">
+      <Link href="/decision" className="vs-btn-primary mt-4 w-full">
         Use my own policy <ArrowRight className="h-4 w-4" />
       </Link>
       <p className="mt-3 text-sm text-ink-500">Assumes a ₹1,000 deductible, a ₹14,000 premium and no zero-dep cover.</p>

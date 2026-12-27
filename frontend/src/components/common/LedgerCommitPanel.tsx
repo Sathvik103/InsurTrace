@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
@@ -30,6 +30,8 @@ interface LedgerCommitPanelProps {
   /** Builds the POST /api/v1/claims body from the analysis on screen. */
   buildPayload: () => Record<string, unknown>;
   disabled?: boolean;
+  /** Save as soon as this appears, because the user has already asked to. */
+  autoSave?: boolean;
   /** Called whenever the saved claim or its ledger status changes. */
   onSaved?: (claim: SavedClaim) => void;
 }
@@ -38,7 +40,7 @@ interface LedgerCommitPanelProps {
  * Saves the reviewed analysis as a claim record, then shows whether its
  * fingerprint was sealed. A ledger outage never hides that the record was saved.
  */
-export function LedgerCommitPanel({ buildPayload, disabled, onSaved }: LedgerCommitPanelProps) {
+export function LedgerCommitPanel({ buildPayload, disabled, autoSave, onSaved }: LedgerCommitPanelProps) {
   const [saving, setSaving] = useState(false);
   const [retrying, setRetrying] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -60,6 +62,14 @@ export function LedgerCommitPanel({ buildPayload, disabled, onSaved }: LedgerCom
       setSaving(false);
     }
   };
+
+  const started = useRef(false);
+  useEffect(() => {
+    if (!autoSave || started.current) return;
+    started.current = true;
+    save();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoSave]);
 
   const retry = async () => {
     if (!claim) return;
