@@ -11,6 +11,7 @@ import { useAuth } from '@/context/AuthContext';
 
 const LINKS = [
   { href: '/xray', label: 'Quote X-ray' },
+  { href: '/renewal', label: 'Renewal' },
   { href: '/for-fleets', label: 'Fleets' },
   { href: '/for-workshops', label: 'Workshops' },
   { href: '/learn', label: 'Guide' },

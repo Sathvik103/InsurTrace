@@ -20,6 +20,7 @@ figure it shows is an estimate from standard motor-insurance rules.
 | Read a policy or estimate from a PDF or a photo (OCR), then check the values | `/decision/extract`, policy steps |
 | Compare the policy, quote and settlement letter, with the exact line behind each mismatch | `/decision/compare` |
 | Repair-quote X-ray: each line split into insurer and owner share | `/xray` |
+| Renewal check: which add-ons on a quote pay off, whether the bonus is right, and what to settle from buying to selling (cars, bikes, commercial) | `/renewal` |
 | Fleet triage: the claim-or-pay plan with the lowest total cost across vehicles | `/org/fleet` |
 | Workshop estimates customers can understand | `/org/workshop` |
 | Sharing records with a workshop or insurer, time-limited and revocable | `/decision/consent` |
@@ -64,7 +65,7 @@ To run Hyperledger Fabric locally, see [docs/ledger.md](docs/ledger.md).
 
 ```bash
 cd backend && venv/Scripts/python -m pytest      # API: access rules, ledger states, uploads, OCR handling
-cd frontend && npm run test:unit                 # engine parity (305 cases), triage, verdicts, body types, repair-or-sell
+cd frontend && npm run test:unit                 # engine parity (305 cases), triage, verdicts, body types, repair-or-sell, renewal
 cd frontend && npm run lint && npx tsc --noEmit
 ```
 

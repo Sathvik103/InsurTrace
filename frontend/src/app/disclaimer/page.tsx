@@ -6,7 +6,7 @@ export default function DisclaimerPage() {
       title="What our numbers"
       accent="can and can’t tell you."
       intro="Faisla is a decision-support tool. It is not an insurer, broker or corporate agent registered with IRDAI, and it gives no insurance or financial advice."
-      updated="October 2026"
+      updated="December 2026"
       sections={[
         {
           id: 'estimates',
@@ -17,6 +17,11 @@ export default function DisclaimerPage() {
           id: 'ncb',
           title: 'No-Claim Bonus',
           body: <p>We assume the usual rule: a claim resets the No-Claim Bonus to 0% at renewal, unless you have an NCB-protection add-on. Check your own policy for how your insurer applies it.</p>,
+        },
+        {
+          id: 'renewal',
+          title: 'Renewal check',
+          body: <p>The renewal check compares the add-on prices you enter with what each add-on would save on a repair you describe. It assumes a steady premium and one such repair every so many years. It doesn’t recommend an insurer or a policy, and add-on terms differ, so read the wording before you buy.</p>,
         },
         {
           id: 'repair-or-sell',

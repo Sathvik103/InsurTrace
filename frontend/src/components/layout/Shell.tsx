@@ -7,6 +7,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Building2,
+  CalendarCheck,
   Car,
   Check,
   ChevronDown,
@@ -50,6 +51,7 @@ export const PRIMARY_NAV: NavItem[] = [
 ];
 
 export const MORE_NAV: NavItem[] = [
+  { label: 'Renewal check', href: '/renewal', icon: CalendarCheck },
   { label: 'Read a document', href: '/decision/extract', icon: FileSearch },
   { label: 'Compare documents', href: '/decision/compare', icon: FileDiff },
   { label: 'Verify a record', href: '/verification', icon: ShieldCheck },

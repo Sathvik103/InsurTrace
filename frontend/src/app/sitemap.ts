@@ -10,6 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: '', priority: 1, freq: 'weekly' },
     { path: '/decision', priority: 0.9, freq: 'monthly' },
     { path: '/xray', priority: 0.9, freq: 'monthly' },
+    { path: '/renewal', priority: 0.9, freq: 'monthly' },
     { path: '/for-fleets', priority: 0.8, freq: 'monthly' },
     { path: '/for-workshops', priority: 0.8, freq: 'monthly' },
     { path: '/learn', priority: 0.8, freq: 'monthly' },

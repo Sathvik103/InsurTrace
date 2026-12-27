@@ -1,7 +1,7 @@
 /**
  * Curated knowledge base for the Faisla Assistant.
  *
- * General explanations of Indian private-car insurance concepts written for
+ * General explanations of Indian motor insurance concepts, mostly for private cars, written for
  * non-experts. They describe common practice, not any specific policy: the
  * user's own policy wording and insurer always take precedence. Reviewed
  * against public IRDAI consumer material (policyholder.gov.in) and the India
@@ -24,7 +24,7 @@ export interface KnowledgeEntry {
   topic: 'basics' | 'claims' | 'money' | 'product' | 'privacy';
 }
 
-export const LAST_REVIEWED = 'October 2026';
+export const LAST_REVIEWED = 'December 2026';
 
 export const KNOWLEDGE: KnowledgeEntry[] = [
   {
@@ -69,7 +69,7 @@ export const KNOWLEDGE: KnowledgeEntry[] = [
     keywords: ['deductible', 'excess', 'compulsory deductible', 'voluntary deductible', 'compulsory excess', 'pay first'],
     answer: [
       'The deductible (or “excess”) is the part of every own-damage claim that you always pay yourself.',
-      'The compulsory deductible commonly applied to private cars is ₹1,000 for engines up to 1,500cc and ₹2,000 above 1,500cc.',
+      'The compulsory deductible commonly applied to private cars is ₹1,000 for engines up to 1,500cc and ₹2,000 above 1,500cc. For bikes and scooters it is usually ₹100.',
       'A voluntary deductible is an extra amount you agree to pay in exchange for a lower premium. Both are added together when a claim is settled. Your policy schedule lists the exact amounts.',
     ],
     followUps: ['How was my estimated payout calculated?'],
@@ -96,6 +96,7 @@ export const KNOWLEDGE: KnowledgeEntry[] = [
       'Zero-depreciation (also called “nil dep” or “bumper-to-bumper”) is an add-on. With it, the insurer pays for replaced parts without deducting depreciation.',
       'It usually still excludes consumables like oil, nuts and bolts, and it often limits how many claims per year qualify. It is most valuable for newer cars with costly plastic and fibre parts.',
     ],
+    links: [{ label: 'Is it worth the price?', href: '/renewal' }],
     followUps: ['How does depreciation reduce my claim?'],
   },
   {
@@ -215,6 +216,79 @@ export const KNOWLEDGE: KnowledgeEntry[] = [
       'Own-damage cover pays for damage to your own car. A comprehensive policy includes both.',
       'NCB, deductible and depreciation apply to own-damage claims. Faisla’s claim check is about own-damage repairs.',
     ],
+    followUps: ['What are the four parts of a car or bike policy?'],
+  },
+  {
+    id: 'four-part-policy',
+    topic: 'basics',
+    question: 'What are the four parts of a car or bike policy?',
+    keywords: ['four layer', 'four-layer', 'four parts', '4 layer', 'new rules', 'december 2026', 'option form', 'occupant', 'pillion', 'passenger cover', 'irdai circular'],
+    answer: [
+      'Policies for private cars and two-wheelers issued from 15 December 2026 are set out in four sections, each with its own price: third-party liability, liability to the people riding with you, personal accident, and damage to your own vehicle.',
+      'Third-party liability and personal accident cover for the owner are compulsory. You can opt out of the accident part if you already have that cover elsewhere. The other sections are your choice, and the insurer must have you fill in a form to record it.',
+      'Look closely at the second section. It covers your legal liability to passengers or a pillion rider, but not to you or your immediate family. You can add it to a policy you already have.',
+      'The change did not set new rules for depreciation, deductibles or No-Claim Bonus. Damage to your own vehicle still follows each insurer’s own terms.',
+    ],
+    links: [
+      { label: 'Check a renewal quote', href: '/renewal' },
+      { label: 'IRDAI circular, 2 November 2026', href: 'https://irdai.gov.in/document-detail?documentId=9987995' },
+    ],
+    followUps: ['What is third-party vs own-damage cover?', 'Which add-ons are worth buying?'],
+  },
+  {
+    id: 'which-add-ons',
+    topic: 'money',
+    question: 'Which add-ons are worth buying?',
+    keywords: ['add-on', 'add on', 'addon', 'add-ons', 'worth it', 'which cover', 'engine protection', 'roadside assistance', 'return to invoice', 'rti', 'consumables', 'renewal quote', 'choose policy', 'best plan'],
+    answer: [
+      'An add-on is worth it when it saves you more than it costs. Take what it would save on one repair and divide by how many years pass between repairs. That is the most it is worth paying each year.',
+      'Zero depreciation and No-Claim Bonus protection often work best together. Zero depreciation raises what the insurer pays, and protection stops the claim costing you your bonus.',
+      'Engine protection covers damage from flood water or leaking oil. Roadside assistance covers towing and call-outs. Return to invoice tops up the insured value to the price you paid if the vehicle is stolen or written off. These are for rare events, so it depends on where and how you drive.',
+      'Faisla does not recommend insurers or policies. Enter the prices on your quote and it does the arithmetic.',
+    ],
+    links: [{ label: 'Check my renewal quote', href: '/renewal' }],
+    followUps: ['What is zero depreciation cover?', 'What is NCB protection?'],
+  },
+  {
+    id: 'bike-insurance',
+    topic: 'basics',
+    question: 'How is bike and scooter insurance different?',
+    keywords: ['bike', 'scooter', 'scooty', 'two wheeler', 'two-wheeler', 'motorcycle', 'motorbike', 'activa'],
+    answer: [
+      'The main rules are the same as for a car: the same No-Claim Bonus steps, and the same cuts for age on replaced parts. The compulsory deductible is smaller, usually ₹100.',
+      'The sums are smaller too. A bonus on a low premium is worth little, so claiming can make sense for a repair that would not be worth claiming on a car.',
+      'The person riding behind you is not automatically covered. Ask about the section for a pillion rider when you buy or renew.',
+    ],
+    links: [{ label: 'Check a renewal quote', href: '/renewal' }],
+    followUps: ['What are the four parts of a car or bike policy?', 'Which add-ons are worth buying?'],
+  },
+  {
+    id: 'commercial-cover',
+    topic: 'basics',
+    question: 'What does commercial vehicle insurance leave out?',
+    keywords: ['commercial', 'imt 23', 'imt23', 'imt-23', 'imt 21', 'truck', 'tempo', 'goods vehicle', 'goods carrier', 'auto rickshaw', 'bus', 'lorry', 'pickup'],
+    answer: [
+      'On goods vehicles, autos and buses, the basic policy does not pay for damage to lamps, tyres, tubes, mudguards, the bonnet, side parts, bumpers or paint, unless the vehicle is a total loss. Those are the parts most often damaged.',
+      'An add-on called IMT 23 brings them back. In its standard form they are cut for age and you then pay half of what is left. Some insurers sell a fuller version without those cuts.',
+      'Taxis are not on that list of exclusions. The No-Claim Bonus steps are the same as for a private car.',
+      'The deductible depends on the type and weight of the vehicle, so use the one on your policy schedule.',
+    ],
+    links: [{ label: 'Is IMT 23 worth the price?', href: '/renewal' }],
+    followUps: ['How does No-Claim Bonus (NCB) work?', 'How does fleet claim triage work?'],
+  },
+  {
+    id: 'keep-bonus',
+    topic: 'money',
+    question: 'How do I keep my bonus when I sell or switch?',
+    keywords: ['sell car', 'sold car', 'transfer ncb', 'ncb certificate', 'ncb letter', 'switch insurer', 'change insurer', 'new car bonus', '90 days', 'lapsed', 'expired policy', 'break in'],
+    answer: [
+      'The bonus is yours, not the vehicle’s. When you sell, it does not pass to the buyer. Ask your insurer for a letter confirming it.',
+      'You can usually use it on your next vehicle if it is the same type, such as car to car. You will need proof that you sold the old one.',
+      'If you change insurer, the new one can give you the same bonus when you show a renewal notice or that letter.',
+      'Renew within 90 days of your policy ending or the bonus is lost. You are uninsured from the day it ends, so don’t drive in the gap.',
+    ],
+    links: [{ label: 'Check the bonus on my quote', href: '/renewal' }],
+    followUps: ['How does No-Claim Bonus (NCB) work?'],
   },
   {
     id: 'premium-next-year',
