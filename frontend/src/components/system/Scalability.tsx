@@ -1,40 +1,31 @@
-'use client';
-
-import React, { useState } from 'react';
-import { DUR } from '@/lib/motion';
-import { AnimatePresence, motion } from 'framer-motion';
-import { Reveal } from '@/components/home/fx';
+import React from 'react';
 import { SCALE } from '@/content/system';
+import { Heading } from './Heading';
 
+/** How each part copes today, next to what would change with far more users. */
 export function Scalability() {
-  const [mode, setMode] = useState<'today' | 'next'>('today');
   return (
-    <section id="scale" className="scroll-mt-24 relative overflow-hidden bg-ink-950 px-5 py-20 text-white lg:py-28">
-      <div className="relative mx-auto max-w-6xl">
-        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-          <Reveal className="max-w-2xl">
-            <h2 className="mt-3 font-display text-4xl font-bold leading-[1.02] tracking-[-0.01em] sm:text-5xl">What holds up, and what changes next.</h2>
-          </Reveal>
-          <div className="flex rounded-lg bg-white/10 p-1" role="tablist" aria-label="View">
-            {(['today', 'next'] as const).map((m) => (
-              <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={`whitespace-nowrap rounded-md px-4 py-2 text-sm font-semibold transition ${mode === m ? 'bg-signal text-ink-950' : 'text-white/70 hover:text-white'}`}>
-                {m === 'today' ? 'Today' : 'At scale'}
-              </button>
+    <section id="scale" className="scroll-mt-24 bg-ink-950 px-5 py-20 text-white lg:py-28">
+      <div className="mx-auto max-w-6xl">
+        <Heading title="What holds up, and what changes next." />
+        <table className="mt-12 block w-full text-left lg:table">
+          <thead className="hidden lg:table-header-group">
+            <tr className="text-lg">
+              <th scope="col" className="w-[18%] pb-4"><span className="sr-only">Part</span></th>
+              <th scope="col" className="w-[41%] pb-4 pr-10 font-semibold">Today</th>
+              <th scope="col" className="pb-4 font-semibold text-signal">With many more users</th>
+            </tr>
+          </thead>
+          <tbody className="block lg:table-row-group">
+            {SCALE.map((s) => (
+              <tr key={s.area} className="block border-t border-white/20 py-6 align-top lg:table-row lg:py-0">
+                <th scope="row" className="block pr-6 font-display text-xl font-bold lg:table-cell lg:py-6">{s.area}</th>
+                <td className="mt-2 block leading-relaxed text-white/80 lg:table-cell lg:py-6 lg:pr-10"><span className="font-semibold text-white lg:hidden">Today: </span>{s.today}</td>
+                <td className="mt-2 block leading-relaxed text-white/80 lg:table-cell lg:py-6"><span className="font-semibold text-signal lg:hidden">Next: </span>{s.next}</td>
+              </tr>
             ))}
-          </div>
-        </div>
-        <ul className="mt-12 divide-y divide-white/10 border-y border-white/10">
-          {SCALE.map((s) => (
-            <li key={s.area} className="grid gap-2 py-5 md:grid-cols-[200px_1fr]">
-              <p className="font-display text-lg font-bold">{s.area}</p>
-              <AnimatePresence mode="wait">
-                <motion.p key={mode} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: DUR.fast }} className="leading-relaxed text-white/70">
-                  {mode === 'today' ? s.today : s.next}
-                </motion.p>
-              </AnimatePresence>
-            </li>
-          ))}
-        </ul>
+          </tbody>
+        </table>
       </div>
     </section>
   );

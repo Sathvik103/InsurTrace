@@ -7,13 +7,11 @@ export type NodeId = 'web' | 'engine' | 'assistant' | 'vercel' | 'api' | 'pdf' |
 
 export interface Node {
   id: NodeId;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
   title: string;
   sub: string;
   zone: 'device' | 'edge' | 'server' | 'data' | 'ledger';
+  /** Built and tested, but the live site does not use it. */
+  optional?: boolean;
   role: string;
   tech: string[];
   notes: string[];
@@ -21,65 +19,65 @@ export interface Node {
 
 export const NODES: Node[] = [
   {
-    id: 'web', x: 30, y: 40, w: 230, h: 92, title: 'Web app', sub: 'Next.js · React', zone: 'device',
+    id: 'web', title: 'Web app', sub: 'Next.js · React', zone: 'device',
     role: 'Everything you see and click. Runs in your browser after the first page load.',
     tech: ['Next.js 16 (App Router)', 'React 19', 'TypeScript', 'Tailwind CSS 4', 'Framer Motion'],
     notes: ['Signed-in pages call the API with your session token.', 'Public pages and the 26 guide articles are pre-rendered, so they need no server work.'],
   },
   {
-    id: 'engine', x: 30, y: 220, w: 230, h: 92, title: 'Claim engine', sub: 'TypeScript, in your browser', zone: 'device',
+    id: 'engine', title: 'Claim engine', sub: 'TypeScript, in your browser', zone: 'device',
     role: 'Works out depreciation, deductible, payout, No-Claim Bonus loss, the claim-or-pay verdict, repair-or-sell and fleet triage.',
     tech: ['Fixed rules (depreciation schedule, NCB slabs, IDV cap)', 'Same engine in Python on the server'],
     notes: ['No network request: results appear instantly and your figures stay on your device.', '305 test cases check that the browser and server engines give identical answers, to the paisa.'],
   },
   {
-    id: 'assistant', x: 30, y: 400, w: 230, h: 92, title: 'Assistant', sub: 'Runs in your browser', zone: 'device',
+    id: 'assistant', title: 'Assistant', sub: 'Runs in your browser', zone: 'device',
     role: 'Talks through claim or pay: takes a side, answers objections, runs what-ifs and drafts messages. Falls back to a reviewed guide of 26 entries.',
     tech: ['Rules that read figures and intent from a sentence', 'The claim engine for every number', 'Optional: Claude through the API, off unless a key is set'],
     notes: ['On the device it can only say what its rules and the guide contain, so it can’t invent policy rules.', 'With Claude switched on by the user, the model writes the words but must call the same engine for every figure.'],
   },
   {
-    id: 'vercel', x: 365, y: 112, w: 230, h: 80, title: 'Vercel', sub: 'Pages and CDN', zone: 'edge',
-    role: 'Builds the website from GitHub on every push and serves it from a global CDN.',
+    id: 'vercel', title: 'Vercel', sub: 'Pages and CDN', zone: 'edge',
+    role: 'Builds the website from GitHub on every push and serves it from a global CDN. Pages made on request run in Mumbai.',
     tech: ['Static generation', 'Server rendering where needed', 'Automatic HTTPS'],
     notes: ['Sitemap, robots rules and share images are generated here.'],
   },
   {
-    id: 'api', x: 365, y: 210, w: 230, h: 112, title: 'Faisla API', sub: 'FastAPI · Render (Singapore)', zone: 'server',
+    id: 'api', title: 'Faisla API', sub: 'FastAPI · Render (Singapore)', zone: 'server',
     role: 'The only part that can read or write stored data. Checks who you are and what you may see on every request.',
     tech: ['Python 3.12', 'FastAPI', 'Pydantic 2', 'SlowAPI rate limits', 'GZip', 'Docker'],
     notes: [
       'Your sign-in token is verified locally with Supabase’s public keys (cached), so no extra call per request.',
       'Your role comes from the database, never from the browser.',
-      'Runs on Render’s free tier, which sleeps when idle: the first request can take 30 to 60 seconds.',
+      'Runs on Render’s free tier, which sleeps when idle. Opening the site wakes it, and requests wait until it answers.',
     ],
   },
   {
-    id: 'pdf', x: 365, y: 410, w: 230, h: 92, title: 'Document reader', sub: 'pdfplumber + Tesseract OCR', zone: 'server',
+    id: 'pdf', title: 'Document reader', sub: 'pdfplumber + Tesseract OCR', zone: 'server',
     role: 'Pulls IDV, No-Claim Bonus, deductible, premium and repair lines out of policies and estimates, with the page each value came from.',
     tech: ['pdfplumber for PDFs with text', 'Tesseract OCR for scans and photos', 'Fixed rules to find each field'],
     notes: ['Accepts PDFs and JPEG or PNG photos up to 10 MB, checked by their contents, not their name.', 'The file is read in memory and not stored.', 'OCR can misread digits, so values from photos are marked and the user checks them.'],
   },
   {
-    id: 'auth', x: 700, y: 20, w: 230, h: 82, title: 'Supabase Auth', sub: 'Sign-in', zone: 'data',
+    id: 'auth', title: 'Supabase Auth', sub: 'Sign-in', zone: 'data',
     role: 'Creates accounts and issues signed session tokens.',
     tech: ['ES256-signed tokens', 'Published public keys (JWKS)'],
     notes: ['Sign-up can only create car owner, fleet or workshop accounts.'],
   },
   {
-    id: 'db', x: 700, y: 150, w: 230, h: 92, title: 'Postgres', sub: 'Supabase', zone: 'data',
+    id: 'db', title: 'Postgres', sub: 'Supabase', zone: 'data',
     role: 'Stores accounts, organisations, vehicles, saved checks, sharing grants and the audit log.',
     tech: ['PostgreSQL', '17 tables', 'SQL migrations in the repo', 'Append-only integrity log'],
-    notes: ['Only the API holds the database key; the browser never talks to the database directly.'],
+    notes: ['Only the API holds the database key. Browsers cannot write to any table.'],
   },
   {
-    id: 'gateway', x: 700, y: 290, w: 230, h: 92, title: 'Fabric gateway', sub: 'Optional, not in use live', zone: 'ledger',
+    id: 'gateway', title: 'Fabric gateway', sub: 'Optional, not in use live', zone: 'ledger', optional: true,
     role: 'For organisations that want an independent ledger: a small service the API calls to write and read fingerprints on Fabric.',
     tech: ['Node.js', 'Express', 'fabric-network SDK', 'API-key protected'],
     notes: ['In local development the API can drive the ledger directly through the Fabric command line instead.'],
   },
   {
-    id: 'fabric', x: 700, y: 430, w: 230, h: 92, title: 'Fabric network', sub: 'Optional, not in use live', zone: 'ledger',
+    id: 'fabric', title: 'Fabric network', sub: 'Optional, not in use live', zone: 'ledger', optional: true,
     role: 'Holds the same fingerprints as the integrity log, but on several organisations’ machines, so no single party can rewrite it.',
     tech: ['Hyperledger Fabric 2.5', 'Chaincode in JavaScript: RecordEvent, GetVehicleHistory, VerifyEvent'],
     notes: ['A two-peer test network that runs locally. The live site uses the integrity log in Postgres instead.', 'Only fingerprints go on the ledger, never names or contact details.'],
@@ -163,7 +161,7 @@ export const FLOWS: { id: string; label: string; steps: Step[] }[] = [
         calls: [['api', 'db', 'read last entry'], ['api', 'db', 'append hash(previous + fingerprint)']],
       },
       {
-        text: 'The record is marked sealed, or pending if the log didn’t answer. Retrying later is safe: it is never sealed twice.',
+        text: 'The record is marked sealed, or pending if the log didn’t answer. Sending the same save twice is safe: it is stored and sealed once.',
         nodes: ['api', 'db', 'web'],
         edges: ['api-db', 'web-api'],
         calls: [['db', 'api', 'appended, or unavailable'], ['api', 'db', 'status: committed / pending'], ['api', 'web', 'saved']],
@@ -225,7 +223,7 @@ export const STACK: { group: string; items: { name: string; version?: string; wh
   {
     group: 'Frontend',
     items: [
-      { name: 'Next.js', version: '16.3', why: 'Pre-renders public pages for speed and search, and hosts the app in one codebase.' },
+      { name: 'Next.js', version: '16.5', why: 'Pre-renders public pages for speed and search, and hosts the app in one codebase.' },
       { name: 'React', version: '19.2', why: 'Component model for the interactive tools.' },
       { name: 'TypeScript', version: '5', why: 'Catches mistakes in money calculations before they ship.' },
       { name: 'Tailwind CSS', version: '4', why: 'Design tokens (colours, type, spacing) in one place.' },
@@ -265,9 +263,9 @@ export const STACK: { group: string; items: { name: string; version?: string; wh
     items: [
       { name: 'Vercel', why: 'Builds and serves the website on every push to main.' },
       { name: 'Render', why: 'Runs the API in a Docker container in Singapore.' },
-      { name: 'pytest', why: '83 backend tests: access rules, ledger states, uploads, OCR handling, tokens.' },
+      { name: 'pytest', why: 'Over 120 backend tests: access rules, repeated saves, ledger states, documents, tokens.' },
       { name: 'Golden tests', why: '305 cases keep the browser and server engines identical.' },
-      { name: 'ESLint and TypeScript checks', why: 'Run before each release; not yet automated in CI.' },
+      { name: 'ESLint and TypeScript checks', why: 'Run on every pull request, together with all the tests.' },
     ],
   },
 ];
@@ -320,7 +318,7 @@ export const TRADEOFFS = [
   {
     title: 'Free hosting tiers',
     gain: 'Costs nothing to run while the product is young.',
-    cost: 'The API sleeps when idle, so the first request can take 30 to 60 seconds. The app shows a waking-up message.',
+    cost: 'The API sleeps when idle and can take up to a minute to wake. The app wakes it early and says why you are waiting.',
   },
 ];
 
@@ -330,6 +328,6 @@ export const SCALE = [
   { area: 'API', today: 'One stateless container on Render’s free tier. Tokens are verified locally, profiles cached for 60 seconds, status for 30.', next: 'Run several instances behind a load balancer on a paid plan so it never sleeps. Move the in-memory caches to a shared cache such as Redis.' },
   { area: 'Database', today: 'Lists load in a fixed number of queries (no query per row), with lookups by key.', next: 'Connection pooling, indexes tuned from real traffic, and a read replica for history pages.' },
   { area: 'Sealing records', today: 'Done while saving. Checking one record re-reads the whole log, which is fine for thousands of entries.', next: 'Save periodic checkpoints so a check only reads recent entries, and publish them somewhere we don’t control.' },
-  { area: 'PDF reading', today: 'In the API process, one file at a time per request, 10 MB cap.', next: 'Move to a separate worker so large files never slow other requests; add scanned-page support.' },
+  { area: 'PDF reading', today: 'In the API process, one file at a time per request, 10 MB cap.', next: 'Move to a separate worker so large files never slow other requests.' },
   { area: 'Abuse', today: 'Per-client rate limits, size limits and strict input validation.', next: 'Add a web application firewall and per-account quotas.' },
 ];
