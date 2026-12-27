@@ -53,14 +53,15 @@ on restart.
 
 ## Database on Supabase
 
-Run `database/schema.sql`, then the files in `database/migrations` in order. All five are
-applied to the live project:
+Run `database/schema.sql`, then the files in `database/migrations` in order. 001 to 005 are
+applied to the live project; 006 is not applied yet:
 
 1. `001_secure_signup_role.sql`: sign-up can never choose an insurer, surveyor or admin role
 2. `002_align_schema_with_api.sql`: columns the API uses; demo organisations
 3. `003_org_signup_and_premium.sql`: fleet and workshop sign-up; renewal premium per vehicle
 4. `004_integrity_log.sql`: the append-only log that seals saved records
 5. `005_lock_down_browser_access.sql`: browsers can no longer write to any table (this let users make themselves admin)
+6. `006_faster_reads.sql`: read rules check the user once per query; an index for every link between tables
 
 ## Running locally
 
