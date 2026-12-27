@@ -5,21 +5,38 @@ import { SPRING } from '@/lib/motion';
 import { motion } from 'framer-motion';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { Check } from 'lucide-react';
-import { DAMAGE_PARTS } from '@/lib/claimCheck';
+import type { DamagePart } from '@/lib/claimCheck';
 import type { BodyType } from '@/lib/bodyType';
+import { TwoWheeler } from '@/components/vehicle/TwoWheeler';
 
 const ROUND = 'M100 8 C142 8 164 22 166 52 L170 120 C172 160 172 200 170 240 L166 282 C163 304 140 312 100 312 C60 312 37 304 34 282 L30 240 C28 200 28 160 30 120 L34 52 C36 22 58 8 100 8 Z';
 const BOXY = 'M100 8 C150 8 166 16 168 40 L172 120 L172 240 L170 290 C169 306 156 312 100 312 C44 312 31 306 30 290 L28 240 L28 120 L32 40 C34 16 50 8 100 8 Z';
 
+/** Narrow at the front, over the single wheel. */
+const TAPERED = 'M100 8 C120 8 130 16 134 34 L144 84 C164 92 172 104 172 124 L172 282 C172 302 160 312 100 312 C40 312 28 302 28 282 L28 124 C28 104 36 92 56 84 L66 34 C70 16 80 8 100 8 Z';
+
 /** Per body type: outline, cabin (roof) extent and rear treatment, all in the same 200x320 frame. */
 function TopDown({ type }: { type: BodyType }) {
-  const boxy = type === 'suv' || type === 'van' || type === 'pickup' || type === 'minitruck';
+  const boxy = type === 'suv' || type === 'van' || type === 'pickup' || type === 'minitruck' || type === 'truck' || type === 'bus';
   const glass = (d: string, o = 0.9) => <path d={d} fill="url(#car-glass)" opacity={o} />;
   const roof = (y: number, h: number) => <rect x="58" y={y} width="84" height={h} rx="14" fill="#ffffff" stroke="#c1cbdf" strokeWidth="1.5" />;
   return (
     <>
-      <path d={boxy ? BOXY : ROUND} fill="url(#car-body)" stroke="#93a0bb" strokeWidth="2" />
-      {type === 'minitruck' ? (
+      <path d={type === 'auto' ? TAPERED : boxy ? BOXY : ROUND} fill="url(#car-body)" stroke="#93a0bb" strokeWidth="2" />
+      {type === 'auto' ? (
+        <>
+          {glass('M66 84 Q100 72 134 84 L138 104 Q100 94 62 104 Z')}
+          <rect x="44" y="116" width="112" height="160" rx="16" fill="#ffffff" stroke="#c1cbdf" strokeWidth="1.5" />
+          {[156, 196, 236].map((y) => <path key={y} d={`M52 ${y} Q100 ${y - 6} 148 ${y}`} stroke="#dde4f0" strokeWidth="2" fill="none" />)}
+        </>
+      ) : type === 'bus' ? (
+        <>
+          {glass('M46 34 Q100 26 154 34 L150 54 Q100 48 50 54 Z')}
+          <rect x="46" y="64" width="108" height="222" rx="10" fill="#ffffff" stroke="#c1cbdf" strokeWidth="1.5" />
+          {[104, 186].map((y) => <rect key={y} x="78" y={y} width="44" height="26" rx="4" fill="#eef1f7" stroke="#c1cbdf" strokeWidth="1.5" />)}
+          <path d="M34 76 L34 278 M166 76 L166 278" stroke="#9dd7b9" strokeWidth="6" strokeDasharray="26 8" />
+        </>
+      ) : type === 'minitruck' || type === 'truck' ? (
         <>
           {glass('M50 40 Q100 32 150 40 L146 62 Q100 56 54 62 Z')}
           {roof(66, 40)}
@@ -45,18 +62,24 @@ function TopDown({ type }: { type: BodyType }) {
           )}
         </>
       )}
-      <path d="M34 168 L58 168 M142 168 L166 168" stroke="#c1cbdf" strokeWidth="2" />
+      {type !== 'auto' && type !== 'bus' && <path d="M34 168 L58 168 M142 168 L166 168" stroke="#c1cbdf" strokeWidth="2" />}
     </>
   );
 }
 
-/** Top-down outline of the vehicle with tappable damage hotspots (front at the top). */
-export function CarDiagram({ selected, onToggle, type = 'sedan' }: { selected: Set<string>; onToggle: (id: string) => void; type?: BodyType }) {
+/** Drawing of the vehicle with tappable damage spots: from above, or from the side for two-wheelers. */
+export function CarDiagram({ parts, selected, onToggle, type = 'sedan' }: { parts: DamagePart[]; selected: Set<string>; onToggle: (id: string) => void; type?: BodyType }) {
   const reduce = useReducedMotion();
-  const spots = DAMAGE_PARTS.filter((p) => p.x >= 0);
+  const spots = parts.filter((p) => p.x >= 0);
+  const side = type === 'motorcycle' || type === 'scooter';
 
   return (
-    <div className="relative mx-auto aspect-[5/8] w-full max-w-[260px] select-none">
+    <div className={`relative mx-auto ${side ? 'aspect-[8/5] max-w-[440px]' : 'aspect-[5/8] max-w-[260px]'} w-full select-none`}>
+      {side ? (
+        <svg viewBox="0 0 320 200" className="absolute inset-0 h-full w-full" aria-hidden="true">
+          <TwoWheeler type={type} paint={{ body: '#dde4f0', shade: '#c1cbdf' }} />
+        </svg>
+      ) : (
       <svg viewBox="0 0 200 320" className="absolute inset-0 h-full w-full" aria-hidden="true">
         <defs>
           <linearGradient id="car-body" x1="0" y1="0" x2="0" y2="1">
@@ -68,17 +91,22 @@ export function CarDiagram({ selected, onToggle, type = 'sedan' }: { selected: S
             <stop offset="1" stopColor="#62bd90" />
           </linearGradient>
         </defs>
-        {[[26, 62], [162, 62], [26, 236], [162, 236]].map(([x, y]) => (
+        {(type === 'auto' ? [[94, 0], [22, 226], [166, 226]] : [[26, 62], [162, 62], [26, 236], [162, 236]]).map(([x, y]) => (
           <rect key={`${x}-${y}`} x={x} y={y} width="12" height="40" rx="5" fill="#27324d" />
         ))}
         <TopDown type={type} />
-        <ellipse cx="24" cy="118" rx="8" ry="5" fill="#c1cbdf" />
-        <ellipse cx="176" cy="118" rx="8" ry="5" fill="#c1cbdf" />
-        <path d="M46 20 Q56 14 68 16" stroke="#62bd90" strokeWidth="5" strokeLinecap="round" fill="none" />
-        <path d="M154 20 Q144 14 132 16" stroke="#62bd90" strokeWidth="5" strokeLinecap="round" fill="none" />
+        {type === 'auto' ? (
+          <path d="M88 14 Q100 9 112 14" stroke="#62bd90" strokeWidth="5" strokeLinecap="round" fill="none" />
+        ) : (
+          <>
+            {[24, 176].map((x) => <ellipse key={x} cx={x} cy={['minitruck', 'truck', 'bus'].includes(type) ? 58 : 118} rx="8" ry="5" fill="#c1cbdf" />)}
+            <path d="M46 20 Q56 14 68 16 M154 20 Q144 14 132 16" stroke="#62bd90" strokeWidth="5" strokeLinecap="round" fill="none" />
+          </>
+        )}
         <path d="M48 302 Q58 308 70 306 M152 302 Q142 308 130 306" stroke="#f2a7a7" strokeWidth="5" strokeLinecap="round" fill="none" />
-        <text x="100" y={type === 'minitruck' ? 28 : 58} textAnchor="middle" fontSize="9" fill="#93a0bb" fontWeight="600" letterSpacing="1.5">FRONT</text>
+        <text x="100" y={type === 'auto' ? 40 : ['minitruck', 'truck', 'bus'].includes(type) ? 33 : 58} textAnchor="middle" fontSize="9" fill="#93a0bb" fontWeight="600" letterSpacing="1.5">FRONT</text>
       </svg>
+      )}
 
       {spots.map((part, i) => {
         const on = selected.has(part.id);

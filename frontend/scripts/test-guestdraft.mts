@@ -24,7 +24,11 @@ saveDraft(draft, 0);
 clearDraft();
 assert.equal(readDraft(1), null);
 
-for (const bad of ['{', '{}', '[]', JSON.stringify({ savedAt: 0, draft: { ...draft, costs: { front_bumper: 5 } } }), JSON.stringify({ savedAt: 0, draft: { ...draft, step: 9 } }), JSON.stringify({ savedAt: 0, draft: { ...draft, docItems: [null] } })]) {
+const truck = { ...draft, kind: 'goods' as const, body: 'truck' as const, imt23: 'unsure' as const };
+saveDraft(truck, 0);
+assert.deepEqual(readDraft(1), truck, 'the type of vehicle comes back too');
+
+for (const bad of ['{', '{}', '[]', JSON.stringify({ savedAt: 0, draft: { ...draft, costs: { front_bumper: 5 } } }), JSON.stringify({ savedAt: 0, draft: { ...draft, step: 9 } }), JSON.stringify({ savedAt: 0, draft: { ...draft, kind: 'boat' } }), JSON.stringify({ savedAt: 0, draft: { ...draft, kind: 'bike', body: 'bus' } }), JSON.stringify({ savedAt: 0, draft: { ...draft, docItems: [null] } })]) {
   store.set(KEYS.guestDraft, bad);
   assert.equal(readDraft(1), null, `damaged draft ignored: ${bad.slice(0, 30)}`);
   assert.equal(store.size, 0);

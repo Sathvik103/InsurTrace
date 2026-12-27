@@ -259,7 +259,7 @@ export const KNOWLEDGE: KnowledgeEntry[] = [
       'The sums are smaller too. A bonus on a low premium is worth little, so claiming can make sense for a repair that would not be worth claiming on a car.',
       'The person riding behind you is not automatically covered. Ask about the section for a pillion rider when you buy or renew.',
     ],
-    links: [{ label: 'Check a renewal quote', href: '/renewal' }],
+    links: [{ label: 'Check a claim', href: '/decision' }, { label: 'Check a renewal quote', href: '/renewal' }],
     followUps: ['What are the four parts of a car or bike policy?', 'Which add-ons are worth buying?'],
   },
   {

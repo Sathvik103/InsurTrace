@@ -1,6 +1,6 @@
 /** What to settle at each point in a vehicle's life. Shown on /renewal; wording follows the vehicle type. */
 
-import type { VehicleKind } from '@/lib/renewal';
+import type { VehicleKind } from '@/lib/vehicleKind';
 
 export interface CycleStage {
   id: string;

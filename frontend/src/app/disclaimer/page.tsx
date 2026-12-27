@@ -14,6 +14,11 @@ export default function DisclaimerPage() {
           body: <p>Results are calculated from the policy details and repair figures you enter, using the depreciation schedule commonly applied in Indian motor insurance (General Regulation 8 of the former India Motor Tariff), your deductible and your IDV. Your policy wording, endorsements and the surveyor’s findings can change the actual amount.</p>,
         },
         {
+          id: 'commercial',
+          title: 'Goods vehicles, autos and buses',
+          body: <p>Standard commercial policies (endorsement IMT 21) leave out lamps, tyres, tubes, mudguards, bonnet, side parts, bumpers and paint, except in a total loss. With the IMT 23 add-on we assume the insurer pays half of those parts after depreciation. We count doors as side parts. When you upload a quote, we go by the words on each line, so check which lines are marked.</p>,
+        },
+        {
           id: 'ncb',
           title: 'No-Claim Bonus',
           body: <p>We assume the usual rule: a claim resets the No-Claim Bonus to 0% at renewal, unless you have an NCB-protection add-on. Check your own policy for how your insurer applies it.</p>,

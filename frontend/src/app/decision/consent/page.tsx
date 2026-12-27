@@ -81,7 +81,7 @@ export default function DataPrivacyPage() {
     setGranting(true);
     try {
       await apiFetch('/api/v1/consents', { method: 'POST', body: { vehicle_id: carId, requesting_org_id: orgId, valid_until: until.toISOString() } });
-      toast.success(`${org?.name} can now view this car’s records until ${fmtDate(until)}.`);
+      toast.success(`${org?.name} can now view this vehicle’s records until ${fmtDate(until)}.`);
       await load();
     } catch (e) {
       const { title, message } = describeApiError(e);
@@ -125,7 +125,7 @@ export default function DataPrivacyPage() {
           <h2 className="text-lg font-semibold text-ink-900">Give someone access</h2>
 
           <div className="space-y-3">
-            <p className="text-sm font-medium text-ink-800">1. Which car?</p>
+            <p className="text-sm font-medium text-ink-800">1. Which vehicle?</p>
             <div className="flex flex-wrap gap-2">
               {vehicles.map((v) => (
                 <button key={v.id} type="button" onClick={() => setCarId(v.id)} aria-pressed={carId === v.id} className={`flex items-center gap-2 rounded-md border px-3.5 py-2 text-sm font-medium transition ${carId === v.id ? 'border-ink-950 bg-ink-950 text-white' : 'border-ink-100 bg-white text-ink-700 hover:border-ink-300'}`}>
@@ -233,7 +233,7 @@ export default function DataPrivacyPage() {
 
         <section className="vs-surface grid gap-5 p-6 sm:grid-cols-3">
           {[
-            { Icon: Eye, title: 'What they see', body: 'The car’s Faisla history: policy details on file, saved claim checks and whether they are sealed.' },
+            { Icon: Eye, title: 'What they see', body: 'The vehicle’s Faisla history: policy details on file, saved claim checks and whether they are sealed.' },
             { Icon: ShieldCheck, title: 'What they can’t do', body: 'Change your records, see your other cars, or keep access after it expires or you revoke it.' },
             { Icon: Check, title: 'Every change is logged', body: 'Granting and revoking are recorded in an audit log, following DPDP-aligned consent principles.' },
           ].map((x) => (

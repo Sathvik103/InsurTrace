@@ -24,14 +24,14 @@ walkthroughs, working diagrams, trade-offs). This file is the code map that goes
 app/                     one folder per route (Next.js App Router)
   page.tsx               homepage
   decision/              claim check, document reading, sharing
-  vehicles/              My cars and a vehicle's history
+  vehicles/              My vehicles and a vehicle's history
   org/                   fleet, workshop and review workspaces
   system/                the "How it works inside" page
   learn/                 the guide (generated from content/assistantKnowledge.ts)
 components/
-  claim-check/           the claim check flow, car diagram, result, repair-or-sell
+  claim-check/           the claim check flow, damage drawing, result, repair-or-sell
   documents/             policy upload that fills forms in
-  vehicle/               vehicle drawings, number plate, add-car flow
+  vehicle/               vehicle drawings, number plate, add-vehicle flow
   system/                sections and diagrams of the System page
   home/, public/         homepage and public-page building blocks
   layout/, org/          app shell and organisation shell
@@ -74,5 +74,5 @@ scripts/                 generators for the engine test cases and sample PDFs
   (development rows are marked `MOCK`); no AI scores are produced.
 - **Access is checked on the server** for every request (`services/access.py`). Other people's
   records return "not found".
-- **The two engines must agree.** `npm run test:engine` compares the TypeScript engine with 305
+- **The two engines must agree.** `npm run test:engine` compares the TypeScript engine with 409
   cases generated from the Python engine (`backend/scripts/make_engine_golden.py`).

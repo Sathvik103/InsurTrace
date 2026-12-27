@@ -1,7 +1,7 @@
 /** The renewal helper: rules per vehicle type, add-on maths, bonus check and reminder. */
 import assert from 'node:assert/strict';
 import {
-  addOnsFor, billOf, bonusLost, checkBonus, daysLeft, EXAMPLES, kindOf, KINDS, ownDamage, planRenewal, renewalReminder, repairOutcome, scaleLines, settle, TYPICAL_REPAIR,
+  addOnsFor, billOf, bonusLost, checkBonus, daysLeft, EXAMPLES, KINDS, ownDamage, planRenewal, renewalReminder, repairOutcome, scaleLines, settle, TYPICAL_REPAIR,
   type AddOnId, type RenewalInput, type VehicleKind,
 } from '../src/lib/renewal.ts';
 import { coverCycle } from '../src/content/coverCycle.ts';
@@ -114,9 +114,6 @@ assert.match(ics, /DTSTART;VALUE=DATE:20261216\r\n/);
 assert.match(ics, /DTEND;VALUE=DATE:20261217\r\n/);
 assert.equal(renewalReminder('soon', 'car', ''), null);
 
-assert.equal(kindOf('TAXI'), 'taxi');
-assert.equal(kindOf('BUS'), 'passenger');
-assert.equal(kindOf(undefined), 'car');
 
 // Every guide link in the life cycle leads to a guide that exists.
 for (const kind of kinds) {

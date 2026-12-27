@@ -14,7 +14,9 @@
  * All money figures come from the deterministic engine (lib/engine.ts).
  */
 
-import { calculateDecision, RULE_VERSION } from '@/lib/engine';
+import { engineInput, type RepairLine, totalLines } from '@/lib/claimCheck';
+import { calculateDecision } from '@/lib/engine';
+import type { VehicleKind } from '@/lib/vehicleKind';
 
 export type IncidentMaterial = 'metal' | 'plastic' | 'glass' | 'labour' | 'mixed';
 
@@ -29,6 +31,9 @@ export interface FleetVehicle {
   premium: number;
   deductible: number;
   downtimePerDay: number;
+  /** Left out means a car. */
+  kind?: VehicleKind;
+  imt23?: boolean;
 }
 
 export interface Incident {
@@ -81,18 +86,15 @@ export interface FleetPlan {
   missingData: string[];
 }
 
-function items(i: Incident) {
-  if (i.material === 'mixed') return [{ category: 'metal', cost: i.amount / 2 }, { category: 'plastic', cost: i.amount / 2 }];
-  return [{ category: i.material, cost: i.amount }];
+function items(v: FleetVehicle, i: Incident): RepairLine[] {
+  if (i.material === 'glass' || i.material === 'labour') return [{ category: i.material, cost: i.amount }];
+  return totalLines(v.kind ?? 'car', i.amount, i.material);
 }
 
 function evaluate(v: FleetVehicle, i: Incident) {
-  return calculateDecision({
-    vehicle: { age_years: v.ageYears },
-    policy: { idv: v.idv, deductible: v.deductible, ncb_percentage: v.ncb, zero_depreciation_addon: v.zeroDep, rule_version: RULE_VERSION },
-    repair_items: items(i),
-    estimated_base_premium_next_year: v.premium,
-  });
+  return calculateDecision(
+    engineInput({ vehicleAgeYears: v.ageYears, idv: v.idv, deductible: v.deductible, ncbPercentage: v.ncb, zeroDep: v.zeroDep, nextYearPremium: v.premium, kind: v.kind, imt23: v.imt23 }, items(v, i))
+  );
 }
 
 export function planVehicle(v: FleetVehicle, incidents: Incident[], years: NcbYears = 3): VehiclePlan {

@@ -15,6 +15,7 @@ import { ApiErrorNotice } from '@/components/common/ApiErrorNotice';
 import { CarSilhouette } from '@/components/vehicle/CarSilhouette';
 import { NumberPlate } from '@/components/vehicle/NumberPlate';
 import { isElectric } from '@/lib/bodyType';
+import { isCommercial } from '@/lib/vehicleKind';
 
 
 interface TimelineEvent {
@@ -75,7 +76,7 @@ export default function VehicleHistoryPage() {
 
   const events = data?.timeline ?? [];
   const days = daysUntil(vehicle?.policy_expiry);
-  const commercial = vehicle?.usage_type && vehicle.usage_type !== 'PERSONAL';
+  const commercial = !!vehicle && isCommercial(vehicle);
 
   if (!vehicle && !data && error == null) {
     return (
@@ -91,9 +92,9 @@ export default function VehicleHistoryPage() {
         <motion.section initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: DUR.base, ease: EASE }} className="rounded-2xl bg-ink-950 p-6 text-white sm:p-10">
           <div className="grid items-center gap-8 lg:grid-cols-2">
             <div className="min-w-0">
-              <h1 className="font-display text-4xl font-bold leading-none sm:text-6xl">{vehicle ? `${vehicle.make} ${vehicle.model}` : 'Your car'}</h1>
+              <h1 className="font-display text-4xl font-bold leading-none sm:text-6xl">{vehicle ? `${vehicle.make} ${vehicle.model}` : 'Your vehicle'}</h1>
               <div className="mt-5 flex flex-wrap items-center gap-3 text-white/75">
-                {vehicle?.registration_number && <NumberPlate value={vehicle.registration_number} commercial={!!commercial} electric={isElectric(vehicle)} />}
+                {vehicle?.registration_number && <NumberPlate value={vehicle.registration_number} commercial={commercial} electric={isElectric(vehicle)} />}
                 <span>{vehicle?.manufacture_year}{vehicle?.is_demo ? ', sample car' : ''}</span>
               </div>
               <div className="mt-8 flex flex-wrap gap-3">

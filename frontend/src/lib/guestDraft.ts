@@ -6,6 +6,8 @@
 
 import type { PartCategory } from '@/lib/claimCheck';
 import { KEYS } from '@/lib/storage';
+import type { BodyType } from '@/lib/bodyType';
+import { BODIES, KIND_IDS, type VehicleKind } from '@/lib/vehicleKind';
 
 export interface GuestDraft {
   step: number;
@@ -20,6 +22,10 @@ export interface GuestDraft {
   deductible: string;
   zeroDep: 'yes' | 'no' | 'unsure' | null;
   premium: string;
+  /** Missing from drafts saved before other vehicles were supported: those are cars. */
+  kind?: VehicleKind;
+  body?: BodyType;
+  imt23?: 'yes' | 'no' | 'unsure' | null;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -49,6 +55,7 @@ function isDraft(d: GuestDraft): boolean {
   return (
     !!d && oneOf(d.step, [0, 1, 2, 3]) && [d.year, d.idv, d.total, d.deductible, d.premium].every(isText) &&
     oneOf(d.mode, ['parts', 'total']) && oneOf(d.material, ['metal', 'plastic', 'mixed']) && oneOf(d.zeroDep, ['yes', 'no', 'unsure', null]) &&
+    oneOf(d.kind, [...KIND_IDS, undefined]) && oneOf(d.body, [...BODIES[d.kind ?? 'car'], undefined]) && oneOf(d.imt23, ['yes', 'no', 'unsure', null, undefined]) &&
     (d.ncb === null || typeof d.ncb === 'number') && Array.isArray(d.docItems) && d.docItems.every((i) => i && isText(i.label) && isText(i.category) && isText(i.cost)) &&
     !!d.costs && typeof d.costs === 'object' && Object.values(d.costs).every(isText)
   );

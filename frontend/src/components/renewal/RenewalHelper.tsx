@@ -3,10 +3,11 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { ArrowRight, Bus, CalendarPlus, Car, CarTaxiFront, Motorbike, Truck } from 'lucide-react';
+import { ArrowRight, CalendarPlus } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useVehicle, type Vehicle } from '@/context/VehicleContext';
 import { Disclosure, DisclosureGroup } from '@/components/common/Disclosure';
+import { KindPicker } from '@/components/vehicle/KindPicker';
 import { AnimatedNumber } from '@/components/motion/AnimatedNumber';
 import { NCB_STEPS, rupees } from '@/lib/claimCheck';
 import { BRAND } from '@/lib/brand';
@@ -18,8 +19,6 @@ import { CoverCycle } from './CoverCycle';
 import { Choice, MoneyField } from './fields';
 import { RareEvents } from './RareEvents';
 
-const ICONS: Record<VehicleKind, typeof Car> = { car: Car, bike: Motorbike, taxi: CarTaxiFront, goods: Truck, passenger: Bus };
-const KIND_IDS = Object.keys(KINDS) as VehicleKind[];
 const bonusOptions = NCB_STEPS.map((n) => ({ value: n as number, label: `${n}%` }));
 
 interface FormState {
@@ -44,7 +43,7 @@ function exampleFor(kind: VehicleKind): FormState {
 }
 
 function fromVehicle(v: Vehicle): FormState {
-  const kind = kindOf(v.usage_type);
+  const kind = kindOf(v);
   return {
     ...exampleFor(kind),
     example: false,
@@ -105,21 +104,7 @@ function Check({ initial }: { initial: FormState }) {
           <p className="text-sm text-ink-500">{f.example ? 'Example figures. Type over them with yours.' : 'Worked out on your device. Nothing is sent.'}</p>
         </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" role="group" aria-label="Vehicle type">
-          {KIND_IDS.map((k) => {
-            const Icon = ICONS[k];
-            const on = f.kind === k;
-            return (
-              <button key={k} type="button" aria-pressed={on} onClick={() => pickKind(k)} className={`flex items-center gap-3 rounded-lg border p-3 text-left transition-colors ${on ? 'border-ink-950 bg-ink-950 text-white' : 'border-ink-200 bg-white text-ink-900 hover:border-ink-400'}`}>
-                <Icon className="h-6 w-6 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                <span className="min-w-0">
-                  <span className="block text-sm font-semibold leading-tight">{KINDS[k].label}</span>
-                  <span className={`block text-xs ${on ? 'text-white/80' : 'text-ink-500'}`}>{KINDS[k].hint}</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        <KindPicker value={f.kind} onChange={pickKind} className="mt-5 sm:grid-cols-3 lg:grid-cols-5" />
 
         <div className="mt-7 grid gap-x-6 gap-y-6 md:grid-cols-2 lg:grid-cols-4">
           <div>

@@ -304,7 +304,7 @@ class MockDatabaseStore:
                 "variant": "GX Taxi",
                 "manufacture_year": 2021,
                 "fuel_type": "Diesel",
-                "usage_type": "PASSENGER_COMMERCIAL",
+                "usage_type": "TAXI",
                 "downtime_cost_per_day": 4200.0,
                 "is_demo": True,
                 "idv": 1150000.0, "ncb_percentage": 35, "has_zero_dep": False, "od_premium": 31500.0,

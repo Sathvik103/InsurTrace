@@ -246,7 +246,7 @@ export function XRay({
         )}
       </section>
       <p className="text-xs leading-relaxed text-ink-500">
-        Uses the standard depreciation schedule insurers commonly apply. Your policy wording, add-ons and the surveyor’s assessment decide the actual settlement.
+        Uses the standard depreciation schedule insurers commonly apply. Your policy wording, add-ons and the surveyor’s assessment decide the actual settlement. For goods vehicles, autos and buses, use the claim check instead: their policies leave out some parts.
       </p>
     </div>
   );

@@ -10,7 +10,7 @@
     "test:engine": "node --experimental-strip-types --import ./scripts/alias-loader.mjs scripts/test-engine.mts",
     "test:triage": "node --experimental-strip-types --import ./scripts/alias-loader.mjs scripts/test-triage.mts",
     "test:verdict": "node --experimental-strip-types --import ./scripts/alias-loader.mjs scripts/test-verdict.mts",
-    "test:unit": "npm run -s test:engine && npm run -s test:triage && npm run -s test:verdict && npm run test:bodytype && npm run -s test:repairsell && npm run -s test:talk && npm run -s test:quotegst && npm run -s test:wake && npm run -s test:sealdemo && npm run -s test:guestdraft && npm run -s test:comparedocs && npm run -s test:explainer && npm run -s test:renewal",
+    "test:unit": "npm run -s test:engine && npm run -s test:triage && npm run -s test:verdict && npm run test:bodytype && npm run -s test:repairsell && npm run -s test:talk && npm run -s test:quotegst && npm run -s test:wake && npm run -s test:sealdemo && npm run -s test:guestdraft && npm run -s test:comparedocs && npm run -s test:explainer && npm run -s test:renewal && npm run -s test:kinds",
     "test:bodytype": "node --experimental-strip-types scripts/test-bodytype.mjs",
     "test:repairsell": "node --experimental-strip-types scripts/test-repairsell.mjs",
     "test:talk": "node --experimental-strip-types --import ./scripts/alias-loader.mjs scripts/test-talk.mts",
@@ -20,6 +20,7 @@
     "test:comparedocs": "node --experimental-strip-types --import ./scripts/alias-loader.mjs scripts/test-comparedocs.mts",
     "test:guestdraft": "node --experimental-strip-types --import ./scripts/alias-loader.mjs scripts/test-guestdraft.mts",
     "test:sealdemo": "node --experimental-strip-types scripts/test-sealdemo.mts",
+    "test:kinds": "node --experimental-strip-types --import ./scripts/alias-loader.mjs scripts/test-vehiclekinds.mts",
     "test:wake": "node --experimental-strip-types --import ./scripts/alias-loader.mjs scripts/test-wake.mts"
   },
   "dependencies": {

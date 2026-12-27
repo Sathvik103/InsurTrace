@@ -3,7 +3,7 @@
  * illustrations (side view and damage diagram); never used in any calculation.
  */
 
-export type BodyType = 'hatchback' | 'sedan' | 'suv' | 'mpv' | 'van' | 'pickup' | 'minitruck';
+export type BodyType = 'hatchback' | 'sedan' | 'suv' | 'mpv' | 'van' | 'pickup' | 'minitruck' | 'truck' | 'auto' | 'bus' | 'motorcycle' | 'scooter';
 
 export const BODY_LABEL: Record<BodyType, string> = {
   hatchback: 'Hatchback',
@@ -13,6 +13,11 @@ export const BODY_LABEL: Record<BodyType, string> = {
   van: 'Van',
   pickup: 'Pickup',
   minitruck: 'Mini truck',
+  truck: 'Truck',
+  auto: 'Auto',
+  bus: 'Bus',
+  motorcycle: 'Motorcycle',
+  scooter: 'Scooter',
 };
 
 // Order matters: the first match wins, so specific names ("bolero maxi truck")
@@ -40,13 +45,25 @@ const RULES: [BodyType, string[]][] = [
   ],
 ];
 
+// Checked only when the vehicle is known to be of that kind, because the names clash with cars.
+const SCOOTERS = [
+  'activa', 'jupiter', 'access', 'ntorq', 'dio', 'fascino', 'ray', 'rayzr', 'burgman', 'pleasure', 'destini', 'maestro', 'aerox', 'chetak', 'iqube',
+  'ola', 's1', 'ather', '450x', '450s', 'rizta', 'vida', 'vespa', 'aprilia', 'avenis', 'grazia', 'aviator', 'wego', 'zest', 'scooty', 'scooter', 'ampere', 'okinawa', 'xoom',
+];
+const AUTOS = ['rickshaw', 'auto', 'ape', 'compact re', 'maxima', 'gogo', 'alfa', 'treo', 'king', 'gem', 'gemini', 'bajaj', 'piaggio', 'tvs', 'atul', 'e-rickshaw'];
+const BUSES = ['bus', 'starbus', 'viking', 'skyline', 'lynx', 'cruzio', 'ashok leyland', 'eicher', 'bharatbenz', 'sml isuzu', 'volvo', 'magna'];
+const TRUCKS = ['truck', 'tipper', 'lorry', 'ultra', 'prima', 'signa', 'lpt', 'sfc', '407', '709', '909', '1109', 'ecomet', 'boss', 'partner', 'pro', 'blazo', 'furio', 'bharatbenz', 'eicher', 'ashok leyland', 'sml isuzu'];
+
+const names = (name: string, words: string[]) => words.some((w) => new RegExp(`(^|[^a-z0-9])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z]|$)`).test(name));
+
 export function bodyTypeOf(v: { make?: string; model?: string; usage_type?: string | null }): BodyType {
   const name = `${v.make ?? ''} ${v.model ?? ''}`.toLowerCase();
-  for (const [type, words] of RULES) {
-    if (words.some((w) => new RegExp(`(^|[^a-z0-9])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z]|$)`).test(name))) return type;
-  }
+  if (v.usage_type === 'TWO_WHEELER') return names(name, SCOOTERS) ? 'scooter' : 'motorcycle';
+  for (const [type, words] of RULES) if (names(name, words)) return type;
+  if (v.usage_type === 'BUS') return 'bus';
+  if (v.usage_type === 'PASSENGER_COMMERCIAL') return names(name, BUSES) ? 'bus' : names(name, AUTOS) ? 'auto' : 'van';
+  if (v.usage_type === 'GOODS_CARRIER' && names(name, TRUCKS)) return 'truck';
   if (v.usage_type === 'GOODS_CARRIER') return 'pickup';
-  if (v.usage_type === 'BUS' || v.usage_type === 'PASSENGER_COMMERCIAL') return 'van';
   return v.usage_type === 'TAXI' ? 'sedan' : 'hatchback';
 }
 

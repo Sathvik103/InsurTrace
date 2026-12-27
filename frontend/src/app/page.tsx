@@ -50,7 +50,7 @@ function TryIt() {
 
 /* ---------------------------------------------------------------- steps */
 const STEPS = [
-  { icon: Car, title: 'Pick your car', body: 'A saved one, or just the year it was made.' },
+  { icon: Car, title: 'Pick your vehicle', body: 'Car, bike, taxi, truck, auto or bus. Just the year it was made will do.' },
   { icon: Wrench, title: 'Tap what’s damaged', body: 'Point at the part and type the workshop’s quote. Or upload it.' },
   { icon: Scale, title: 'Get a straight answer', body: 'Claim it or pay it yourself, and what each one costs you.' },
 ];

@@ -8,12 +8,15 @@ MAX_RUPEES = 100_000_000
 class RepairItem(BaseModel):
     category: Literal["metal", "plastic", "rubber", "nylon", "glass", "fiberglass", "consumables", "labour"]
     cost: float = Field(ge=0, le=MAX_RUPEES)
+    # On the IMT 21 list. Set only for goods vehicles, autos and buses, never cars, bikes or taxis.
+    imt21_part: bool = False
 
 class PolicyInfo(BaseModel):
     idv: float = Field(ge=0, le=MAX_RUPEES)
     deductible: float = Field(ge=0, le=MAX_RUPEES)
     ncb_percentage: Literal[0, 20, 25, 35, 45, 50]
     zero_depreciation_addon: bool
+    imt23_addon: bool = False
     policy_start_date: datetime.date
     rule_version: str = Field(default="MOTOR_INDIA_2026_V1", max_length=50)
 
@@ -47,6 +50,10 @@ class ClaimDecisionOutput(BaseModel):
     admissible_amount: float
     depreciation_deduction: float
     deductible_deduction: float
+    # IMT 21 parts: the whole cost without IMT 23, or the owner's half with it.
+    not_covered_deduction: float = 0.0
+    # The part of estimated_payout that comes from IMT 23.
+    imt23_payment: float = 0.0
     estimated_payout: float
     
     immediate_out_of_pocket: float

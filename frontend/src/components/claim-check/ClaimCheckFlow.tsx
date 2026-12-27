@@ -10,7 +10,8 @@ import { ArrowLeft, ArrowRight, Check, FileUp, HelpCircle, Plus, Wrench, X } fro
 import { useAuth } from '@/context/AuthContext';
 import { useVehicle, Vehicle } from '@/context/VehicleContext';
 import { useAssistant, useAssistantPageContext } from '@/context/AssistantContext';
-import { analyzeClaim, DAMAGE_PARTS, EngineResult, NCB_STEPS, overallRecommendation, PartCategory, PolicyInputs, RepairLine, rupees } from '@/lib/claimCheck';
+import { analyzeClaim, EngineResult, NCB_STEPS, overallRecommendation, PartCategory, PolicyInputs, RepairLine, rupees, totalLines, type TotalMaterial } from '@/lib/claimCheck';
+import { isImt21Line, partsFor } from '@/lib/damageParts';
 import { CarDiagram } from './CarDiagram';
 import { ResultView } from './ResultView';
 import { ApiErrorNotice } from '@/components/common/ApiErrorNotice';
@@ -20,14 +21,24 @@ import { ChooseCarToSave, SignInToSave, SignInToUpload } from './SaveResult';
 import { LedgerCommitPanel } from '@/components/common/LedgerCommitPanel';
 import { PolicyAutofill, PolicyValues } from '@/components/documents/PolicyAutofill';
 import { CarSilhouette } from '@/components/vehicle/CarSilhouette';
-import { BODY_LABEL, bodyTypeOf } from '@/lib/bodyType';
+import { KindPicker } from '@/components/vehicle/KindPicker';
+import { BODY_LABEL, type BodyType, bodyTypeOf } from '@/lib/bodyType';
+import { BODIES, KINDS, kindOf, type VehicleKind } from '@/lib/vehicleKind';
 
-const STEPS = ['Your car', 'What’s damaged', 'Your policy', 'Your answer'] as const;
+const STEPS = ['Your vehicle', 'What’s damaged', 'Your policy', 'Your answer'] as const;
 const CURRENT_YEAR = new Date().getFullYear();
 const OLDEST_YEAR = 1980; // matches the API's vehicle validation
 
-type TotalMaterial = 'metal' | 'plastic' | 'mixed';
 const NO_CARS: Vehicle[] = [];
+
+/** The choices for a bill known only as a total. Commercial policies split it by what IMT 21 leaves out. */
+function materialChoices(kind: VehicleKind): [TotalMaterial, string, string][] {
+  if (KINDS[kind].imt21) return [['metal', 'Main body', 'Frame, chassis, load body'], ['plastic', 'Outer parts', 'Lamps, tyres, bumpers, side panels, paint'], ['mixed', 'Not sure', 'We’ll assume half and half']];
+  if (kind === 'bike') return [['metal', 'Metal parts', 'Tank, fork, silencer'], ['plastic', 'Plastic parts', 'Panels, lights, mirrors'], ['mixed', 'Not sure', 'We’ll assume half and half']];
+  return [['metal', 'Metal panels', 'Doors, bonnet, fenders'], ['plastic', 'Plastic parts', 'Bumpers, lights, mirrors'], ['mixed', 'Not sure', 'We’ll assume half and half']];
+}
+
+const usualDeductible = (kind: VehicleKind) => String(KINDS[kind].deductible ?? '');
 
 const toNum = (s: string) => {
   const n = parseFloat(String(s).replace(/[,₹\s]/g, ''));
@@ -49,10 +60,12 @@ export function ClaimCheckFlow() {
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState(1);
 
-  // Step 1: car
+  // Step 1: vehicle
   const [carId, setCarId] = useState<string | 'other' | null>(guest ? 'other' : null);
   const [otherYear, setOtherYear] = useState('');
   const [idv, setIdv] = useState('');
+  const [otherKind, setOtherKind] = useState<VehicleKind>('car');
+  const [bodyPick, setBodyPick] = useState<BodyType | null>(null); // the drawing chosen when we don't know the model
 
   // Step 2: damage
   const [mode, setMode] = useState<'parts' | 'total'>('parts');
@@ -68,6 +81,7 @@ export function ClaimCheckFlow() {
   const [deductible, setDeductible] = useState('1000');
   const [zeroDep, setZeroDep] = useState<'yes' | 'no' | 'unsure' | null>(null);
   const [premium, setPremium] = useState('');
+  const [imt23, setImt23] = useState<'yes' | 'no' | 'unsure' | null>(null);
 
   // Step 4: result
   const [result, setResult] = useState<EngineResult | null>(null);
@@ -78,6 +92,26 @@ export function ClaimCheckFlow() {
   const resumed = useRef(false);
 
   const car = carId && carId !== 'other' ? vehicles.find((v) => v.id === carId) : undefined;
+  const kind = car ? kindOf(car) : otherKind;
+  const { noun, imt21: limited, deductibles, deductibleNote } = KINDS[kind];
+  const body = bodyPick ?? (car ? bodyTypeOf(car) : BODIES[kind][0]);
+  const parts = useMemo(() => partsFor(kind, body), [kind, body]);
+
+  // Another type of vehicle has other parts and another usual deductible. Answers that still fit are kept.
+  const fitTo = (nextKind: VehicleKind, nextBody: BodyType) => {
+    const ids = new Set(partsFor(nextKind, nextBody).map((p) => p.id));
+    setCosts((c) => Object.fromEntries(Object.entries(c).filter(([id]) => ids.has(id))));
+    setDeductible((d) => (d === usualDeductible(kind) ? usualDeductible(nextKind) : d));
+  };
+  const pickKind = (next: VehicleKind) => {
+    setOtherKind(next);
+    setBodyPick(null);
+    fitTo(next, BODIES[next][0]);
+  };
+  const pickBody = (next: BodyType) => {
+    setBodyPick(next);
+    fitTo(kind, next);
+  };
 
   // Prefill from the active vehicle and from an extracted document (?from_extract=true&...).
   // Vehicles load asynchronously, so this has to run as an effect once they arrive.
@@ -91,6 +125,9 @@ export function ClaimCheckFlow() {
       resumed.current = true;
       if (plainVisit) clearDraft();
       setCarId('other');
+      setOtherKind(draft.kind ?? 'car');
+      setBodyPick(draft.body ?? null);
+      setImt23(draft.imt23 ?? null);
       setOtherYear(draft.year);
       setIdv(draft.idv);
       setMode(draft.mode);
@@ -110,6 +147,7 @@ export function ClaimCheckFlow() {
     const initial = (qVehicle && vehicles.find((v) => v.id === qVehicle)) || selectedVehicle;
     if (initial && carId === null) {
       setCarId(initial.id);
+      setDeductible(usualDeductible(kindOf(initial)));
       if (initial.idv) setIdv(String(initial.idv));
       if (initial.ncb_percentage != null && (NCB_STEPS as readonly number[]).includes(initial.ncb_percentage)) setNcb(initial.ncb_percentage);
       if (initial.has_zero_dep != null) setZeroDep(initial.has_zero_dep ? 'yes' : 'no');
@@ -125,7 +163,10 @@ export function ClaimCheckFlow() {
       const hp = handoff.policy || {};
       if (hp.registrationNumber) {
         const match = vehicles.find((v) => v.registration_number.replace(/[\s-]/g, '') === hp.registrationNumber);
-        if (match) setCarId(match.id);
+        if (match) {
+          setCarId(match.id);
+          setDeductible(usualDeductible(kindOf(match)));
+        }
       }
       if (hp.idv) setIdv(String(hp.idv));
       if (hp.deductible) setDeductible(String(hp.deductible));
@@ -164,16 +205,15 @@ export function ClaimCheckFlow() {
 
   const items: RepairLine[] = useMemo(() => {
     if (mode === 'total') {
-      const t = toNum(total);
-      if (material === 'mixed') return [{ category: 'metal', cost: t / 2 }, { category: 'plastic', cost: t / 2 }];
-      return [{ category: material, cost: t }];
+      return totalLines(kind, toNum(total), material);
     }
     return [
-      ...docItems.map((d) => ({ category: d.category, cost: toNum(d.cost) })),
-      ...DAMAGE_PARTS.filter((p) => costs[p.id] !== undefined).map((p) => ({ category: p.category as PartCategory, cost: toNum(costs[p.id]) })),
+      ...docItems.map((d) => ({ category: d.category, cost: toNum(d.cost), imt21: isImt21Line(kind, d.label) })),
+      ...parts.filter((p) => costs[p.id] !== undefined).map((p) => ({ category: p.category as PartCategory, cost: toNum(costs[p.id]), imt21: p.imt21 })),
     ];
-  }, [mode, total, material, costs, docItems]);
+  }, [mode, total, material, costs, docItems, kind, parts]);
 
+  const isUsual = deductibles.some((d) => deductible === String(d.value));
   const repairTotal = items.reduce((s, i) => s + i.cost, 0);
   const selectedParts = useMemo(() => new Set(Object.keys(costs)), [costs]);
 
@@ -185,14 +225,16 @@ export function ClaimCheckFlow() {
       ncbPercentage: ncb ?? 0,
       zeroDep: zeroDep === 'yes',
       nextYearPremium: toNum(premium),
+      kind,
+      imt23: imt23 === 'yes',
     }),
-    [vehicleAge, idv, deductible, ncb, zeroDep, premium]
+    [vehicleAge, idv, deductible, ncb, zeroDep, premium, kind, imt23]
   );
 
   const stepError = (() => {
     if (step === 0) {
-      if (!carId) return 'Choose your car to continue.';
-      if (!Number.isFinite(vehicleAge)) return 'Enter the year your car was made.';
+      if (!carId) return 'Choose your vehicle to continue.';
+      if (!Number.isFinite(vehicleAge)) return `Enter the year your ${noun} was made.`;
       if (!car && (Number(otherYear) < OLDEST_YEAR || Number(otherYear) > CURRENT_YEAR)) return `Enter a year between ${OLDEST_YEAR} and ${CURRENT_YEAR}.`;
       if (toNum(idv) <= 0) return 'Enter your IDV (it’s on the first page of your policy).';
     }
@@ -203,6 +245,7 @@ export function ClaimCheckFlow() {
     }
     if (step === 2) {
       if (ncb === null) return 'Choose your current No-Claim Bonus.';
+      if (limited && imt23 === null) return 'Tell us whether you have IMT 23.';
       if (zeroDep === null) return 'Tell us whether you have zero-depreciation cover.';
       if (toNum(premium) <= 0) return 'Enter your renewal premium so we can work out the NCB cost.';
     }
@@ -234,7 +277,7 @@ export function ClaimCheckFlow() {
   }, [runOnResume, runEngine]);
 
   const signIn = () => {
-    saveDraft({ step, year: otherYear, idv, mode, costs, total, material, docItems, ncb, deductible, zeroDep, premium });
+    saveDraft({ step, year: otherYear, idv, mode, costs, total, material, docItems, ncb, deductible, zeroDep, premium, kind, body: bodyPick ?? undefined, imt23 });
     window.history.replaceState(null, '', RESUME_PATH); // so Back from sign-in returns to these answers
     router.push(SIGN_IN_TO_RESUME);
   };
@@ -311,7 +354,7 @@ export function ClaimCheckFlow() {
           transition={{ duration: DUR.base, ease: EASE }}
         >
           {step === 0 && (
-            <StepCard title={guest ? 'About your car' : 'Which car was damaged?'} subtitle={guest ? 'No account or number plate needed. Everything is worked out in your browser.' : 'We use its age to work out depreciation on parts.'}>
+            <StepCard title={guest ? 'About your vehicle' : 'Which vehicle was damaged?'} subtitle={guest ? 'No account or number plate needed. Everything is worked out in your browser.' : 'We use its age to work out depreciation on parts.'}>
               {!guest && <div className="mb-6 grid gap-3 sm:grid-cols-2">
                 {vehicles.map((v) => {
                   const on = carId === v.id;
@@ -323,6 +366,8 @@ export function ClaimCheckFlow() {
                       onClick={() => {
                         setCarId(v.id);
                         setSelectedVehicleId(v.id);
+                        setBodyPick(null);
+                        fitTo(kindOf(v), bodyTypeOf(v));
                         setIdv(v.idv ? String(v.idv) : '');
                         if (v.ncb_percentage != null && (NCB_STEPS as readonly number[]).includes(v.ncb_percentage)) setNcb(v.ncb_percentage);
                         if (v.has_zero_dep != null) setZeroDep(v.has_zero_dep ? 'yes' : 'no');
@@ -354,6 +399,7 @@ export function ClaimCheckFlow() {
                   onClick={() => {
                     setCarId('other');
                     setIdv('');
+                    pickKind('car');
                   }}
                   className={`flex min-h-36 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-4 text-center transition ${
                     carId === 'other' ? 'border-ink-950 bg-ink-50' : 'border-ink-200 bg-white hover:border-ink-400'
@@ -361,15 +407,30 @@ export function ClaimCheckFlow() {
                 >
                   <span className="flex h-11 w-11 items-center justify-center rounded-full bg-ink-50 text-ink-600"><Plus className="h-5 w-5" /></span>
                   <span>
-                    <span className="block font-semibold text-ink-900">A different car</span>
+                    <span className="block font-semibold text-ink-900">A different vehicle</span>
                     <span className="block text-xs text-ink-500">Add it only if you save</span>
                   </span>
                 </button>
               </div>}
 
+              {carId === 'other' && (
+                <div className="mb-6 space-y-3">
+                  <KindPicker value={kind} onChange={pickKind} />
+                  {BODIES[kind].length > 1 && (
+                    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Which kind?">
+                      {BODIES[kind].map((b) => (
+                        <button key={b} type="button" aria-pressed={body === b} onClick={() => pickBody(b)} className={`rounded-md border px-3.5 py-2 text-sm font-medium transition-colors ${body === b ? 'border-ink-950 bg-ink-950 text-white' : 'border-ink-200 bg-white text-ink-800 hover:border-ink-400'}`}>
+                          {BODY_LABEL[b]}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div className="grid gap-4 sm:grid-cols-2">
                 {carId === 'other' && (
-                  <Field label="Year the car was made" htmlFor="year" hint="Insurers pay less for parts on older cars">
+                  <Field label={`Year the ${noun} was made`} htmlFor="year" hint={`Insurers pay less for parts on an older ${noun}`}>
                     <input id="year" inputMode="numeric" className="vs-input" placeholder={`e.g. ${CURRENT_YEAR - 3}`} value={otherYear} onChange={(e) => setOtherYear(e.target.value.replace(/\D/g, '').slice(0, 4))} />
                   </Field>
                 )}
@@ -378,7 +439,7 @@ export function ClaimCheckFlow() {
                   {!guest && <PolicyAutofill compact onApply={applyPolicy} />}
                 </Field>
               </div>
-              {car?.is_demo && <p className="mt-4 text-xs text-ink-500">This is a demo car with fictional policy details. Add your own car for an estimate about you.</p>}
+              {car?.is_demo && <p className="mt-4 text-xs text-ink-500">This is a demo vehicle with fictional policy details. Add your own for an estimate about you.</p>}
             </StepCard>
           )}
 
@@ -394,9 +455,10 @@ export function ClaimCheckFlow() {
               </div>
 
               {mode === 'parts' ? (
-                <div className="grid gap-8 md:grid-cols-[260px_1fr]">
+                <div className={`grid gap-8 ${body === 'motorcycle' || body === 'scooter' ? '' : 'md:grid-cols-[260px_1fr]'}`}>
                   <CarDiagram
-                    type={car ? bodyTypeOf(car) : 'hatchback'}
+                    type={body}
+                    parts={parts}
                     selected={selectedParts}
                     onToggle={(id) =>
                       setCosts((c) => {
@@ -412,7 +474,7 @@ export function ClaimCheckFlow() {
                       <div key={`doc-${idx}`} className="flex items-center gap-3 rounded-2xl border border-forest-200 bg-forest-50/50 p-3">
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold text-ink-900">{d.label}</p>
-                          <p className="text-xs text-forest-700">From your document · {d.category === 'labour' ? 'labour' : `${d.category} part`}</p>
+                          <p className="text-xs text-forest-700">From your document · {d.category === 'labour' ? 'labour' : `${d.category} part`}{isImt21Line(kind, d.label) ? ' · needs IMT 23' : ''}</p>
                         </div>
                         <div className="w-36"><RupeeInput value={d.cost} onChange={(v) => setDocItems((all) => all.map((x, k) => (k === idx ? { ...x, cost: v } : x)))} placeholder="Cost" compact /></div>
                         <button type="button" onClick={() => setDocItems((all) => all.filter((_, k) => k !== idx))} className="rounded-md p-1.5 text-ink-300 hover:bg-ink-50 hover:text-ink-700" aria-label={`Remove ${d.label}`}>
@@ -421,7 +483,7 @@ export function ClaimCheckFlow() {
                       </div>
                     ))}
                     <AnimatePresence initial={false}>
-                      {DAMAGE_PARTS.filter((p) => selectedParts.has(p.id)).map((p) => (
+                      {parts.filter((p) => selectedParts.has(p.id)).map((p) => (
                         <motion.div
                           key={p.id}
                           layout
@@ -434,7 +496,7 @@ export function ClaimCheckFlow() {
                           <div className="flex items-center gap-3 rounded-2xl border border-ink-100 bg-white p-3">
                             <div className="min-w-0 flex-1">
                               <p className="text-sm font-semibold text-ink-900">{p.label}</p>
-                              <p className="text-xs text-ink-500">{p.hint}</p>
+                              <p className="text-xs text-ink-500">{p.hint}{p.imt21 ? ' · needs IMT 23' : ''}</p>
                             </div>
                             <div className="w-36"><RupeeInput value={costs[p.id]} onChange={(v) => setCosts((c) => ({ ...c, [p.id]: v }))} placeholder="Cost" compact autoFocus /></div>
                             <button type="button" onClick={() => setCosts((c) => { const n = { ...c }; delete n[p.id]; return n; })} className="rounded-md p-1.5 text-ink-300 hover:bg-ink-50 hover:text-ink-700" aria-label={`Remove ${p.label}`}>
@@ -445,16 +507,18 @@ export function ClaimCheckFlow() {
                       ))}
                     </AnimatePresence>
                     {selectedParts.size === 0 && docItems.length === 0 && (
-                      <div className="flex h-full min-h-40 flex-col items-center justify-center rounded-2xl border border-dashed border-ink-200 p-6 text-center text-sm text-ink-500">
+                      <div className="flex min-h-40 flex-col items-center justify-center rounded-2xl border border-dashed border-ink-200 p-6 text-center text-sm text-ink-500">
                         <Wrench className="mb-2 h-6 w-6 text-ink-300" />
-                        Tap the damaged parts on the car to add them here.
+                        Tap the damaged parts on the drawing to add them here.
                       </div>
                     )}
-                    {!selectedParts.has('labour') && (
-                      <button type="button" onClick={() => setCosts((c) => ({ ...c, labour: '' }))} className="vs-chip hover:border-ink-300">
-                        <Plus className="h-3.5 w-3.5" /> Add labour & painting charges
-                      </button>
-                    )}
+                    <div className="flex flex-wrap gap-2">
+                      {parts.filter((p) => p.x < 0 && !selectedParts.has(p.id)).map((p) => (
+                        <button key={p.id} type="button" onClick={() => setCosts((c) => ({ ...c, [p.id]: '' }))} className="vs-chip hover:border-ink-300">
+                          <Plus className="h-3.5 w-3.5" /> Add {p.label.toLowerCase()} charges
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
               ) : (
@@ -463,14 +527,14 @@ export function ClaimCheckFlow() {
                     <RupeeInput id="total" value={total} onChange={setTotal} placeholder="e.g. 42,500" />
                   </Field>
                   <fieldset className="space-y-2">
-                    <legend className="text-sm font-medium text-ink-800">What was mostly replaced?</legend>
+                    <legend className="text-sm font-medium text-ink-800">{limited ? 'What is most of the bill for?' : 'What was mostly replaced?'}</legend>
                     <div className="grid gap-2 sm:grid-cols-3">
-                      {([['metal', 'Metal panels', 'Doors, bonnet, fenders'], ['plastic', 'Plastic parts', 'Bumpers, lights, mirrors'], ['mixed', 'Not sure', 'We’ll assume half and half']] as const).map(([v, l, h]) => (
+                      {materialChoices(kind).map(([v, l, h]) => (
                         <Choice key={v} on={material === v} onClick={() => setMaterial(v)} label={l} hint={h} />
                       ))}
                     </div>
                   </fieldset>
-                  <p className="text-xs text-ink-500">Entering parts one by one gives a more accurate estimate, because insurers deduct different amounts for different materials.</p>
+                  <p className="text-xs text-ink-500">Entering parts one by one gives a more accurate estimate, because insurers {limited ? 'leave out some parts and ' : ''}deduct different amounts for different materials.</p>
                 </div>
               )}
 
@@ -505,13 +569,27 @@ export function ClaimCheckFlow() {
                     Deductible (the part you always pay) <HelpBtn onClick={() => open('What is a deductible?')} />
                   </legend>
                   <div className="grid gap-2 sm:grid-cols-3">
-                    <Choice on={deductible === '1000'} onClick={() => setDeductible('1000')} label="₹1,000" hint="Most cars up to 1500cc" />
-                    <Choice on={deductible === '2000'} onClick={() => setDeductible('2000')} label="₹2,000" hint="Above 1500cc" />
-                    <div className={`rounded-2xl border p-2 ${!['1000', '2000'].includes(deductible) ? 'border-ink-950' : 'border-ink-100'}`}>
-                      <RupeeInput value={['1000', '2000'].includes(deductible) ? '' : deductible} onChange={setDeductible} placeholder="Other amount" compact />
+                    {deductibles.map((d) => (
+                      <Choice key={d.value} on={deductible === String(d.value)} onClick={() => setDeductible(String(d.value))} label={rupees(d.value)} hint={d.hint} />
+                    ))}
+                    <div className={`rounded-2xl border p-2 ${isUsual ? 'border-ink-100' : 'border-ink-950'}`}>
+                      <RupeeInput label="Deductible amount" value={isUsual ? '' : deductible} onChange={setDeductible} placeholder={deductibles.length ? 'Other amount' : 'Amount'} compact />
                     </div>
                   </div>
+                  {kind !== 'car' && <p className="text-xs text-ink-500">{deductibleNote}</p>}
                 </fieldset>
+
+                {limited && (
+                  <fieldset className="space-y-3">
+                    <legend className="text-sm font-medium text-ink-800">Does your policy have the IMT 23 add-on?</legend>
+                    <div className="grid gap-2 sm:grid-cols-3">
+                      <Choice on={imt23 === 'yes'} onClick={() => setImt23('yes')} label="Yes" hint="Listed on your schedule" />
+                      <Choice on={imt23 === 'no'} onClick={() => setImt23('no')} label="No" />
+                      <Choice on={imt23 === 'unsure'} onClick={() => setImt23('unsure')} label="Not sure" hint="We’ll assume no (the cautious estimate)" />
+                    </div>
+                    <p className="text-xs text-ink-500">Without it, a commercial policy leaves out lamps, tyres, mudguards, bumpers, bonnet, side parts and paint.</p>
+                  </fieldset>
+                )}
 
                 <fieldset className="space-y-3">
                   <legend className="flex items-center gap-2 text-sm font-medium text-ink-800">
@@ -533,7 +611,7 @@ export function ClaimCheckFlow() {
 
           {step === 3 && (
             <div className="space-y-4">
-              {loading && <Working car={car} />}
+              {loading && <Working vehicle={car} type={body} noun={noun} />}
               {error != null && !loading && <ApiErrorNotice error={error} onRetry={runEngine} />}
               {result && !loading && (
                 <>
@@ -558,10 +636,12 @@ export function ClaimCheckFlow() {
                     <SignInToSave onSignIn={signIn} />
                   ) : (
                     <ChooseCarToSave
+                      kind={kind}
                       year={Number(otherYear)}
                       details={{ idv: policy.idv, ncb_percentage: policy.ncbPercentage, has_zero_dep: zeroDep === 'unsure' ? undefined : policy.zeroDep, od_premium: policy.nextYearPremium }}
                       onChosen={(v) => {
                         setSaveNow(true);
+                        setBodyPick(body); // keep the parts already priced
                         setCarId(v.id);
                       }}
                     />
@@ -648,7 +728,7 @@ function Choice({ on, onClick, label, hint }: { on: boolean; onClick: () => void
   );
 }
 
-function RupeeInput({ id, value, onChange, placeholder, compact, autoFocus }: { id?: string; value: string; onChange: (v: string) => void; placeholder?: string; compact?: boolean; autoFocus?: boolean }) {
+function RupeeInput({ id, value, onChange, placeholder, compact, autoFocus, label }: { id?: string; label?: string; value: string; onChange: (v: string) => void; placeholder?: string; compact?: boolean; autoFocus?: boolean }) {
   const display = value ? new Intl.NumberFormat('en-IN').format(toNum(value)) : '';
   const ref = React.useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -660,6 +740,7 @@ function RupeeInput({ id, value, onChange, placeholder, compact, autoFocus }: { 
       <input
         ref={ref}
         id={id}
+        aria-label={label}
         inputMode="numeric"
         value={display}
         placeholder={placeholder}
@@ -670,9 +751,9 @@ function RupeeInput({ id, value, onChange, placeholder, compact, autoFocus }: { 
   );
 }
 
-function Working({ car }: { car?: { id?: string; make?: string; model?: string; usage_type?: string | null } }) {
+function Working({ vehicle, type, noun }: { vehicle?: Vehicle; type: BodyType; noun: string }) {
   const reduce = useReducedMotion();
-  const lines = ['Adding up your repair bill', 'Applying depreciation for your car’s age', 'Taking off your deductible', 'Comparing with your No-Claim Bonus'];
+  const lines = ['Adding up your repair bill', `Applying depreciation for your ${noun}’s age`, 'Taking off your deductible', 'Comparing with your No-Claim Bonus'];
   const [i, setI] = useState(0);
   useEffect(() => {
     const t = setInterval(() => setI((x) => Math.min(x + 1, lines.length - 1)), 220);
@@ -681,7 +762,7 @@ function Working({ car }: { car?: { id?: string; make?: string; model?: string; 
   return (
     <div className="relative flex flex-col items-center gap-6 overflow-hidden rounded-2xl bg-ink-950 p-10 text-center text-white" role="status">
       <div className="relative w-full max-w-sm">
-        <CarSilhouette vehicle={car} variant="line" className="w-full" />
+        <CarSilhouette vehicle={vehicle} type={type} variant="line" className="w-full" />
         {!reduce && (
           <motion.span
             aria-hidden="true"

@@ -121,7 +121,7 @@ export default function SettingsPage() {
           </dl>
           <div className="mt-4 flex flex-wrap gap-2">
             {['POLICYHOLDER', 'FLEET_OPERATOR'].includes(roleKey) && (
-              <Link href="/vehicles" className="rounded-xl border border-ink-200 px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50">My cars ({vehicles.length})</Link>
+              <Link href="/vehicles" className="rounded-xl border border-ink-200 px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50">My vehicles ({vehicles.length})</Link>
             )}
             {isOrg && <Link href={orgHomeFor(roleKey)} className="rounded-xl border border-ink-200 px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50">Open workspace</Link>}
           </div>

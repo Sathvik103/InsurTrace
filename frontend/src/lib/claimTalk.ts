@@ -7,8 +7,9 @@
  * understand, it says so. (The optional Claude layer is backend/services/claim_assistant.py.)
  */
 
-import { calculateDecision, type EngineOutput, RULE_VERSION } from '@/lib/engine';
-import { NCB_STEPS, type RepairLine, rupees, threeYearPremiumImpact } from '@/lib/claimCheck';
+import { calculateDecision, type EngineOutput } from '@/lib/engine';
+import { breakEvenFor, engineInput, NCB_STEPS, type RepairLine, rupees, threeYearPremiumImpact, totalLines } from '@/lib/claimCheck';
+import { KINDS, type VehicleKind } from '@/lib/vehicleKind';
 import { answer, type AssistantAnswer, type AssistantContextData, needsStatus, normalise, searchKnowledge, type StatusSnapshot } from '@/lib/assistantEngine';
 
 type Material = 'metal' | 'plastic' | 'glass' | 'mixed';
@@ -26,6 +27,9 @@ export interface Facts {
   deductible?: number;
   idv?: number;
   zeroDep?: boolean;
+  /** From the claim check on screen. Left out means a car. */
+  kind?: VehicleKind;
+  imt23?: boolean;
   /** The bonus survives a claim: NCB-protection cover, or it won't be used again. */
   bonusSafe?: boolean;
 }
@@ -79,33 +83,31 @@ function linesFor(f: Facts): RepairLine[] {
     const total = f.items.reduce((s, i) => s + i.cost, 0);
     return total > 0 ? f.items.map((i) => ({ ...i, cost: (i.cost * bill) / total })) : [];
   }
-  if (f.material && f.material !== 'mixed') return [{ category: f.material, cost: bill }];
-  return [{ category: 'metal', cost: bill / 2 }, { category: 'plastic', cost: bill / 2 }];
+  if (f.material === 'glass') return [{ category: 'glass', cost: bill }];
+  // The metal parts people name (bonnet, doors, panels) are ones a commercial policy leaves out.
+  if (f.material === 'metal') return [{ category: 'metal', cost: bill, imt21: true }];
+  return totalLines(f.kind ?? 'car', bill, f.material ?? 'mixed');
 }
 
 export function positionFor(f: Facts): Position {
   const deductible = f.deductible ?? DEFAULTS.deductible;
-  const r = calculateDecision({
-    vehicle: { age_years: f.age ?? DEFAULTS.age },
-    policy: {
-      idv: f.idv ?? DEFAULTS.idv,
-      deductible,
-      ncb_percentage: f.ncb ?? DEFAULTS.ncb,
-      zero_depreciation_addon: !!f.zeroDep,
-      rule_version: RULE_VERSION,
-    },
-    repair_items: linesFor(f),
-    estimated_base_premium_next_year: f.premium ?? DEFAULTS.premium,
-  });
+  const r = calculateDecision(
+    engineInput(
+      {
+        vehicleAgeYears: f.age ?? DEFAULTS.age, idv: f.idv ?? DEFAULTS.idv, deductible, ncbPercentage: f.ncb ?? DEFAULTS.ncb,
+        zeroDep: !!f.zeroDep, nextYearPremium: f.premium ?? DEFAULTS.premium, kind: f.kind, imt23: f.imt23,
+      },
+      linesFor(f)
+    )
+  );
   const bonus1 = f.bonusSafe ? 0 : r.future_ncb_impact;
   const bonus3 = f.bonusSafe ? 0 : threeYearPremiumImpact(r);
   const net1 = r.estimated_payout - bonus1;
   const net3 = r.estimated_payout - bonus3;
   const side = net3 < -1000 || net1 < -1000 ? 'pay' : net1 > 2000 ? 'claim' : 'close';
-  const dep = r.total_estimate > 0 ? r.depreciation_deduction / r.total_estimate : 0;
   return {
     r, side, bill: r.total_estimate, payout: r.estimated_payout, youPay: r.immediate_out_of_pocket,
-    bonus1, bonus3, net1, net3, flipsAt: dep >= 1 ? Infinity : (deductible + bonus3) / (1 - dep),
+    bonus1, bonus3, net1, net3, flipsAt: breakEvenFor(r, deductible, bonus3),
   };
 }
 
@@ -316,7 +318,7 @@ function draftFor(message: string, f: Facts): string {
   if (/workshop|garage|mechanic/.test(message)) {
     return `Hello,\n\nThank you for the estimate of ${bill}. I am planning to pay for this repair myself rather than claim. Before I approve it, please could you:\n\n1. Send the estimate with parts, labour and paint listed separately\n2. Tell me which parts can be repaired instead of replaced\n3. Give me your best price for direct payment\n4. Confirm how many days it will take\n\nPlease don't start work until I confirm.\n\nThank you,\n[Your name]\n[Registration number]`;
   }
-  return `Subject: Own-damage claim intimation, policy [policy number]\n\nHello,\n\nI would like to report damage to my car, [registration number], insured under policy [policy number].\n\nDate and time: [when]\nPlace: [where]\nWhat happened: [one or two plain sentences]\nAnyone hurt or other property damaged: [yes / no]\nWorkshop: [name and city]\nEstimate: ${bill}\n\nPlease confirm the claim number, arrange the survey, and tell me which documents you need. I won't start repairs until the survey is done.\n\nThank you,\n[Your name]\n[Phone number]`;
+  return `Subject: Own-damage claim intimation, policy [policy number]\n\nHello,\n\nI would like to report damage to my vehicle, [registration number], insured under policy [policy number].\n\nDate and time: [when]\nPlace: [where]\nWhat happened: [one or two plain sentences]\nAnyone hurt or other property damaged: [yes / no]\nWorkshop: [name and city]\nEstimate: ${bill}\n\nPlease confirm the claim number, arrange the survey, and tell me which documents you need. I won't start repairs until the survey is done.\n\nThank you,\n[Your name]\n[Phone number]`;
 }
 
 /** Facts from the claim check on screen. */
@@ -329,7 +331,7 @@ function seed(ctx: AssistantContextData, talk: Talk): Talk {
     used: [], from,
     facts: {
       bill: ctx.result.total_estimate, items: ctx.items.filter((i) => i.cost > 0), age: p.vehicleAgeYears, ncb: p.ncbPercentage,
-      premium: p.nextYearPremium, deductible: p.deductible, idv: p.idv, zeroDep: p.zeroDep,
+      premium: p.nextYearPremium, deductible: p.deductible, idv: p.idv, zeroDep: p.zeroDep, kind: p.kind, imt23: p.imt23,
     },
   };
 }
@@ -419,7 +421,7 @@ export function converse(message: string, before: Talk, ctx: AssistantContextDat
   if (FLIP_POINT.test(raw)) {
     if (!known) return ask(['It depends on your bonus and your car. Let me work it out.'], talk.facts);
     const p = pos();
-    if (!Number.isFinite(p.flipsAt)) return say({ paragraphs: ['With this mix of parts, never: depreciation takes the whole amount.'] });
+    if (!Number.isFinite(p.flipsAt)) return say({ paragraphs: ['With this mix of parts, never: the insurer pays nothing towards these parts.'] });
     return say({ paragraphs: [`Around ${rupees(p.flipsAt)}. Below that, three years of lost bonus costs more than the insurer pays. Your bill is ${rupees(p.bill)}, so you’re ${p.bill >= p.flipsAt ? 'above' : 'below'} the line.`], followUps: ['Argue the other side', `What if the bill is ${rupees(Math.round((p.flipsAt * 1.3) / 1000) * 1000)}?`] });
   }
 
@@ -482,7 +484,8 @@ export function converse(message: string, before: Talk, ctx: AssistantContextDat
 
 /** The facts as plain figures for the optional AI assistant. No names or registration numbers. */
 export function toSituation(f: Facts): Record<string, number | boolean> | undefined {
-  if (!Object.keys(f).length) return undefined;
+  // The optional AI service only knows the car rules, so it isn't given a commercial vehicle's figures.
+  if (!Object.keys(f).length || (f.kind && KINDS[f.kind].imt21)) return undefined;
   const out: Record<string, number | boolean> = {};
   if (f.bill) {
     out.bill = Math.round(f.bill);
