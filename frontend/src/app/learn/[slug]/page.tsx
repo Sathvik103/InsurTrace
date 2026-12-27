@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { ArrowLeft, ArrowRight, Calculator, ScanSearch } from 'lucide-react';
 import { PublicNavbar } from '@/components/public/PublicNavbar';
 import { PublicFooter } from '@/components/public/PublicFooter';
+import { SmallClaim } from '@/components/explainer/SmallClaim';
 import { KNOWLEDGE, LAST_REVIEWED } from '@/content/assistantKnowledge';
 import { BRAND } from '@/lib/brand';
 
@@ -61,6 +62,13 @@ export default async function LearnArticle({ params }: { params: Promise<{ slug:
             {entry.answer.map((p, i) => <p key={i} className="whitespace-pre-line">{p}</p>)}
           </div>
         </article>
+
+        {entry.id === 'claim-or-pay' && (
+          <section className="mt-14">
+            <h2 className="mb-8 text-2xl font-semibold tracking-tight text-ink-950">How a small claim can cost more than the repair</h2>
+            <SmallClaim />
+          </section>
+        )}
 
         <section className="mt-12 grid gap-3 sm:grid-cols-2">
           <Link href="/" className="vs-surface flex items-center gap-4 p-5 transition hover:-translate-y-0.5">
