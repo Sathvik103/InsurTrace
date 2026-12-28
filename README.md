@@ -23,6 +23,7 @@ figure it shows is an estimate from standard motor-insurance rules.
 | Repair-quote X-ray for any vehicle: each line split into insurer and owner share | `/xray` |
 | Renewal check: which add-ons on a quote pay off, whether the bonus is right, and what to settle from buying to selling (cars, bikes, commercial) | `/renewal` |
 | Fleet triage: the claim-or-pay plan with the lowest total cost across vehicles | `/org/fleet` |
+| Affected parcels: what a goods vehicle off the road would strand, shown with a sample truck from [Piggyback](https://github.com/Sathvik103/piggyback) | fleet triage |
 | Workshop estimates customers can understand | `/org/workshop` |
 | Sharing records with a workshop or insurer, time-limited and revocable | `/decision/consent` |
 | Sealed records: fingerprints in an append-only hash chain, or Hyperledger Fabric | `/verification` |

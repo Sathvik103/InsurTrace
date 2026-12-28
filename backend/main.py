@@ -133,9 +133,11 @@ from routers.profiles import router as profiles_router  # noqa: E402
 from routers.system_status import router as system_status_router  # noqa: E402
 from routers.assistant import router as assistant_router  # noqa: E402
 from routers.organizations import router as organizations_router  # noqa: E402
+from routers.fleet import router as fleet_router  # noqa: E402
 
 for r in (financial_router, vehicles_router, claims_router, admin_router, documents_router,
-          consent_router, profiles_router, system_status_router, organizations_router, assistant_router):
+          consent_router, profiles_router, system_status_router, organizations_router, assistant_router,
+          fleet_router):
     app.include_router(r, prefix="/api/v1")
 
 

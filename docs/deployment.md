@@ -22,6 +22,7 @@ Settings (Render → Environment). Secrets are never committed.
 | `ENABLE_DEMO_AUTH` | Allows the demo accounts. Demo tokens are always refused once a real Supabase project is connected in production |
 | `FABRIC_MODE` | `auto` (default), `hash_chain`, `gateway`, `local_wsl` or `disabled` |
 | `ANTHROPIC_API_KEY` | Optional. Lets signed-in users switch the assistant to Claude. `ASSISTANT_MODEL` and `RATE_LIMIT_ASSISTANT` tune it |
+| `PIGGYBACK_URL` | Optional. The Piggyback demo that answers “See affected parcels” in fleet triage. Defaults to the public one; empty turns it off |
 | `GATEWAY_URL`, `GATEWAY_API_KEY` | A reachable Fabric gateway over `https://`. Leave empty until there is one |
 
 If a push to `main` doesn't start a deploy (Render's link to the GitHub repository can stop firing),

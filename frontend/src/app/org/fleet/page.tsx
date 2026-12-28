@@ -8,7 +8,7 @@ import { useReducedMotion } from '@/lib/useReducedMotion';
 import { toast } from 'sonner';
 import { AlertTriangle, Check, Download, FileSpreadsheet, Layers, Link2, Plus, Save, Trash2, Upload, X } from 'lucide-react';
 import { OrgShell } from '@/components/org/OrgShell';
-import { useVehicle } from '@/context/VehicleContext';
+import { useVehicle, type Vehicle } from '@/context/VehicleContext';
 import { apiFetch, describeApiError } from '@/lib/api';
 import { rupees } from '@/lib/claimCheck';
 import { FleetPlan, Incident, IncidentMaterial, NcbYears, parseIncidentsCsv, planFleet, planToCsv, VehiclePlan } from '@/lib/triage';
@@ -20,6 +20,8 @@ import { TOTAL_LOSS_RATIO } from '@/lib/repairOrSell';
 import { isElectric } from '@/lib/bodyType';
 import { isCommercial, KINDS } from '@/lib/vehicleKind';
 import { NumberPlate } from '@/components/vehicle/NumberPlate';
+import { AffectedParcels } from '@/components/org/AffectedParcels';
+import { canShowParcels } from '@/lib/parcels';
 
 const MATERIALS: { value: IncidentMaterial; label: string }[] = [
   { value: 'mixed', label: 'Mixed / not sure' },
@@ -296,7 +298,7 @@ export default function FleetTriagePage() {
                   </header>
                   <ul className="divide-y divide-ink-50">
                     {rows.map((inc) => (
-                      <IncidentRow key={inc.id} inc={inc} vp={vp} fleet={fleet} onChange={(p) => update(inc.id, p)} onRemove={() => remove(inc.id)} />
+                      <IncidentRow key={inc.id} inc={inc} vehicle={v} vp={vp} fleet={fleet} onChange={(p) => update(inc.id, p)} onRemove={() => remove(inc.id)} />
                     ))}
                   </ul>
                   <button type="button" onClick={() => add(f.id)} className="flex w-full items-center gap-2 px-5 py-3 text-sm font-medium text-ink-500 transition hover:bg-paper hover:text-ink-950">
@@ -335,12 +337,14 @@ function VehicleCost({ vp }: { vp: VehiclePlan }) {
 
 function IncidentRow({
   inc,
+  vehicle,
   vp,
   fleet,
   onChange,
   onRemove,
 }: {
   inc: Incident;
+  vehicle: Vehicle;
   vp?: VehiclePlan;
   fleet: { id: string; registration: string; label: string }[];
   onChange: (p: Partial<Incident>) => void;
@@ -406,6 +410,7 @@ function IncidentRow({
       <button type="button" onClick={onRemove} className="justify-self-end rounded-md p-2 text-ink-300 transition hover:bg-red-50 hover:text-red-600" aria-label="Remove incident">
         <Trash2 className="h-4 w-4" />
       </button>
+      {canShowParcels(vehicle, inc.daysOffRoad) && <AffectedParcels vehicle={vehicle} days={inc.daysOffRoad} />}
     </motion.li>
   );
 }
