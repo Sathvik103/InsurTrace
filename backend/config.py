@@ -56,6 +56,9 @@ class Settings(BaseSettings):
     assistant_model: str = "claude-opus-5-6"
     rate_limit_assistant: str = "12/minute;150/day"
 
+    # Piggyback's public demo: shows a fleet which parcels lose their ride. Empty turns it off.
+    piggyback_url: str = "https://piggyback-4hj1.onrender.com"
+
     # Abuse protection
     rate_limit_default: str = "120/minute"
     rate_limit_sensitive: str = "20/minute"
@@ -115,6 +118,8 @@ class Settings(BaseSettings):
             problems.append("The ledger gateway requires both GATEWAY_URL and GATEWAY_API_KEY")
         if self.gateway_url and self.gateway_url.startswith("http://"):
             problems.append("GATEWAY_URL must use https:// in production")
+        if self.piggyback_url and not self.piggyback_url.startswith("https://"):
+            problems.append("PIGGYBACK_URL must use https:// in production")
         if problems:
             raise RuntimeError("Unsafe production configuration: " + "; ".join(problems))
 

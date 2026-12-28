@@ -14,6 +14,7 @@ walkthroughs, working diagrams, trade-offs). This file is the code map that goes
 | Claim engine (Python, reference copy) | API | `backend/services/financial_engine` |
 | Document reader (pdfplumber + Tesseract OCR) | API | `backend/services/document_processing` |
 | Database and sign-in | Supabase (Postgres, Auth) | `database/schema.sql`, `database/migrations` |
+| Affected parcels (asks the public demo of Piggyback, a separate app) | API | `backend/services/parcel_network.py` |
 | Integrity log (hash chain) | In the app database | `backend/services/hash_chain.py` |
 | Fabric gateway (Node.js, optional) | Any host the API can reach | `backend/blockchain/gateway` |
 | Ledger (Hyperledger Fabric 2.5) | Local test network today | `backend/blockchain/chaincode` |
@@ -43,6 +44,7 @@ lib/
   repairOrSell.ts        repair vs sell vs total-loss comparison
   triage.ts, fleet.ts    fleet claim planning
   xray.ts                per-line repair-quote split
+  parcels.ts             affected parcels for a goods vehicle off the road
   renewal.ts             add-on value, bonus check and IMT 23, by vehicle type
   bodyType.ts            body style from make/model, for the drawings
   api.ts                 the one way the app talks to the API
@@ -62,6 +64,7 @@ services/
   document_processing/   PDF text, OCR, and the field-finding rules
   hash_chain.py, fabric_*.py, blockchain_service.py   the integrity log and Fabric
   claim_assistant.py       optional Claude layer for the assistant
+  parcel_network.py        affected parcels, from Piggyback's demo
 database/mock_store.py   in-memory demo data used when Supabase isn't configured
 tests/                   pytest suite (ledger tests are opt-in: FABRIC_TESTS=1)
 scripts/                 generators for the engine test cases and sample PDFs
